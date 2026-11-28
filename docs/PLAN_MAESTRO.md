@@ -363,7 +363,7 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       arquetipos se dibujan en capas hasta tener motor, y `--verbose` lo dice. Sobre diagramas
       reales: cadenas de 8 y 11 pasos → serpentina; casos 7 y 8 → bento; caso 9 → hub; el ciclo de
       entrenamiento del autor (R3) → anillo `P>M>R>B>T>N`. Pruebas: `tests/mermaid-analyze.test.ts`.
-- [ ] **7.5 Motores no jerárquicos (L).** `engines/serpentine.ts`, `flywheel.ts`, `hub.ts`,
+- [x] **7.5 Motores no jerárquicos (L).** `engines/serpentine.ts`, `flywheel.ts`, `hub.ts`,
       `bento.ts` (también subgrafos sin aristas entre sí, en retícula) y `polish.ts` (retícula de
       8 px); `tests/mermaid-engines.test.ts` (sin solapes, anchos iguales en `bento`, alas
       equilibradas en `hub`). De la calibración (§5.4): serpentina solo para cadenas de 8 pasos o
@@ -379,8 +379,12 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
         más grande; una columna comparte el ancho de su subgrafo más ancho, y una fila, el alto
         del más alto. Dibuja todo diagrama con subgrafos de primer nivel (si su arquetipo es otro,
         como sustituto y con la regla estricta); los anidados siguen en `classic`.
-  - [ ] Hub.
-  - [ ] Serpentina completa (hojas laterales).
+  - [x] Hub (`engines/hub.ts`): el nodo central entre dos alas de alto parecido (entradas al
+        oeste y salidas al este; si no, mitad y mitad en el orden del texto), cada rama hacia
+        afuera por distancia al hub, conexiones por un canal a cada lado. Caso 9: 486 → 199 px.
+  - [x] Serpentina completa (`engines/serpentine.ts`, que reemplaza a la del motor
+        provisional): filas siempre de izquierda a derecha, hojas laterales debajo de su paso,
+        retorno de carro que sale por la derecha de la fila y pasa por debajo de las hojas.
 - [ ] **7.6 Motor general y rutas (L).** `engines/layered.ts` con `elkjs` en Node (puertos
       fijos, zócalo o carril para los `sidecar`) y `routing.ts` (rutas ortogonales, arcos,
       retornos por canal lateral, posición de las etiquetas de arista sin choques). De la

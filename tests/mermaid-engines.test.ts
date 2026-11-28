@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { analyze } from "../src/render/mermaid-compose/analyze.js";
 import { BENTO_PAD, planBento } from "../src/render/mermaid-compose/engines/bento.js";
 import { FLYWHEEL_GAP, planFlywheel } from "../src/render/mermaid-compose/engines/flywheel.js";
+import { planHub } from "../src/render/mermaid-compose/engines/hub.js";
+import { planSerpentine } from "../src/render/mermaid-compose/engines/serpentine.js";
 import type { LayoutPlan, MeasuredGraph } from "../src/render/mermaid-compose/types.js";
 
 const ROOM = { width: 642, height: 949 };
@@ -199,5 +201,100 @@ describe("planBento", () => {
     const g = withClusters(["S/A", "T/B"], []);
     g.clusters[0]!.parentId = "S";
     expect(planBento(g, ROOM, 4.5)).toEqual({ fallback: "nested subgraphs (later)" });
+  });
+});
+
+const chainGraph = (n: number, direction = "LR", leaves: Record<number, string> = {}) => {
+  const ids = Array.from({ length: n }, (_, i) => `N${i}`);
+  const g = graph(
+    [...ids, ...Object.values(leaves)],
+    [
+      ...ids.slice(1).map((id, i) => `${ids[i]}>${id}`),
+      ...Object.entries(leaves).map(([i, l]) => `N${i}>${l}:error`),
+    ],
+  );
+  g.direction = direction;
+  return g;
+};
+const planned = (p: LayoutPlan | { fallback: string }): LayoutPlan => {
+  if ("fallback" in p) throw new Error(p.fallback);
+  return p;
+};
+
+describe("planSerpentine", () => {
+  it("folds a chain of 8 into rows read left to right, whatever its written direction", () => {
+    for (const direction of ["LR", "RL", "TB", "BT"]) {
+      const p = planned(planSerpentine(analyze(chainGraph(8, direction)), ROOM, 4.5));
+      expect(p.engine).toMatch(/^serpentine \d×\d$/);
+      for (let i = 1; i < 8; i++) {
+        const [a, b] = [p.nodes[`N${i - 1}`]!, p.nodes[`N${i}`]!];
+        if (a.y === b.y) expect(b.x, `${direction} N${i}`).toBeGreaterThan(a.x);
+        else {
+          // Carriage return: out to the right, down beside the row, left under it, down.
+          expect(b.y).toBeGreaterThan(a.y);
+          expect(b.x).toBeLessThan(a.x);
+          const route = p.edges[`L_N${i - 1}_N${i}_${i - 1}`]!.points;
+          expect(route).toHaveLength(5);
+          expect(route[1]!.x).toBeGreaterThan(a.x + 60);
+          expect(route[2]!.y).toBe(route[3]!.y);
+          expect(route[3]!.x).toBe(b.x);
+        }
+      }
+    }
+  });
+
+  it("puts a side leaf under its step, and the return below the leaf", () => {
+    const p = planned(planSerpentine(analyze(chainGraph(9, "LR", { 2: "X" })), ROOM, 4.5));
+    expect(p.nodes.X!.x).toBe(p.nodes.N2!.x);
+    expect(p.nodes.X!.y).toBeGreaterThan(p.nodes.N2!.y + 40);
+    const rowEnd = Object.entries(p.edges).find(
+      ([, e]) => e.points.length === 5 && e.points[0]!.y === p.nodes.N2!.y,
+    );
+    if (rowEnd) expect(rowEnd[1].points[2]!.y).toBeGreaterThan(p.nodes.X!.y + 20);
+  });
+
+  it("does not take what is not a chain with leaves", () => {
+    const g = chainGraph(8);
+    g.nodes.push({ ...g.nodes[0]!, id: "Z", order: 99 });
+    expect(planSerpentine(analyze(g), ROOM, 4.5)).toHaveProperty("fallback");
+  });
+});
+
+describe("planHub", () => {
+  const fan = graph(
+    ["R", "A", "B", "C", "D", "E", "F"],
+    ["R>A", "R>B", "R>C", "R>D", "R>E", "R>F"],
+  );
+
+  it("puts the hub between two wings of equal height, in source order", () => {
+    const a = analyze(fan);
+    expect(a.archetype).toBe("hub");
+    const p = planned(planHub(a, ROOM, 4.5));
+    expect(p.engine).toBe("hub 3+3");
+    const hub = p.nodes.R!;
+    for (const id of ["A", "B", "C"]) expect(p.nodes[id]!.x, id).toBeLessThan(hub.x);
+    for (const id of ["D", "E", "F"]) expect(p.nodes[id]!.x, id).toBeGreaterThan(hub.x);
+    expect(p.nodes.B!.y).toBeCloseTo(hub.y, 5);
+    expect(p.nodes.A!.y).toBeLessThan(p.nodes.B!.y);
+    // Through a channel on each side: hub → channel → branch.
+    const route = p.edges["L_R_A_0"]!.points;
+    expect(route).toHaveLength(4);
+    expect(route[1]!.x).toBe(route[2]!.x);
+    expect(route[1]!.x).toBeLessThan(hub.x - 60);
+    expect(route[1]!.x).toBeGreaterThan(p.nodes.A!.x + 60);
+  });
+
+  it("puts what feeds the hub to the west and what it feeds to the east", () => {
+    const g = graph(["R", "I1", "I2", "O1", "O2", "O3"], ["I1>R", "I2>R", "R>O1", "R>O2", "R>O3"]);
+    const p = planned(planHub(analyze(g), ROOM, 4.5));
+    for (const id of ["I1", "I2"]) expect(p.nodes[id]!.x, id).toBeLessThan(p.nodes.R!.x);
+    for (const id of ["O1", "O2", "O3"]) expect(p.nodes[id]!.x, id).toBeGreaterThan(p.nodes.R!.x);
+  });
+
+  it("lays a two-step branch outwards from the hub", () => {
+    const g = graph(["R", "A", "A2", "B", "C", "D"], ["R>A", "A>A2", "R>B", "R>C", "R>D"]);
+    const p = planned(planHub(analyze(g), ROOM, 4.5));
+    expect(Math.abs(p.nodes.A2!.x)).toBeGreaterThan(Math.abs(p.nodes.A!.x));
+    expect(p.nodes.A2!.y).toBe(p.nodes.A!.y);
   });
 });

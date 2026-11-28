@@ -1,25 +1,17 @@
 /**
- * Provisional engine of step 7.3 (docs/PLAN_MAESTRO.md, Phase 7): enough to run the measure →
- * plan → draw pipeline end to end. It is replaced by the engines of steps 7.5 and 7.6.
- *
- * - A chain of SERPENTINE_MIN or more nodes is folded into rows, every row read left to right,
- *   the edge to the next row returning to its start through the gap between rows.
- * - Anything else is laid out in layers by longest path along the written direction, with one
- *   barycentre sweep, elbow routes and back edges around the outside.
+ * Provisional engine of step 7.3 (docs/PLAN_MAESTRO.md, Phase 7): layers by longest path along
+ * the written direction, with one barycentre sweep, elbow routes and back edges around the
+ * outside. It draws what no archetype engine takes until the layered engine of step 7.6; its
+ * layering also serves the bento engine inside each subgraph.
  *
  * Subgraphs are not handled here (the bento engine of step 7.5 will): `planProvisional` returns
  * a reason instead of a plan.
  */
-import type { Archetype } from "../directives.js";
 import type { Direction, LayoutPlan, MeasuredEdge, MeasuredGraph, Point } from "../types.js";
-
-/** Serpentine only for chains this long (author's decision, §5.4 of the specification). */
-export const SERPENTINE_MIN = 8;
 
 const GRID = 8;
 const GAP_ACROSS = 32;
 const GAP_ALONG = 56;
-const SERPENTINE_GAP = 56;
 
 export interface Box {
   id: string;
@@ -39,7 +31,7 @@ export const direction = (written: string): Direction =>
 export const horizontal = (d: Direction) => d === "LR" || d === "RL";
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
 
-/** Width and height of a column and page, to choose the number of serpentine columns. */
+/** Width and height of the text column and the page: engines choose by print scale. */
 export interface Room {
   width: number;
   height: number;
@@ -49,8 +41,6 @@ export function planProvisional(
   g: MeasuredGraph,
   room: Room,
   labelShift: number,
-  /** The analyser's archetype; without it, a chain of SERPENTINE_MIN nodes is a serpentine. */
-  archetype?: Archetype,
 ): LayoutPlan | { fallback: string } {
   if (g.clusters.length) return { fallback: "subgraphs (step 7.5)" };
   const root = direction(g.direction);
@@ -67,18 +57,7 @@ export function planProvisional(
   const back = backEdges(boxes, edges);
   const forward = edges.filter((e) => !back.has(e));
 
-  const chain =
-    (archetype === undefined ? boxes.length >= SERPENTINE_MIN : archetype === "serpentine") &&
-    back.size === 0 &&
-    forward.length === boxes.length - 1 &&
-    boxes.every(
-      (b) =>
-        forward.filter((e) => e.from === b.id).length <= 1 &&
-        forward.filter((e) => e.to === b.id).length <= 1,
-    );
-  const engine = chain
-    ? serpentine(boxes, forward, byId, room)
-    : layered(boxes, forward, byId, root, g.edges);
+  const engine = layered(boxes, forward, byId, root, g.edges);
 
   for (const b of boxes) {
     b.x = snap(b.x);
@@ -109,12 +88,12 @@ export function planProvisional(
         : [a, { x: right + off, y: a.y }, { x: right + off, y: b.y }, b];
     } else if (Math.abs(a.x - b.x) < 1 || Math.abs(a.y - b.y) < 1) {
       points = [a, mid(a, b), b];
-    } else if (horizontal(root) && !chain) {
+    } else if (horizontal(root)) {
       const m =
         a.x < b.x ? (a.x + a.w / 2 + b.x - b.w / 2) / 2 : (a.x - a.w / 2 + b.x + b.w / 2) / 2;
       points = [a, { x: m, y: a.y }, { x: m, y: b.y }, b];
     } else {
-      // Vertical elbow; between serpentine rows, the carriage return through the gap.
+      // Vertical elbow.
       const m =
         a.y < b.y ? (a.y + a.h / 2 + b.y - b.h / 2) / 2 : (a.y - a.h / 2 + b.y + b.h / 2) / 2;
       points = [a, { x: a.x, y: m }, { x: b.x, y: m }, b];
@@ -151,47 +130,6 @@ export function backEdges(boxes: Box[], edges: MeasuredEdge[]): Set<MeasuredEdge
   for (const b of boxes.filter((b) => !targets.has(b.id))) if (!state.get(b.id)) visit(b.id);
   for (const b of boxes) if (!state.get(b.id)) visit(b.id);
   return back;
-}
-
-function serpentine(
-  boxes: Box[],
-  forward: MeasuredEdge[],
-  byId: Map<string, Box>,
-  room: Room,
-): string {
-  const start = boxes.find((b) => !forward.some((e) => e.to === b.id))!;
-  const seq = [start];
-  while (seq.length < boxes.length) {
-    const next = forward.find((e) => e.from === seq.at(-1)!.id);
-    if (!next) break;
-    seq.push(byId.get(next.to)!);
-  }
-  const colW = Math.max(...seq.map((b) => b.w));
-  let best: { cols: number; scale: number; height: number } | undefined;
-  for (let cols = 2; cols <= Math.min(5, seq.length - 1); cols++) {
-    const rows = Math.ceil(seq.length / cols);
-    let h = (rows - 1) * SERPENTINE_GAP;
-    for (let r = 0; r < rows; r++)
-      h += Math.max(...seq.slice(r * cols, r * cols + cols).map((b) => b.h));
-    const w = cols * colW + (cols - 1) * SERPENTINE_GAP;
-    const scale = Math.min(1, room.width / w, room.height / h);
-    const printed = h * scale;
-    // The largest print scale first, then the shortest: folding must not shrink the text.
-    if (!best || scale > best.scale + 1e-9 || (scale > best.scale - 1e-9 && printed < best.height))
-      best = { cols, scale, height: printed };
-  }
-  const cols = best!.cols;
-  let y = 0;
-  for (let r = 0; r * cols < seq.length; r++) {
-    const row = seq.slice(r * cols, r * cols + cols);
-    const rowH = Math.max(...row.map((b) => b.h));
-    row.forEach((b, c) => {
-      b.x = c * (colW + SERPENTINE_GAP) + colW / 2;
-      b.y = y + rowH / 2;
-    });
-    y += rowH + SERPENTINE_GAP;
-  }
-  return `serpentine ${cols}×${Math.ceil(seq.length / cols)}`;
 }
 
 export function layered(

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeSmart } from "../src/convert.js";
 import { parseDirectives } from "../src/render/mermaid-compose/directives.js";
-import {
-  planProvisional,
-  SERPENTINE_MIN,
-} from "../src/render/mermaid-compose/engines/provisional.js";
+import { planProvisional } from "../src/render/mermaid-compose/engines/provisional.js";
 import { MAX_NODES, unsupported, wellFormed } from "../src/render/mermaid-compose/index.js";
 import type { LayoutPlan, MeasuredGraph } from "../src/render/mermaid-compose/types.js";
 
@@ -120,30 +117,8 @@ describe("wellFormed", () => {
 });
 
 describe("planProvisional", () => {
-  it(`folds a chain of ${SERPENTINE_MIN} nodes into rows read left to right`, () => {
-    for (const direction of ["LR", "RL", "TB"]) {
-      const p = plan(chain(SERPENTINE_MIN, direction));
-      expect(p.engine).toMatch(/^serpentine/);
-      const at = (i: number) => p.nodes[`N${i}`]!;
-      for (let i = 1; i < SERPENTINE_MIN; i++) {
-        const [a, b] = [at(i - 1), at(i)];
-        if (a.y === b.y) expect(b.x, `${direction} N${i}`).toBeGreaterThan(a.x);
-        else {
-          // Carriage return: down from the row's end, left through the gap, down into the next.
-          expect(b.y).toBeGreaterThan(a.y);
-          expect(b.x).toBeLessThan(a.x);
-          const route = p.edges[`L_N${i - 1}_N${i}_${i - 1}`]!.points;
-          expect(route).toHaveLength(4);
-          expect(route[1]!.y).toBe(route[2]!.y);
-          expect(route[1]!.y).toBeGreaterThan(a.y);
-          expect(route[1]!.y).toBeLessThan(b.y);
-        }
-      }
-    }
-  });
-
-  it(`leaves shorter chains and other graphs in layers`, () => {
-    expect(plan(chain(SERPENTINE_MIN - 1)).engine).toMatch(/^layered/);
+  it("lays out any graph in layers", () => {
+    expect(plan(chain(8)).engine).toBe("layered 8 layers");
     const p = plan(graph("TD", ["A", "B", "C", "D"], ["A>B:sí", "A>C:no", "B>D", "C>D"]));
     expect(p.engine).toBe("layered 3 layers");
     expect(p.nodes.B!.y).toBe(p.nodes.C!.y);
