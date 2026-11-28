@@ -1,16 +1,17 @@
 // Calibrates the criterion of §5.3 (docs/ESPECIFICACION_MERMAID_LAYOUT.md) on the author's votes
-// in the blind gallery. Inputs: clave.json, medidas.json (medidas.mts) and the votes, saved from
-// the gallery's database as one JSON file per pair (`votos/<id>.json`), in the folder given as the
-// first argument. Writes calibracion.md and criterio.json next to this file.
-//   npx tsx docs/prototipos/galeria_ciega/calibrar.mts <carpeta de votos>
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+// in the two rounds of the blind gallery:
+// - round 1: clave.json, medidas.json (medidas.mts) and votos/;
+// - round 2: ronda2/clave.json (measures included, taken by renderMermaid itself) and
+//   ronda2/votos/.
+// The votes are saved from each gallery's database as one JSON file per pair. Writes
+// calibracion.md and criterio.json next to this file.
+//   npx tsx docs/prototipos/galeria_ciega/calibrar.mts
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Measures } from "./medidas.mts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const votesDir = process.argv[2];
-if (!votesDir) throw new Error("usage: calibrar.mts <votes folder>");
 
 const FEATURES = [
   "legibility",
@@ -34,21 +35,46 @@ const NAMES: Record<Feature, string> = {
   crossings: "Cruces y quiebres",
 };
 
+interface Side {
+  candidato: string;
+  escala: number;
+  alto: number;
+  medidas?: Measures;
+}
 interface KeyEntry {
   id: string;
+  ronda: number;
   diagrama: string;
   tipo: string;
-  A: { candidato: string; escala: number; alto: number };
-  B: { candidato: string; escala: number; alto: number };
+  A: Side;
+  B: Side;
 }
-const key = JSON.parse(readFileSync(join(here, "clave.json"), "utf8")) as KeyEntry[];
-const measures = JSON.parse(readFileSync(join(here, "medidas.json"), "utf8")) as Record<
-  string,
-  { A: Measures; B: Measures }
->;
-const votes: Record<string, { voto: string | null; motivos?: string[] }> = {};
-for (const f of readdirSync(votesDir).filter((f) => f.endsWith(".json")))
-  votes[f.replace(/\.json$/, "")] = JSON.parse(readFileSync(join(votesDir, f), "utf8"));
+const readJson = <T,>(...path: string[]) =>
+  JSON.parse(readFileSync(join(here, ...path), "utf8")) as T;
+const readVotes = (dir: string) =>
+  Object.fromEntries(
+    readdirSync(join(here, dir))
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => [f.replace(/\.json$/, ""), readJson<{ voto: string | null }>(dir, f)]),
+  );
+const round1 = readJson<KeyEntry[]>("clave.json").map((k) => ({ ...k, ronda: 1 }));
+const measures1 = readJson<Record<string, { A: Measures; B: Measures }>>("medidas.json");
+const round2 = existsSync(join(here, "ronda2/clave.json"))
+  ? readJson<KeyEntry[]>("ronda2", "clave.json").map((k) => ({ ...k, ronda: 2 }))
+  : [];
+const key: KeyEntry[] = [...round1, ...round2];
+const measures: Record<string, { A: Measures; B: Measures }> = {
+  ...measures1,
+  ...Object.fromEntries(round2.map((k) => [k.id, { A: k.A.medidas!, B: k.B.medidas! }])),
+};
+const votes: Record<string, { voto: string | null; motivos?: string[] }> = {
+  ...readVotes("votos"),
+  ...(round2.length ? readVotes("ronda2/votos") : {}),
+};
+/** Pairs whose two drawings came out the same (a generator slip): they say nothing. */
+const sameDrawing = (k: KeyEntry) =>
+  JSON.stringify(measures[k.id]?.A) === JSON.stringify(measures[k.id]?.B);
+const skipped = key.filter((k) => votes[k.id]?.voto && sameDrawing(k));
 
 /** A pair: feature differences A − B and the vote (+1 A, −1 B, 0 equal). */
 interface Pair {
@@ -59,13 +85,14 @@ interface Pair {
   y: number;
   m: { A: Measures; B: Measures };
 }
-const pairs: Pair[] = key
-  .filter((k) => votes[k.id]?.voto)
+const pairs: (Pair & { ronda: number })[] = key
+  .filter((k) => votes[k.id]?.voto && !sameDrawing(k))
   .map((k) => {
     const m = measures[k.id]!;
     const v = votes[k.id]!.voto;
     return {
       id: k.id,
+      ronda: k.ronda,
       tipo: k.tipo,
       diagrama: k.diagrama,
       m,
@@ -155,35 +182,87 @@ const results = VARIANTS.map((v) => {
 const chosen = results.reduce((a, b) => (b.acc > a.acc + 1e-9 ? b : a));
 
 /**
- * Stepped rule: hard conditions; then the more compact one wins if the printed heights differ by
- * more than `e` of the page; then the better centred one if balance differs by more than `b`;
- * else equal. Both thresholds chosen with each pair left out.
+ * Stepped rules: hard conditions; then, step by step, the drawing better by more than the step's
+ * threshold in that step's measure wins (economy: the more compact, by a share of the page;
+ * balance: the better centred…); if no step decides, equal. Each order of steps is fixed
+ * beforehand; its thresholds are chosen on the votes, and the agreement is measured with each
+ * pair left out, also when choosing the thresholds.
  */
-const E = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3];
-const Bs = [0, 0.02, 0.05, 0.1, 0.2];
-const stepped = (p: Pair, e: number, b: number) => {
-  if (hard(p)) return hard(p);
-  const de = p.m.A.economy - p.m.B.economy;
-  if (Math.abs(de) > e) return Math.sign(de);
-  const db = p.m.A.balance - p.m.B.balance;
-  return Math.abs(db) > b ? Math.sign(db) : 0;
+const pct = (v: number) => `${Math.round(v * 100)} %`;
+type StepMeasure = "economy" | "balance" | "proportion" | "exits";
+const GRID: Record<StepMeasure, number[]> = {
+  economy: [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3],
+  balance: [0, 0.02, 0.05, 0.1, 0.2],
+  proportion: [0, 0.1, 0.2, 0.3, 0.5, 0.75],
+  exits: [0, 0.05, 0.1, 0.2],
 };
-const bestThresholds = (train: Pair[]) => {
-  let best = { e: 0, b: 0, acc: -1 };
-  for (const e of E)
-    for (const b of Bs) {
-      const acc = train.filter((p) => stepped(p, e, b) === p.y).length / train.length;
-      if (acc > best.acc + 1e-9) best = { e, b, acc };
-    }
+const ORDERS: StepMeasure[][] = [
+  ["economy", "balance"],
+  ["economy", "balance", "proportion"],
+  ["economy", "proportion", "balance"],
+  ["economy", "balance", "exits"],
+  ["economy", "exits", "balance"],
+  ["exits", "economy", "balance"],
+];
+const steppedBy = (steps: StepMeasure[], t: number[]) => (p: Pair) => {
+  if (hard(p)) return hard(p);
+  for (const [i, f] of steps.entries()) {
+    const d = p.m.A[f] - p.m.B[f];
+    if (Math.abs(d) > t[i]!) return Math.sign(d);
+  }
+  return 0;
+};
+const combos = (steps: StepMeasure[]): number[][] =>
+  steps.reduce<number[][]>((acc, f) => acc.flatMap((t) => GRID[f].map((v) => [...t, v])), [[]]);
+const accuracyOf = (rule: (p: Pair) => number, set: Pair[]) =>
+  set.filter((p) => rule(p) === p.y).length / set.length;
+const bestFor = (steps: StepMeasure[], train: Pair[]) => {
+  let best = { t: [] as number[], acc: -1 };
+  for (const t of combos(steps)) {
+    const acc = accuracyOf(steppedBy(steps, t), train);
+    if (acc > best.acc + 1e-9) best = { t, acc };
+  }
   return best;
 };
-const steppedLoo =
-  pairs.filter((p) => {
-    const t = bestThresholds(pairs.filter((q) => q.id !== p.id));
-    return stepped(p, t.e, t.b) === p.y;
-  }).length / pairs.length;
-const steppedAll = bestThresholds(pairs);
-const steppedMisses = pairs.filter((p) => stepped(p, steppedAll.e, steppedAll.b) !== p.y);
+const steppedRules = ORDERS.map((steps) => {
+  const loo =
+    pairs.filter((p) => {
+      const t = bestFor(
+        steps,
+        pairs.filter((q) => q.id !== p.id),
+      ).t;
+      return steppedBy(steps, t)(p) === p.y;
+    }).length / pairs.length;
+  const all = bestFor(steps, pairs);
+  return { steps, loo, ...all };
+});
+const STEP_NAMES: Record<StepMeasure, string> = {
+  economy: "más compacto",
+  balance: "mejor centrado",
+  proportion: "mejor proporcionado",
+  exits: "salidas más limpias",
+};
+const describeSteps = (r: { steps: StepMeasure[]; t: number[] }) =>
+  r.steps.map((f, i) => `${STEP_NAMES[f]} (> ${r.t[i]})`).join(", luego ");
+// The rule kept: the best agreement with each pair left out; on a tie, the fewer steps.
+const steppedBest = steppedRules.reduce((a, b) =>
+  b.loo > a.loo + 1e-9 || (Math.abs(b.loo - a.loo) < 1e-9 && b.steps.length < a.steps.length)
+    ? b
+    : a,
+);
+const stepped = steppedBy(steppedBest.steps, steppedBest.t);
+const steppedLoo = steppedBest.loo;
+const steppedMisses = pairs.filter((p) => stepped(p) !== p.y);
+const byRound = (rule: (p: Pair) => number) =>
+  [1, 2].map((r) => {
+    const set = pairs.filter((p) => p.ronda === r);
+    return `ronda ${r}: ${set.length ? pct(accuracyOf(rule, set)) : "—"} de ${set.length}`;
+  });
+const byType = (rule: (p: Pair) => number) =>
+  [...new Set(pairs.map((p) => p.tipo))].map((tipo) => {
+    const set = pairs.filter((p) => p.tipo === tipo);
+    return `${tipo}: ${pct(accuracyOf(rule, set))} de ${set.length}`;
+  });
 const { use, lambda, loo, margin } = chosen;
 const dropped: string[] = [];
 const byLambda = lambdas.map((l) => ({ l, acc: decisiveAccuracy(looScores(use, l)) }));
@@ -216,7 +295,7 @@ const classicSmart = pairs.filter((p) => p.tipo === "classic-smart");
 const refClassic =
   classicSmart.filter((p) => {
     const k = key.find((k) => k.id === p.id)!;
-    return (k.A.candidato === "classic" ? 1 : -1) === p.y;
+    return (k.A.candidato.startsWith("classic") ? 1 : -1) === p.y;
   }).length / classicSmart.length;
 const equalW = FEATURES.map(() => 1);
 const eqScores = new Map(pairs.map((p) => [p.id, score(p, equalW, ALL)]));
@@ -224,13 +303,12 @@ const refEqual = Math.max(...margins.map((m) => threeWay(eqScores, m)));
 const refHardClassic =
   classicSmart.filter((p) => {
     const k = key.find((k) => k.id === p.id)!;
-    return (hard(p) || (k.A.candidato === "classic" ? 1 : -1)) === p.y;
+    return (hard(p) || (k.A.candidato.startsWith("classic") ? 1 : -1)) === p.y;
   }).length / classicSmart.length;
 
 // Final weights, fitted on every decisive vote; in raw units for Q(c) = Σ wᵢ·mᵢ(c).
 const wStd = fit(decisive, use, lambda);
 const wRaw = wStd.map((w, j) => (use[j] ? w / spread[j]! : 0));
-const pct = (v: number) => `${Math.round(v * 100)} %`;
 const misses = pairs.filter((p) => predict(p, loo.get(p.id)!, margin) !== p.y);
 
 writeFileSync(
@@ -241,9 +319,10 @@ writeFileSync(
       votos: pairs.length,
       regla: "escalonada",
       escala_minima: MIN_SCALE,
-      umbral_economia: steppedAll.e,
-      umbral_equilibrio: steppedAll.b,
+      pasos: steppedBest.steps.map((f, i) => ({ medida: f, umbral: steppedBest.t[i] })),
       coincidencia_dejando_fuera: Number(steppedLoo.toFixed(3)),
+      coincidencia_con_todos: Number(steppedBest.acc.toFixed(3)),
+      pares_omitidos_por_mismo_dibujo: skipped.map((k) => k.id),
       modelo_de_pesos: {
         variante: chosen.name,
         lambda,
@@ -275,7 +354,20 @@ const md = [
       `| ${r === chosen ? "**" + r.name + "**" : r.name} | ${r.lambda} | ${r.margin} | ${pct(r.acc)} |`,
   ),
   "",
-  `**Regla escalonada** (condiciones obligatorias; luego el más compacto si los altos impresos difieren en más de ${steppedAll.e} de la página; luego el mejor centrado si el equilibrio difiere en más de ${steppedAll.b}; si no, iguales): **${pct(steppedLoo)}** dejando cada par fuera, también al elegir los dos umbrales (${pct(steppedAll.acc)} con todos los pares).`,
+  "**Reglas escalonadas** (condiciones obligatorias y luego los pasos, en orden; si ninguno decide, iguales). Umbrales elegidos con los votos; coincidencia dejando cada par fuera, también al elegir los umbrales:",
+  "",
+  "| Pasos | Umbrales con todos los votos | Dejando cada par fuera | Con todos |",
+  "| --- | --- | --- | --- |",
+  ...steppedRules.map(
+    (r) =>
+      `| ${r === steppedBest ? "**" + r.steps.map((f) => STEP_NAMES[f]).join(" → ") + "**" : r.steps.map((f) => STEP_NAMES[f]).join(" → ")} | ${r.t.join(", ")} | ${pct(r.loo)} | ${pct(r.acc)} |`,
+  ),
+  "",
+  `Regla elegida: ${describeSteps(steppedBest)}. Por ronda: ${byRound(stepped).join("; ")}. Por tipo de par: ${byType(stepped).join("; ")}.`,
+  "",
+  skipped.length
+    ? `Pares omitidos porque sus dos dibujos son iguales (mismas medidas): ${skipped.map((k) => k.id).join(", ")}.`
+    : "",
   "",
   "| Criterio | Coincidencia |",
   "| --- | --- |",
@@ -312,7 +404,7 @@ const md = [
   ...steppedMisses.map((p) => {
     const k = key.find((k) => k.id === p.id)!;
     const name = (y: number) => (y === 1 ? k.A.candidato : y === -1 ? k.B.candidato : "iguales");
-    return `| ${p.id} | ${p.tipo} | ${p.diagrama} | ${name(p.y)} | ${name(stepped(p, steppedAll.e, steppedAll.b))} |`;
+    return `| ${p.id} | ${p.tipo} | ${p.diagrama} | ${name(p.y)} | ${name(stepped(p))} |`;
   }),
   "",
   "## Pares en que el modelo de pesos no coincide",

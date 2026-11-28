@@ -24,6 +24,7 @@ import {
   renderMermaid,
   type DiagramResult,
 } from "../src/render/mermaid.js";
+import { failures, measureDrawing } from "../src/render/mermaid-score.js";
 import { finishDiagram } from "../src/render/mermaid-style.js";
 import { browserRequired, testBrowser } from "./helpers.js";
 
@@ -194,6 +195,51 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
     expect(back.paths).toBe(8);
   });
 
+  describe("measuring a drawing for the choice (§5.3)", () => {
+    const FIT = { width: 642, height: 949 };
+    const DECISION =
+      "flowchart TD\n  A{¿Listo?} -->|sí| B[Hacer]\n  A -->|no| C[Esperar]\n  B --> D[Fin]\n  C --> D";
+
+    it("finds classic's drawing clean", async () => {
+      const [classic] = await renderMermaid(session, [{ source: DECISION }], {
+        widthPx: 642,
+        pageHeightPx: 949,
+      });
+      if (!classic || "error" in classic) throw new Error("not rendered");
+      const m = await measureDrawing(page, classic.svg, FIT);
+      expect(failures(m)).toEqual([]);
+      expect(m.scale).toBe(1);
+      expect(m.contact).toBe(0);
+      expect(m.balance).toBeLessThanOrEqual(0);
+      expect(m.balance).toBeGreaterThan(-1);
+      expect(m.economy).toBeCloseTo(-m.printedHeight / 949, 5);
+      // Without pages, the height does not limit the scale.
+      const html = await measureDrawing(page, classic.svg, { width: 642, height: Infinity });
+      expect(html.scale).toBe(1);
+      expect(html.economy).toBe(0);
+    });
+
+    it("counts overlapping nodes, edges through nodes and arrows short of their node", async () => {
+      const g = (await measure(page, DECISION, "m5", CONFIG)) as MeasuredGraph;
+      const plan = gridPlan(g);
+      // C on top of B; the edge B → D drawn exact, stopping 40 px short of D.
+      plan.nodes.C = { ...plan.nodes.B! };
+      const [b, d] = [plan.nodes.B!, plan.nodes.D!];
+      const short = { x: d.x, y: d.y - 80 };
+      const bd = g.edges.find((e) => e.from === "B" && e.to === "D")!;
+      plan.edges[bd.id] = {
+        points: [{ x: b.x, y: b.y + 25 }, { x: b.x, y: (b.y + short.y) / 2 }, short],
+        exact: true,
+      };
+      const drawn = await place(page, DECISION, "p3", CONFIG, plan);
+      if ("error" in drawn) throw new Error(drawn.error);
+      const m = await measureDrawing(page, finishDiagram(drawn.svg), FIT);
+      expect(m.nodeOverlaps).toBeGreaterThan(0);
+      expect(m.looseEnds).toBeGreaterThan(0);
+      expect(failures(m).join("; ")).toMatch(/overlapping node pair.*edge end/);
+    });
+  });
+
   describe("in renderMermaid", () => {
     const render = async (sources: string[]) =>
       renderMermaid(
@@ -230,8 +276,10 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
           `%%{init: {"flowchart": {"wrappingWidth": 150}}}%%\n${chain(8)}`,
         ])
       ).map((r) => ok(r).smart);
-      expect(results).toEqual([
-        { used: false, reason: "nested subgraphs (later)" },
+      expect(results[0]).toMatchObject({ used: false });
+      // The engines cannot place it; classic turned may still be weighed against classic.
+      expect(results[0]!.used || results[0]!.reason).toMatch(/nested subgraphs \(later\)/);
+      expect(results.slice(1)).toEqual([
         { used: false, reason: "%% @layout: classic" },
         { used: false, reason: "configured by the author" },
       ]);

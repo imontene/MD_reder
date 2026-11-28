@@ -417,7 +417,26 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - [x] Primera calibración con 49 votos (§5.4): regla escalonada (condiciones obligatorias,
         luego el más compacto, luego el mejor centrado), 71 % de coincidencia dejando cada par
         fuera; `MIN_SCALE` baja a 0,5.
-  - [ ] Recalibrar con una galería nueva cuando estén los motores de 7.5 y 7.6 (meta: 75 %).
+  - [x] Criterio en el código (`src/render/mermaid-score.ts`).
+    - Medidas sobre el SVG final en la página de Mermaid y condiciones obligatorias.
+    - Regla escalonada por pares entre `classic`, `classic` girado (con autofit y
+      `--mermaid-flip auto`) y el motor `smart`. Reemplaza a la regla provisional.
+    - `%% @layout:` y `%% @archetype:` deciden por el autor.
+    - Trazas de `--verbose` con el motivo («more compact», «better centred», «no clear gain»).
+    - En A4, `smart` gana en R1, R3 (anillo), las dos serpentinas y el hub; `classic` girado
+      gana en R2 y en 4 diagramas del banco.
+  - [x] Segunda galería ciega con los motores reales: 36 pares, publicada (§5.4).
+  - [x] Recalibrar con los votos de las dos rondas (78 votos útiles).
+    - Regla escalonada con umbrales 0,02 (economía) y 0,02 (equilibrio): 72 % de coincidencia
+      dejando cada par fuera, contra 69 % con los umbrales anteriores.
+    - La meta del 75 % no se alcanza. Lo que falla son juicios que el autor ata al uso del
+      diagrama, y la proporción, que como paso no mejora la coincidencia (§5.4).
+    - Con los umbrales nuevos, en A4 `smart` gana además en R5 y en el caso 12.
+  - [x] Flechas separadas en `layered`, porque el autor señaló las flechas fusionadas en tres
+        pares (§5.4):
+    - cada arista con su propio puerto, también en los rombos;
+    - los retornos por el lado opuesto al de las salidas negativas;
+    - una vía y un punto de entrada por arista hacia cada transversal.
 - [ ] **7.8 Integración y entrega (M).** `tests/fixtures/mermaid-smart.md` (serpentina, ciclo,
       hub, bento, transversales, casos que vuelven a `classic`);
       `tests/mermaid-smart.test.ts` en `antigravity`, `antigravity-dark`, `academic_basic` y

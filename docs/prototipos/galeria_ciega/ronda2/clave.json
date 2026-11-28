@@ -1,0 +1,1622 @@
+[
+  {
+    "id": "q01",
+    "diagrama": "mermaid-autofit · 1. Cadena LR de 8 pasos",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "serpentine 2×4",
+      "escala": 1,
+      "alto": 364,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 364,
+        "legibility": 0,
+        "economy": -0.3835616438356164,
+        "proportion": -0.9186242817826868,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": -2.4359732049818783,
+        "crossings": -0.32142857142857145,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 656,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 656,
+        "legibility": 0,
+        "economy": -0.6912539515279241,
+        "proportion": -0.4664272993438578,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q02",
+    "diagrama": "mermaid-autofit · 9. TD ancho de varias ramas",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "layered (ELK LR), turned from TB",
+      "escala": 1,
+      "alto": 426,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 426,
+        "legibility": 0,
+        "economy": -0.4488935721812434,
+        "proportion": -0.3793479526869364,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.5,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "hub 3+3",
+      "escala": 0.97,
+      "alto": 192,
+      "medidas": {
+        "scale": 0.9665945233838337,
+        "printedHeight": 192,
+        "legibility": -0.0339761854429527,
+        "economy": -0.20231822971549,
+        "proportion": -1.5960801593283884,
+        "balance": 0,
+        "contact": 0,
+        "exits": -1,
+        "returns": -0.37403919444917894,
+        "crossings": -1.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q03",
+    "diagrama": "casos-reales · diagrama 3",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "flywheel 6",
+      "escala": 0.51,
+      "alto": 499,
+      "medidas": {
+        "scale": 0.5052156405527448,
+        "printedHeight": 499,
+        "legibility": -0.6827699298544929,
+        "economy": -0.5258166491043204,
+        "proportion": -0.6436229123055305,
+        "balance": -0.20942334052101558,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.6110815816375746,
+        "crossings": -0.027777777777777776,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 939,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 939,
+        "legibility": 0,
+        "economy": -0.9894625922023182,
+        "proportion": -0.19887493940578194,
+        "balance": -0.06975448103197705,
+        "contact": 0,
+        "exits": 0,
+        "returns": -1.499625913047072,
+        "crossings": -0.2222222222222222,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q04",
+    "diagrama": "mermaid-autofit · 13. TD corto con explicación",
+    "tipo": "girado-smart",
+    "A": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 209,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 209,
+        "legibility": 0,
+        "economy": -0.220231822971549,
+        "proportion": -1.153279475370141,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned TD→LR",
+      "escala": 0.7,
+      "alto": 72,
+      "medidas": {
+        "scale": 0.6978260869565217,
+        "printedHeight": 72,
+        "legibility": -0.35978536635312486,
+        "economy": -0.07586933614330875,
+        "proportion": -2.580465176733417,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q05",
+    "diagrama": "mermaid-autofit · 3. Cadena LR con decisión",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 588,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 588,
+        "legibility": 0,
+        "economy": -0.6195995785036881,
+        "proportion": -0.136209366624309,
+        "balance": -0.3165152709697323,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.6259833450215074,
+        "crossings": -1.25,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 588,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 588,
+        "legibility": 0,
+        "economy": -0.6195995785036881,
+        "proportion": -0.229662121538656,
+        "balance": -0.28323642125145365,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.4241518609920167,
+        "crossings": -0.2857142857142857,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q06",
+    "diagrama": "mermaid · Flujo",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 589,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 589,
+        "legibility": 0,
+        "economy": -0.6206533192834562,
+        "proportion": -0.556565014890227,
+        "balance": -0.17472961872818127,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 589,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 589,
+        "legibility": 0,
+        "economy": -0.6206533192834562,
+        "proportion": -0.5650201262674696,
+        "balance": -0.1638160757180424,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.4,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q07",
+    "diagrama": "mermaid-autofit · 8. TB con subgrafos horizontales",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "bento 2×1 for the subgraphs of a layered diagram",
+      "escala": 0.78,
+      "alto": 256,
+      "medidas": {
+        "scale": 0.779126213592233,
+        "printedHeight": 256,
+        "legibility": -0.24958222621951054,
+        "economy": -0.2697576396206533,
+        "proportion": -1.3119774164452949,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "bento 2×1",
+      "escala": 0.78,
+      "alto": 256,
+      "medidas": {
+        "scale": 0.779126213592233,
+        "printedHeight": 256,
+        "legibility": -0.24958222621951054,
+        "economy": -0.2697576396206533,
+        "proportion": -1.3119774164452949,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q08",
+    "diagrama": "mermaid-autofit · 11. TD de comparación de arquitecturas",
+    "tipo": "girado-smart",
+    "A": {
+      "candidato": "classic turned TD→LR",
+      "escala": 0.81,
+      "alto": 220,
+      "medidas": {
+        "scale": 0.8106060606060606,
+        "printedHeight": 220,
+        "legibility": -0.20997308812446475,
+        "economy": -0.23182297154899895,
+        "proportion": -1.4595798204383952,
+        "balance": -0.18137254901960784,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 378,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 378,
+        "legibility": 0,
+        "economy": -0.39831401475237094,
+        "proportion": -0.686407746878861,
+        "balance": -0.1706036745406824,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q09",
+    "diagrama": "mermaid-autofit · 13. TD corto con explicación",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 209,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 209,
+        "legibility": 0,
+        "economy": -0.220231822971549,
+        "proportion": -1.153279475370141,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 209,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 209,
+        "legibility": 0,
+        "economy": -0.220231822971549,
+        "proportion": -1.153279475370141,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q10",
+    "diagrama": "casos-reales · diagrama 1",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB)",
+      "escala": 0.68,
+      "alto": 754,
+      "medidas": {
+        "scale": 0.6845432962639011,
+        "printedHeight": 754,
+        "legibility": -0.3790033838596778,
+        "economy": -0.7945205479452054,
+        "proportion": -0.22954437162314595,
+        "balance": -0.2619626797936885,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.1875,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic",
+      "escala": 0.86,
+      "alto": 949,
+      "medidas": {
+        "scale": 0.8611737348816765,
+        "printedHeight": 949,
+        "legibility": -0.1494590122365321,
+        "economy": -1,
+        "proportion": -0.077116117710868,
+        "balance": -0.08355584272054656,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.375,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q11",
+    "diagrama": "mermaid-autofit · 15. Arquitectura general grande",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 0.96,
+      "alto": 890,
+      "medidas": {
+        "scale": 0.9556348920235839,
+        "printedHeight": 890,
+        "legibility": -0.045379350986960734,
+        "economy": -0.9378292939936775,
+        "proportion": -0.06452887231982174,
+        "balance": -0.3408375101270288,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -1.4264705882352942,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 0.98,
+      "alto": 897,
+      "medidas": {
+        "scale": 0.9819446270029992,
+        "printedHeight": 897,
+        "legibility": -0.01822036019818563,
+        "economy": -0.9452054794520548,
+        "proportion": -0.056893278213145056,
+        "balance": -0.33855864830752036,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -1.4117647058823528,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q12",
+    "diagrama": "mermaid-autofit · 9. TD ancho de varias ramas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "hub 3+3",
+      "escala": 0.97,
+      "alto": 192,
+      "medidas": {
+        "scale": 0.9665945233838337,
+        "printedHeight": 192,
+        "legibility": -0.0339761854429527,
+        "economy": -0.20231822971549,
+        "proportion": -1.5960801593283884,
+        "balance": 0,
+        "contact": 0,
+        "exits": -1,
+        "returns": -0.37403919444917894,
+        "crossings": -1.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned TD→LR",
+      "escala": 1,
+      "alto": 486,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 486,
+        "legibility": 0,
+        "economy": -0.512118018967334,
+        "proportion": -0.31194790571719244,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.5,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q13",
+    "diagrama": "ejemplo · Diagramas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 673,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 673,
+        "legibility": 0,
+        "economy": -0.7091675447839831,
+        "proportion": -0.7003898354524752,
+        "balance": -0.148672573123358,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 673,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 673,
+        "legibility": 0,
+        "economy": -0.7091675447839831,
+        "proportion": -0.6852260744517125,
+        "balance": -0.16104187946884574,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.20833333333333334,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q14",
+    "diagrama": "mermaid-autofit · 16. Flujo de datos con etiquetas de código",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "serpentine 2×6",
+      "escala": 0.57,
+      "alto": 322,
+      "medidas": {
+        "scale": 0.5694802494802494,
+        "printedHeight": 322,
+        "legibility": -0.5630311771523839,
+        "economy": -0.339304531085353,
+        "proportion": -1.079845897559129,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": -3.961005157956137,
+        "crossings": -0.375,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 911,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 911,
+        "legibility": 0,
+        "economy": -0.9599578503688093,
+        "proportion": -0.1514646912912855,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q15",
+    "diagrama": "mermaid-autofit · 10. TD con etiquetas largas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 442,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 442,
+        "legibility": 0,
+        "economy": -0.4657534246575342,
+        "proportion": -0.4043038452572538,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 442,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 442,
+        "legibility": 0,
+        "economy": -0.4657534246575342,
+        "proportion": -0.4043038452572538,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q16",
+    "diagrama": "mermaid-autofit · 8. TB con subgrafos horizontales",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "bento 2×1",
+      "escala": 0.78,
+      "alto": 256,
+      "medidas": {
+        "scale": 0.779126213592233,
+        "printedHeight": 256,
+        "legibility": -0.24958222621951054,
+        "economy": -0.2697576396206533,
+        "proportion": -1.3119774164452949,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic",
+      "escala": 0.86,
+      "alto": 286,
+      "medidas": {
+        "scale": 0.8629032258064516,
+        "printedHeight": 286,
+        "legibility": -0.14745273114313068,
+        "economy": -0.3013698630136986,
+        "proportion": -1.1977265608365701,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q17",
+    "diagrama": "mermaid-autofit · 2. Cadena LR de 5 pasos con etiquetas medianas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 0.86,
+      "alto": 180,
+      "medidas": {
+        "scale": 0.8629032258064516,
+        "printedHeight": 180,
+        "legibility": -0.14745273114313068,
+        "economy": -0.18967334035827185,
+        "proportion": -1.6605272777882476,
+        "balance": -0.025119617224880382,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.25,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK LR)",
+      "escala": 0.86,
+      "alto": 170,
+      "medidas": {
+        "scale": 0.8629032258064516,
+        "printedHeight": 170,
+        "legibility": -0.14745273114313068,
+        "economy": -0.1791359325605901,
+        "proportion": -1.71965780101507,
+        "balance": -0.0266497461928934,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.25,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q18",
+    "diagrama": "articulo-academico · Discusión",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 401,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 401,
+        "legibility": 0,
+        "economy": -0.422550052687039,
+        "proportion": -0.249061547387872,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.2,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 401,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 401,
+        "legibility": 0,
+        "economy": -0.422550052687039,
+        "proportion": -0.2829630990635533,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.2,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q19",
+    "diagrama": "casos-reales · diagrama 4",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 751,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 751,
+        "legibility": 0,
+        "economy": -0.7913593256059009,
+        "proportion": -0.5008849565340228,
+        "balance": -0.1806202242709331,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.625,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 751,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 751,
+        "legibility": 0,
+        "economy": -0.7913593256059009,
+        "proportion": -0.5203241810046211,
+        "balance": -0.19010271628301287,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.65625,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q20",
+    "diagrama": "mermaid-autofit · 14. TD de cabezas de red",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 377,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 377,
+        "legibility": 0,
+        "economy": -0.3972602739726027,
+        "proportion": -0.7721233537490513,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 377,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 377,
+        "legibility": 0,
+        "economy": -0.3972602739726027,
+        "proportion": -0.7276715911782176,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q21",
+    "diagrama": "mermaid-autofit · 7. TD con subgrafos en paralelo",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic turned TD→LR",
+      "escala": 1,
+      "alto": 447,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 447,
+        "legibility": 0,
+        "economy": -0.47102212855637515,
+        "proportion": -0.6890642552645209,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "bento 3×1",
+      "escala": 0.99,
+      "alto": 443,
+      "medidas": {
+        "scale": 0.9871939645851854,
+        "printedHeight": 443,
+        "legibility": -0.012888739519490145,
+        "economy": -0.46680716543730244,
+        "proportion": -0.7612746503871639,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q22",
+    "diagrama": "mermaid-autofit · 12. TD de Gumbel con etiquetas largas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 712,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 712,
+        "legibility": 0,
+        "economy": -0.7502634351949421,
+        "proportion": -0.18722508132333252,
+        "balance": -0.22868297225334439,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.3568194928972915,
+        "crossings": -0.4,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 712,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 712,
+        "legibility": 0,
+        "economy": -0.7502634351949421,
+        "proportion": -0.025617728916941168,
+        "balance": -0.04695108539694262,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.5306926062470305,
+        "crossings": -0.1,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q23",
+    "diagrama": "casos-reales · diagrama 2",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB)",
+      "escala": 0.94,
+      "alto": 949,
+      "medidas": {
+        "scale": 0.941468253968254,
+        "printedHeight": 949,
+        "legibility": -0.06031465002138608,
+        "economy": -1,
+        "proportion": -0.0847541793752242,
+        "balance": -0.24461292897047088,
+        "contact": 0,
+        "exits": -0.14285714285714285,
+        "returns": 0,
+        "crossings": -0.32142857142857145,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic",
+      "escala": 0.94,
+      "alto": 949,
+      "medidas": {
+        "scale": 0.941468253968254,
+        "printedHeight": 949,
+        "legibility": -0.06031465002138608,
+        "economy": -1,
+        "proportion": -0.19718940918388295,
+        "balance": -0.0074793480687653496,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.2857142857142857,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q24",
+    "diagrama": "casos-reales · diagrama 3",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 939,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 939,
+        "legibility": 0,
+        "economy": -0.9894625922023182,
+        "proportion": -0.09158668485568519,
+        "balance": -0.10268703853784385,
+        "contact": 0,
+        "exits": 0,
+        "returns": -1.0379477917954263,
+        "crossings": -0.4444444444444444,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "flywheel 6",
+      "escala": 0.51,
+      "alto": 499,
+      "medidas": {
+        "scale": 0.5052156405527448,
+        "printedHeight": 499,
+        "legibility": -0.6827699298544929,
+        "economy": -0.5258166491043204,
+        "proportion": -0.6436229123055305,
+        "balance": -0.20942334052101558,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.6110815816375746,
+        "crossings": -0.027777777777777776,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q25",
+    "diagrama": "mermaid-autofit · 1. Cadena LR de 8 pasos",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "serpentine 2×4",
+      "escala": 1,
+      "alto": 364,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 364,
+        "legibility": 0,
+        "economy": -0.3835616438356164,
+        "proportion": -0.9186242817826868,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": -2.4359732049818783,
+        "crossings": -0.32142857142857145,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 656,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 656,
+        "legibility": 0,
+        "economy": -0.6912539515279241,
+        "proportion": -0.4664272993438578,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q26",
+    "diagrama": "mermaid-autofit · 17. Representación del tablero",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 0.59,
+      "alto": 128,
+      "medidas": {
+        "scale": 0.5857664233576643,
+        "printedHeight": 128,
+        "legibility": -0.5348341638179996,
+        "economy": -0.13487881981032665,
+        "proportion": -2.0057478996388385,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "bento 2×1 for the subgraphs of a layered diagram",
+      "escala": 0.52,
+      "alto": 116,
+      "medidas": {
+        "scale": 0.5177419354838709,
+        "printedHeight": 116,
+        "legibility": -0.6582783549091215,
+        "economy": -0.12223393045310854,
+        "proportion": -2.1020411016640095,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q27",
+    "diagrama": "IDEACION_DIAGRAMACION_MERMAID · 3.1 Arquitectura del Motor Reintérprete en 6 Etapas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB)",
+      "escala": 0.72,
+      "alto": 766,
+      "medidas": {
+        "scale": 0.722972972972973,
+        "printedHeight": 766,
+        "legibility": -0.3243834393022088,
+        "economy": -0.8071654373024236,
+        "proportion": -0.21471189231073035,
+        "balance": -0.1284230406043437,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.7891183819509312,
+        "crossings": -0.26666666666666666,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic",
+      "escala": 0.69,
+      "alto": 751,
+      "medidas": {
+        "scale": 0.6858974358974359,
+        "printedHeight": 751,
+        "legibility": -0.37702717278763087,
+        "economy": -0.7913593256059009,
+        "proportion": -0.23392632914695757,
+        "balance": -0.1406392694063927,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.8706437905363579,
+        "crossings": -0.26666666666666666,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q28",
+    "diagrama": "mermaid-autofit · 5. Cadena RL de 6 pasos",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB), turned from RL",
+      "escala": 1,
+      "alto": 486,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 486,
+        "legibility": 0,
+        "economy": -0.512118018967334,
+        "proportion": -0.10582079573397939,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned RL→TB",
+      "escala": 1,
+      "alto": 486,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 486,
+        "legibility": 0,
+        "economy": -0.512118018967334,
+        "proportion": -0.10582079573397939,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q29",
+    "diagrama": "mermaid-autofit · 11. TD de comparación de arquitecturas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB)",
+      "escala": 1,
+      "alto": 378,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 378,
+        "legibility": 0,
+        "economy": -0.39831401475237094,
+        "proportion": -0.686407746878861,
+        "balance": -0.1706036745406824,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 378,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 378,
+        "legibility": 0,
+        "economy": -0.39831401475237094,
+        "proportion": -0.709755110875852,
+        "balance": -0.17435897435897438,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.3333333333333333,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q30",
+    "diagrama": "mermaid-autofit · 6. Cadena LR de 7 pasos con etiquetas cortas",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 571,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 571,
+        "legibility": 0,
+        "economy": -0.6016859852476291,
+        "proportion": -0.8326047353327845,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 571,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 571,
+        "legibility": 0,
+        "economy": -0.6016859852476291,
+        "proportion": -0.8326047353327845,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q31",
+    "diagrama": "mermaid-autofit · 7. TD con subgrafos en paralelo",
+    "tipo": "smart-alternativa",
+    "A": {
+      "candidato": "bento 3×1 for the subgraphs of a layered diagram",
+      "escala": 0.99,
+      "alto": 443,
+      "medidas": {
+        "scale": 0.9871939645851854,
+        "printedHeight": 443,
+        "legibility": -0.012888739519490145,
+        "economy": -0.46680716543730244,
+        "proportion": -0.7612746503871639,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "bento 3×1",
+      "escala": 0.99,
+      "alto": 443,
+      "medidas": {
+        "scale": 0.9871939645851854,
+        "printedHeight": 443,
+        "legibility": -0.012888739519490145,
+        "economy": -0.46680716543730244,
+        "proportion": -0.7612746503871639,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q32",
+    "diagrama": "mermaid-autofit · 16. Flujo de datos con etiquetas de código",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 911,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 911,
+        "legibility": 0,
+        "economy": -0.9599578503688093,
+        "proportion": -0.1514646912912855,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "serpentine 2×6",
+      "escala": 0.57,
+      "alto": 322,
+      "medidas": {
+        "scale": 0.5694802494802494,
+        "printedHeight": 322,
+        "legibility": -0.5630311771523839,
+        "economy": -0.339304531085353,
+        "proportion": -1.079845897559129,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": -3.961005157956137,
+        "crossings": -0.375,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q33",
+    "diagrama": "casos-reales · diagrama 2",
+    "tipo": "girado-smart",
+    "A": {
+      "candidato": "classic turned TD→LR",
+      "escala": 0.54,
+      "alto": 230,
+      "medidas": {
+        "scale": 0.5420580474934037,
+        "printedHeight": 230,
+        "legibility": -0.61238218458083,
+        "economy": -0.24236037934668073,
+        "proportion": -1.4162902226387166,
+        "balance": -0.05194231901118305,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.35714285714285715,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB)",
+      "escala": 0.94,
+      "alto": 949,
+      "medidas": {
+        "scale": 0.941468253968254,
+        "printedHeight": 949,
+        "legibility": -0.06031465002138608,
+        "economy": -1,
+        "proportion": -0.0847541793752242,
+        "balance": -0.24461292897047088,
+        "contact": 0,
+        "exits": -0.14285714285714285,
+        "returns": 0,
+        "crossings": -0.32142857142857145,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q34",
+    "diagrama": "mermaid-autofit · 4. Cadena graph LR de 6 pasos",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic turned LR→TB",
+      "escala": 1,
+      "alto": 486,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 486,
+        "legibility": 0,
+        "economy": -0.512118018967334,
+        "proportion": -0.2166611641820926,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB), turned from LR",
+      "escala": 1,
+      "alto": 486,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 486,
+        "legibility": 0,
+        "economy": -0.512118018967334,
+        "proportion": -0.2166611641820926,
+        "balance": 0,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": 0,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q35",
+    "diagrama": "casos-reales · diagrama 5",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "layered (ELK LR), turned from TB",
+      "escala": 0.83,
+      "alto": 458,
+      "medidas": {
+        "scale": 0.8328029673470215,
+        "printedHeight": 458,
+        "legibility": -0.18295819859091794,
+        "economy": -0.48261327713382507,
+        "proportion": -0.7279942767942749,
+        "balance": -0.014993184915947297,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.2727272727272727,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "classic turned TD→LR",
+      "escala": 0.81,
+      "alto": 498,
+      "medidas": {
+        "scale": 0.813801025966052,
+        "printedHeight": 498,
+        "legibility": -0.20603938270503008,
+        "economy": -0.5247629083245522,
+        "proportion": -0.6448520404032719,
+        "balance": -0.0027690493268112577,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.2727272727272727,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  },
+  {
+    "id": "q36",
+    "diagrama": "IDEACION_DIAGRAMACION_MERMAID · 2.3 Ejemplo Comparativo del Efecto del Skill",
+    "tipo": "classic-smart",
+    "A": {
+      "candidato": "classic",
+      "escala": 1,
+      "alto": 736,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 736,
+        "legibility": 0,
+        "economy": -0.7755532139093783,
+        "proportion": -0.2881357447264674,
+        "balance": -0.2322240894178726,
+        "contact": 0,
+        "exits": 0,
+        "returns": 0,
+        "crossings": -0.4318181818181818,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    },
+    "B": {
+      "candidato": "layered (ELK TB) for a serpentine diagram (a step with more than one branch)",
+      "escala": 1,
+      "alto": 656,
+      "medidas": {
+        "scale": 1,
+        "printedHeight": 656,
+        "legibility": 0,
+        "economy": -0.6912539515279241,
+        "proportion": -0.19377481199390434,
+        "balance": -0.34025568858254013,
+        "contact": 0,
+        "exits": 0,
+        "returns": -0.393410719111816,
+        "crossings": -2.1818181818181817,
+        "nodeOverlaps": 0,
+        "edgesThroughBoxes": 0,
+        "looseEnds": 0
+      }
+    }
+  }
+]

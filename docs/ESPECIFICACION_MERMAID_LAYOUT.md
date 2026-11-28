@@ -168,12 +168,11 @@ Para cada bloque, `src/render/mermaid.ts` hace lo de hoy y, si corresponde, prue
 2. Si el modo es `smart`, el diagrama es un `flowchart`/`graph` y no está configurado por el
    autor (o trae `%% @archetype:` o `%% @layout: smart`), llama a `composeDiagram()`, que
    devuelve sus mejores candidatos ya dibujados.
-3. Elige entre todos con el criterio del §5.3 y anota en `--verbose` cuál ganó y por qué.
-   Hasta que exista ese criterio (paso 7.7), una regla provisional: `smart` reemplaza a
-   `classic` solo si ahorra más del 5 % del alto de la página, o si el autor lo pide
-   (`%% @layout: smart`, `%% @archetype:`). Si dibujó el motor propio del arquetipo (serpentina,
-   anillo…), la letra puede bajar hasta 0,5, como en la regla calibrada; si dibujó el motor
-   provisional de capas, no puede bajar.
+3. Elige entre todos con el criterio del §5.3 y anota en `--verbose` cuál ganó y por qué
+   (`Mermaid smart layout: serpentine 3×3 (more compact), …` o
+   `kept classic (layered (ELK TB): no clear gain)`). Si el autor pide `smart`
+   (`%% @layout: smart`, `%% @archetype:`), gana `smart` sin medir. (Desde el paso 7.7; antes
+   regía una regla provisional por escala y alto.)
 
 Los dos layouts se registran una sola vez por página. Los nombres `mdr-measure` y `mdr-place`
 no chocan con los de Mermaid (`dagre`, `elk`, `swimlane`…).
@@ -382,10 +381,12 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
    retícula según la proporción disponible; ponerlos todos en una fila los encoge (§12).
 5. **`layered`.** `elkjs` en Node sobre el grafo sin los `sidecar`, con
    `elk.portConstraints: FIXED_SIDE`. En `TB`, el flujo principal entra por el norte y sale por
-   el sur; las ramas `negative` salen por el este o el oeste; las aristas `feedback` salen por el
-   este y vuelven por un canal lateral. En `LR`, lo mismo girado. Después se colocan los
-   `sidecar` en un zócalo inferior (flujo `LR`) o un carril derecho (flujo `TB`), alineados con
-   el baricentro de los nodos que los usan, y sus aristas `infra` llegan agrupadas.
+   el sur. Las ramas `negative` salen por el este. Las aristas `feedback` salen por el oeste y
+   vuelven por un canal lateral de ese lado, para no compartir lado con las negativas. En `LR`,
+   lo mismo girado. Después se colocan los `sidecar` en un zócalo inferior (flujo `LR`) o en un
+   carril derecho (flujo `TB`), alineados con el baricentro de los nodos que los usan. Cada
+   arista `infra` llega por su propia vía y a su propio punto. (Revisado tras la segunda
+   galería: el autor prefiere flechas separadas a flechas agrupadas, §5.4.)
 
    _Implementación (paso 7.6):_
    - **Retornos.** Las aristas `feedback` se le pasan a ELK al revés, con los dos puertos en el
@@ -395,13 +396,19 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
      (`elk.layered.nodePlacement.bk.fixedAlignment: BALANCED`).
    - **Contacto.** ELK termina cada ruta en el rectángulo que envuelve la forma. El último tramo,
      que es recto, se prolonga hasta el borde real: rombo, círculo, estadio, hexágono y tapas
-     del cilindro. Un rombo comparte un puerto por lado, así que sus salidas parten de las
-     puntas.
+     del cilindro. Cada arista tiene su propio puerto, también en un rombo: compartir uno por
+     lado fusionaba las flechas, que el autor señaló en la segunda galería.
    - **Etiquetas.** Van sobre la línea, como en `classic`: `elk.edgeLabels.inline` en cada
      etiqueta, porque en la raíz ELK lo ignora.
    - **Aristas de los transversales.** Salen del lado del nodo que mira al carril, por un punto
      que no usa otra arista: casi todo el lado si es recto, la mitad central si es curvo. Si hay
      un nodo en el medio, salen por debajo de su capa, a una altura libre.
+     - **Vías.** Cada arista tiene su propia vía vertical entre el dibujo y el carril,
+       separada por `TRACK_GAP` = 10 px; el hueco se ensancha según cuántas haya.
+     - **Entradas.** Cada arista entra al transversal por su propio punto, en el tramo central
+       de su lado.
+     - **Orden.** Cuanto más cerca de su entrada sale una arista, más cerca del dibujo va su
+       vía. Así las vías no se cruzan.
    - **Eje.** Se prueba el transpuesto con la misma regla de `classic` (`FLIP_BELOW`,
      `FLIP_GAIN`), salvo con `--mermaid-flip never`.
    - **Respaldo.** ELK también reemplaza a los motores de arquetipo cuando no pueden con el
@@ -466,9 +473,9 @@ Q(c) = Σ wᵢ·mᵢ(c).
 **Decisión: regla escalonada (adoptada tras la primera calibración, §5.4).** Entre los
 candidatos que cumplen las condiciones obligatorias:
 
-1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,05 del alto
-   útil de la página (unos 47 px en A4);
-2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,2;
+1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02 del alto
+   útil de la página (unos 19 px en A4);
+2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
 3. si no, empatan, y en el empate gana `classic`, que es lo conocido.
 
 Con más de dos candidatos se aplica por pares hasta quedar uno. El mejor `classic` (escrito o
@@ -478,6 +485,20 @@ transpuesto) también sale de esta regla.
 `--verbose`, pero no deciden: con los votos actuales, sumarlas con pesos coincide menos con el
 autor que la regla escalonada (§5.4). La suma ponderada Q(c) = Σ wᵢ·mᵢ(c) queda como
 alternativa para recalibrar cuando haya más votos.
+
+**Implementación (paso 7.7).** `src/render/mermaid-score.ts`.
+
+- **Medidas.** Las de la tabla, sobre el SVG terminado (con `finishDiagram`), en la misma
+  página de Mermaid (`MEASURE_DRAWING`, portada de `medidas.mts`). Sin páginas (HTML), el alto
+  no limita la escala, y economía y proporción valen 0.
+- **Competencia.** En `renderMermaid`, por pares y en este orden:
+  1. `classic`, tal como lo eligió autofit;
+  2. `classic` girado, si autofit no lo giró, solo con autofit y `--mermaid-flip auto`;
+  3. el dibujo del motor `smart`.
+- **Variantes de `smart`.** Por ahora, una por diagrama: la del motor de su arquetipo, al ancho
+  de ajuste que eligió autofit; `layered` prueba además el eje transpuesto. Puntuar varias
+  variantes en Node queda para cuando la galería muestre que hace falta.
+- **Margen de economía.** Sin páginas, se toma sobre el alto impreso del dibujo vigente.
 
 ### 5.4 Calibración con una galería ciega
 
@@ -573,6 +594,63 @@ Lo que deja para los motores, más allá del criterio:
    pasos se imprime igual de compacta (656 → 349 px de alto, escala 1,00).
 
 Se recalibra con una galería nueva cuando los motores reales de los pasos 7.5 y 7.6 estén listos.
+
+**Segunda galería (28-nov-2026).** 36 pares con los motores reales, tomados de los mismos
+dibujos que pesa `renderMermaid` (`onContenders`), en A4 con el tema `antigravity`:
+
+- 27 pares de `classic` frente a `smart`;
+- 3 de `classic` girado frente a `smart`, cuando el girado le gana a `classic`;
+- 6 del motor propio del arquetipo (anillo, serpentina, hub, bento) frente a `layered` (ELK).
+
+Los diagramas son los del banco de pruebas, los casos reales, los ejemplos, `mermaid.md` y la
+ideación. No se repiten `classic` frente a `classic` girado: esos dibujos no cambiaron y ya
+tienen votos de la primera ronda.
+
+- Página privada del autor: <https://claude.ai/artifact/UyyVf3EipGzmWj1abwNkJv> (colección
+  `votos`, ids `q01`…).
+- Clave, con las medidas de cada dibujo:
+  [`ronda2/clave.json`](prototipos/galeria_ciega/ronda2/clave.json).
+- Para regenerarla: `npx tsx docs/prototipos/galeria_ciega/ronda2/generar.mts`.
+
+**Segunda calibración (28-nov-2026).** Usa los votos de las dos rondas.
+
+- **Votos útiles: 78** (62 con preferencia, 16 «iguales»).
+- **Pares omitidos: 7** de la segunda ronda, porque sus dos dibujos salieron iguales.
+  - 2 por un desliz del generador: un bento frente a sí mismo, porque `layered` no dibuja
+    subgrafos. Ya está corregido.
+  - 5 en que `classic` y ELK dan la misma geometría, en cadenas cortas.
+- **Resultados.** Los mismos archivos que la primera vez:
+  [`calibracion.md`](prototipos/galeria_ciega/calibracion.md) y
+  [`criterio.json`](prototipos/galeria_ciega/criterio.json).
+
+| Criterio                                                     | Coincidencia, dejando cada par fuera |
+| :----------------------------------------------------------- | :----------------------------------: |
+| **Regla escalonada, umbrales 0,02 y 0,02** (adoptada)        |               **72 %**               |
+| La misma regla con los umbrales anteriores (0,05 y 0,2)      |      69 % (62 % en la ronda 2)       |
+| Con un tercer paso: proporción, o salidas limpias            |              69 a 72 %               |
+| Suma ponderada (economía, legibilidad, equilibrio, retornos) |                 67 %                 |
+
+**La meta del 75 % no se alcanza.** La regla adoptada coincide en el 72 %: 71 % en la ronda 1 y
+72 % en la ronda 2. Los pares que no acierta son sobre todo de dos clases:
+
+- **Juicios que el autor ata al uso.** Hub contra capas: «depende de si las derivaciones tienen
+  un orden estricto». Bento con pocos elementos.
+- **Proporción.** «Queda más proporcionada.» Como paso de la regla no mejora la coincidencia
+  dejando cada par fuera, así que no se agrega.
+
+**Hallazgos para los motores, de los comentarios.** No los mide el criterio, pero se repiten:
+
+1. **Flechas fusionadas.** «Las flechas fusionadas se entienden menos», «las flechas
+   independientes son mejor», «las flechas deberían separarse» (tres pares). En `layered`, las
+   salidas de un rombo compartían un puerto por lado, un retorno podía entrar por el mismo lado
+   por el que salía el «no», y las aristas hacia un transversal llegaban por un solo bus.
+   **Corregido:** cada arista tiene su propio puerto, los retornos van por el lado opuesto al
+   de las salidas negativas, y cada arista hacia un transversal tiene su propia vía y su
+   propio punto de entrada.
+2. **Ciclos en anillo.** El anillo para ciclos se prefiere aun con la letra más chica (dos
+   pares).
+3. **Serpentinas.** Se prefieren por el espacio.
+4. **Con pocos elementos, `classic`.** Se prefiere a `bento`.
 
 ## 6. Contrato con el resto del pipeline
 
