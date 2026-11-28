@@ -3,6 +3,13 @@ import { analyze } from "../src/render/mermaid-compose/analyze.js";
 import { BENTO_PAD, planBento } from "../src/render/mermaid-compose/engines/bento.js";
 import { FLYWHEEL_GAP, planFlywheel } from "../src/render/mermaid-compose/engines/flywheel.js";
 import { planHub } from "../src/render/mermaid-compose/engines/hub.js";
+import {
+  LANE_GAP,
+  free,
+  planLayered,
+  shapeInset,
+  toBorder,
+} from "../src/render/mermaid-compose/engines/layered.js";
 import { planSerpentine } from "../src/render/mermaid-compose/engines/serpentine.js";
 import type { LayoutPlan, MeasuredGraph } from "../src/render/mermaid-compose/types.js";
 
@@ -296,5 +303,193 @@ describe("planHub", () => {
     const p = planned(planHub(analyze(g), ROOM, 4.5));
     expect(Math.abs(p.nodes.A2!.x)).toBeGreaterThan(Math.abs(p.nodes.A!.x));
     expect(p.nodes.A2!.y).toBe(p.nodes.A!.y);
+  });
+});
+
+describe("planLayered", () => {
+  const shaped = (g: MeasuredGraph, shapes: Record<string, [string, number, number]>) => {
+    for (const n of g.nodes) {
+      const s = shapes[n.id];
+      if (s) [n.shape, n.width, n.height] = s;
+    }
+    return g;
+  };
+  const layered = async (g: MeasuredGraph, flip: "auto" | "never" = "never", room = ROOM) => {
+    const p = await planLayered(analyze(g), room, 4.5, flip);
+    if ("fallback" in p) throw new Error(p.fallback);
+    return p;
+  };
+  const box = (g: MeasuredGraph, p: LayoutPlan, id: string) => {
+    const n = g.nodes.find((x) => x.id === id)!;
+    return { ...p.nodes[id]!, w: n.width, h: n.height };
+  };
+
+  it("lays the flow out in layers, every edge with a route and its labels on it", async () => {
+    const g = graph(["A", "B", "C", "D"], ["A>B:sí", "A>C", "B>D", "C>D"]);
+    const p = await layered(g);
+    expect(p.engine).toBe("layered (ELK TB)");
+    expect(p.nodes.B!.y).toBeGreaterThan(p.nodes.A!.y);
+    expect(p.nodes.D!.y).toBeGreaterThan(p.nodes.B!.y);
+    for (const e of Object.values(p.edges)) {
+      expect(e.points.length).toBeGreaterThanOrEqual(3);
+      expect(e.exact).toBe(true);
+    }
+    const ab = p.edges["L_A_B_0"]!;
+    expect(ab.label).toBeDefined();
+    // On the line: on one of the route's stretches.
+    const on = ab.points.slice(1).some((q, i) => {
+      const p0 = ab.points[i]!;
+      const { x, y } = ab.label!;
+      const inX = x >= Math.min(p0.x, q.x) - 1 && x <= Math.max(p0.x, q.x) + 1;
+      const inY = y >= Math.min(p0.y, q.y) - 1 && y <= Math.max(p0.y, q.y) + 1;
+      return inX && inY;
+    });
+    expect(on).toBe(true);
+    const ids = g.nodes.map((n) => n.id);
+    for (const [i, a] of ids.entries())
+      for (const b of ids.slice(i + 1))
+        expect(gap(box(g, p, a), box(g, p, b)), `${a} ${b}`).toBeGreaterThan(0);
+  });
+
+  it("centres a parent over its children", async () => {
+    const g = graph(["R", "L", "M", "N"], ["R>L", "R>M", "R>N"]);
+    const p = await layered(g);
+    const xs = ["L", "M", "N"].map((id) => p.nodes[id]!.x);
+    expect(Math.abs(p.nodes.R!.x - (Math.min(...xs) + Math.max(...xs)) / 2)).toBeLessThan(1);
+  });
+
+  it("sends a decision's negative exit out of its side, and ends arrows on the diamond", async () => {
+    const g = shaped(graph(["A", "Q", "Y", "N"], ["A>Q", "Q>Y:Sí", "Q>N:No"]), {
+      Q: ["diamond", 120, 120],
+    });
+    const p = await layered(g);
+    const q = box(g, p, "Q");
+    const onDiamond = (pt: { x: number; y: number }) =>
+      Math.abs(Math.abs(pt.x - q.x) / (q.w / 2) + Math.abs(pt.y - q.y) / (q.h / 2) - 1);
+    const yes = p.edges["L_Q_Y_1"]!.points;
+    const no = p.edges["L_Q_N_2"]!.points;
+    expect(yes[0]!.y).toBeGreaterThan(q.y); // south
+    expect(no[0]!.x).toBeGreaterThan(q.x); // east
+    expect(Math.abs(no[0]!.y - q.y)).toBeLessThan(1); // from the tip
+    expect(onDiamond(yes[0]!)).toBeLessThan(0.01);
+    expect(onDiamond(no[0]!)).toBeLessThan(0.01);
+    expect(onDiamond(p.edges["L_A_Q_0"]!.points.at(-1)!)).toBeLessThan(0.01);
+  });
+
+  it("keeps the flow going down and sends a feedback edge up a channel at the side", async () => {
+    const g = graph(["A", "B", "C", "D"], ["A>B", "B>C", "C>D", "D>B:otra vez"]);
+    const a = analyze(g);
+    expect(a.edgeKinds["L_D_B_3"]).toBe("feedback");
+    const p = await layered(g);
+    expect(p.nodes.B!.y).toBeLessThan(p.nodes.C!.y);
+    expect(p.nodes.C!.y).toBeLessThan(p.nodes.D!.y);
+    const back = p.edges["L_D_B_3"]!.points;
+    const right = (id: string) => p.nodes[id]!.x + 60;
+    expect(back[0]!.x).toBeCloseTo(right("D"), 0); // leaves D by its side
+    expect(back.at(-1)!.x).toBeCloseTo(right("B"), 0); // and comes back into B's
+    expect(Math.abs(back[0]!.y - p.nodes.D!.y)).toBeLessThan(21);
+    expect(Math.max(...back.map((pt) => pt.x))).toBeGreaterThan(right("C"));
+  });
+
+  it("puts a sidecar in a lane on the right, its edges grouped along a bus", async () => {
+    const g = graph(
+      ["A", "B", "C", "D", "E", "DB"],
+      ["A>B", "B>C", "C>D", "A>DB", "B>DB", "D>DB", "D>E"],
+    );
+    const a = analyze(g);
+    expect(a.sidecars).toEqual(["DB"]);
+    const p = await layered(g);
+    const right = Math.max(...["A", "B", "C", "D", "E"].map((id) => p.nodes[id]!.x + 60));
+    const db = p.nodes.DB!;
+    expect(db.x - 60).toBeGreaterThanOrEqual(right + LANE_GAP - 1);
+    expect(db.y).toBeGreaterThan(p.nodes.A!.y);
+    expect(db.y).toBeLessThan(p.nodes.D!.y);
+    const infra = ["L_A_DB_3", "L_B_DB_4", "L_D_DB_5"].map((id) => p.edges[id]!.points);
+    for (const r of infra) {
+      expect(r.at(-1)).toEqual({ x: db.x - 60, y: db.y }); // into the sidecar's side
+      expect(r.at(-2)!.x).toBe(infra[0]!.at(-2)!.x); // from the same bus
+    }
+  });
+
+  it("docks the sidecars under the drawing in LR", async () => {
+    const g = graph(
+      ["A", "B", "C", "D", "E", "LOG"],
+      ["A>B", "B>C", "C>D", "A>LOG", "B>LOG", "D>LOG", "D>E"],
+    );
+    g.direction = "LR";
+    const p = await layered(g);
+    const bottom = Math.max(...["A", "B", "C", "D", "E"].map((id) => p.nodes[id]!.y + 20));
+    expect(p.nodes.LOG!.y - 20).toBeGreaterThanOrEqual(bottom + LANE_GAP - 1);
+    expect(p.edges["L_A_LOG_3"]!.points.at(-1)!.y).toBeCloseTo(p.nodes.LOG!.y - 20, 5);
+  });
+
+  it("turns the axis when the written one prints too small, unless told never to", async () => {
+    const ids = Array.from({ length: 7 }, (_, i) => `N${i}`);
+    const g = graph(
+      ids,
+      ids.slice(1).map((id, i) => `${ids[i]}>${id}`),
+    );
+    g.direction = "LR";
+    const turned = await layered(g, "auto");
+    expect(turned.engine).toBe("layered (ELK TB), turned from LR");
+    expect((await layered(g, "never")).engine).toBe("layered (ELK LR)");
+    // With room enough, the written axis stays.
+    const wide = await layered(g, "auto", { width: 5000, height: 949 });
+    expect(wide.engine).toBe("layered (ELK LR)");
+  });
+
+  it("leaves subgraphs to the bento engine", async () => {
+    const g = graph(["A", "B"], ["A>B"]);
+    g.clusters = [{ id: "S", title: "S", titleWidth: 10, titleHeight: 10, order: 9 }];
+    expect(await planLayered(analyze(g), ROOM, 4.5)).toEqual({ fallback: "subgraphs (bento)" });
+  });
+});
+
+describe("route ends on shapes", () => {
+  const b = { x: 0, y: 0, w: 100, h: 60 };
+
+  it("moves an end from the box to the border of round and pointed shapes", () => {
+    // Top side, halfway to the corner: the diamond's border is half its height lower.
+    expect(toBorder({ x: 25, y: -30 }, { x: 25, y: -80 }, b, { shape: "diamond" })).toEqual({
+      x: 25,
+      y: -15,
+    });
+    expect(toBorder({ x: 50, y: 15 }, { x: 90, y: 15 }, b, { shape: "diamond" })).toEqual({
+      x: 25,
+      y: 15,
+    });
+    expect(toBorder({ x: 0, y: 30 }, { x: 0, y: 80 }, b, { shape: "circle" })).toEqual({
+      x: 0,
+      y: 30,
+    });
+    expect(toBorder({ x: 25, y: 30 }, { x: 25, y: 80 }, b, { shape: "squareRect" })).toEqual({
+      x: 25,
+      y: 30,
+    });
+    // A slanted last stretch, or an end off the box, is left alone.
+    expect(toBorder({ x: 25, y: -30 }, { x: 60, y: -80 }, b, { shape: "diamond" })).toEqual({
+      x: 25,
+      y: -30,
+    });
+  });
+
+  it("knows how far inside its box each shape's border is", () => {
+    expect(shapeInset("circle", 100, 100, 30, true)).toBeCloseTo(50 * (1 - Math.sqrt(1 - 0.36)));
+    expect(shapeInset("stadium", 200, 40, 0, true)).toBe(0);
+    expect(shapeInset("stadium", 200, 40, 95, true)).toBeCloseTo(20 - Math.sqrt(400 - 225));
+    expect(shapeInset("stadium", 200, 40, 10, false)).toBeCloseTo(20 - Math.sqrt(300));
+    expect(shapeInset("hexagon", 200, 40, 20, false)).toBeCloseTo(10);
+    expect(shapeInset("hexagon", 200, 40, 95, true)).toBeCloseTo(10); // halfway down the slant
+    expect(shapeInset("cylinder", 100, 80, 0, true)).toBe(0);
+    expect(shapeInset("cylinder", 100, 80, 50, true)).toBeCloseTo(50 / 4.5);
+    expect(shapeInset("cylinder", 100, 80, 20, false)).toBe(0);
+    expect(shapeInset("squareRect", 100, 80, 40, true)).toBe(0);
+  });
+
+  it("finds the free point of a side", () => {
+    expect(free(0, 40, [])).toBe(20);
+    expect(free(0, 40, [20])).toBe(0);
+    expect(free(0, 40, [20], 8)).toBe(8);
+    expect(free(0, 40, [0, 10])).toBe(40);
   });
 });

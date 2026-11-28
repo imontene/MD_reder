@@ -5,10 +5,12 @@
  * instead of a drawing, and the diagram is drawn with classic.
  */
 import type { Page } from "puppeteer-core";
+import type { MermaidFlip } from "../../options.js";
 import { finishDiagram } from "../mermaid-style.js";
 import { planBento } from "./engines/bento.js";
 import { planFlywheel } from "./engines/flywheel.js";
 import { planHub } from "./engines/hub.js";
+import { planLayered } from "./engines/layered.js";
 import { planSerpentine } from "./engines/serpentine.js";
 import { planProvisional, type Room } from "./engines/provisional.js";
 import { analyze, type AnalyzedGraph } from "./analyze.js";
@@ -130,19 +132,36 @@ export async function place(
 }
 
 /**
- * The plan of the archetype's own engine, or undefined when it has none yet (layered: step 7.6)
- * or the graph does not fit it after all; the provisional layered engine draws it then.
+ * The plan of the archetype's own engine (flywheel, serpentine, hub), or why it could not draw
+ * the graph; undefined for a layered archetype, which the layered engine draws anyway.
  */
-function archetypePlan(a: AnalyzedGraph, room: Room, labelShift: number): LayoutPlan | undefined {
-  const plan =
-    a.archetype === "flywheel" && a.ring
-      ? planFlywheel(a, room, labelShift)
-      : a.archetype === "serpentine"
-        ? planSerpentine(a, room, labelShift)
-        : a.archetype === "hub" && a.hub
-          ? planHub(a, room, labelShift)
-          : undefined;
-  return plan && !("fallback" in plan) ? plan : undefined;
+function archetypePlan(
+  a: AnalyzedGraph,
+  room: Room,
+  labelShift: number,
+): LayoutPlan | { fallback: string } | undefined {
+  if (a.archetype === "flywheel")
+    return a.ring ? planFlywheel(a, room, labelShift) : { fallback: "no ring" };
+  if (a.archetype === "serpentine") return planSerpentine(a, room, labelShift);
+  if (a.archetype === "hub") return a.hub ? planHub(a, room, labelShift) : { fallback: "no hub" };
+  return undefined;
+}
+
+/**
+ * The layered engine (ELK), for a layered archetype or standing in for an engine that could not
+ * draw the graph; the provisional engine only when ELK itself fails.
+ */
+async function layeredPlan(
+  a: AnalyzedGraph,
+  room: Room,
+  labelShift: number,
+  flip: MermaidFlip,
+): Promise<LayoutPlan | { fallback: string }> {
+  try {
+    return await planLayered(a, room, labelShift, flip);
+  } catch {
+    return planProvisional(a.graph, room, labelShift);
+  }
 }
 
 export type Composed =
@@ -150,8 +169,8 @@ export type Composed =
       svg: string;
       engine: string;
       /**
-       * True when the archetype's own engine drew it; false when the provisional layered
-       * engine did, as itself or standing in for an engine still to come.
+       * True when the archetype's own engine drew it; false when another engine stood in for
+       * it (the layered one, when the archetype's engine could not draw the graph).
        */
       archetypal: boolean;
     }
@@ -169,6 +188,7 @@ export async function composeDiagram(
   room: Room,
   labelShift: number,
   hints: Directives = parseDirectives(source),
+  flip: MermaidFlip = "auto",
 ): Promise<Composed> {
   const measured = await measure(page, source, `${id}-measure`, config);
   if ("error" in measured) return { fallback: `could not measure (${measured.error})` };
@@ -178,22 +198,24 @@ export async function composeDiagram(
   const analysed = analyze(measured, hints);
   // Subgraphs always go to the bento engine, whatever the archetype: it is the one that
   // knows how to draw them.
-  const plan = measured.clusters.length
+  const special = measured.clusters.length
     ? planBento(measured, room, labelShift)
-    : (archetypePlan(analysed, room, labelShift) ?? planProvisional(measured, room, labelShift));
+    : archetypePlan(analysed, room, labelShift);
+  if (special && "fallback" in special && measured.clusters.length) return special;
+  const plan =
+    special && !("fallback" in special)
+      ? special
+      : await layeredPlan(analysed, room, labelShift, flip);
   if ("fallback" in plan) return plan;
   const drawn = await place(page, source, id, config, plan);
   if ("error" in drawn) return { fallback: `could not draw (${drawn.error})` };
-  // Until the engines of steps 7.5 and 7.6, archetypes without one are drawn in layers.
   const own = plan.engine.startsWith(analysed.archetype);
   const engine = own
     ? plan.engine
     : plan.engine.startsWith("bento")
       ? `${plan.engine} for the subgraphs of a ${analysed.archetype} diagram`
-      : `${plan.engine} for a ${analysed.archetype} (its engine comes in step 7.5)`;
-  return {
-    svg: finishDiagram(drawn.svg),
-    engine,
-    archetypal: own && analysed.archetype !== "layered",
-  };
+      : `${plan.engine} for a ${analysed.archetype} diagram (${
+          special && "fallback" in special ? special.fallback : "its engine did not draw it"
+        })`;
+  return { svg: finishDiagram(drawn.svg), engine, archetypal: own };
 }
