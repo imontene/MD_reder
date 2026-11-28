@@ -302,6 +302,9 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
       if (smart.used) {
         expect(smart.engine).toBe("flywheel 6");
         expect(smart.height).toBeLessThan(smart.baseHeight);
+        // A tall ring with labels in two or three lines: about 0.69 here, where a wide ring
+        // with one-line labels printed at about 0.5.
+        expect(smart.scale).toBeGreaterThan(0.65);
       }
     });
 

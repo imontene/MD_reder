@@ -3,8 +3,10 @@
  *
  * - The nodes of the ring sit on an ellipse, clockwise from 12 o'clock, in the order of the
  *   cycle. The ellipse is the smallest that keeps nodes and labels FLYWHEEL_GAP apart and the
- *   arcs clear of other nodes; three proportions are tried and the one that prints largest,
- *   then shortest, is kept.
+ *   arcs clear of other nodes. Proportions from tall to wide are tried and the one that prints
+ *   largest, then shortest, is kept: a tall ring on a portrait page, a wide one on a landscape
+ *   page. Labels are measured at Mermaid's own wrapping width (composeDiagram), in two or three
+ *   lines: narrower boxes make a smaller ring, and larger text (§5.1).
  * - Edges along the cycle are arcs of the ellipse, their labels outside the ring. An edge that
  *   goes back to the previous node, or across the ring, is drawn inside it.
  * - Nodes off the ring (an entry, a source of data, an output) go outwards from the ring node
@@ -16,8 +18,11 @@ import type { Room } from "./provisional.js";
 
 /** Smallest gap between two boxes (nodes and labels), in px. */
 export const FLYWHEEL_GAP = 20;
-/** Proportions (horizontal radius / vertical radius) tried for the ellipse. */
-export const FLYWHEEL_RATIOS = [1, 1.2, 1.45];
+/**
+ * Proportions (horizontal radius / vertical radius) tried for the ellipse. The tall ones fit a
+ * portrait text column: the author's training loop prints at 70 % instead of 58 % (§5.1).
+ */
+export const FLYWHEEL_RATIOS = [0.55, 0.65, 0.75, 0.85, 1, 1.2, 1.45];
 /** Gap between a ring node and a node placed outside it, besides the edge's label. */
 const OUTSIDE_GAP = 36;
 /** How far towards the centre an edge across the ring bends, as a share of the radius. */

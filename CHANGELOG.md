@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.19.1 — 2026-11-28
+
+- **Anillo más legible** en la disposición inteligente (`--mermaid-layout smart`). El anillo
+  para ciclos puede ser más alto que ancho, que aprovecha el alto de una página vertical, y sus
+  cajas parten el texto en dos o tres renglones. En A4, la letra de un ciclo de seis pasos pasa
+  del 58 % al 80 % de su tamaño.
+
 ## 2.19.0 — 2026-11-28
 
 - **Disposición inteligente de diagramas de flujo** (`--mermaid-layout smart` o
