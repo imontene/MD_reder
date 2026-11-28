@@ -373,7 +373,12 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
         etiquetas (tres proporciones), arcos con las etiquetas por fuera, retornos y atajos por
         dentro, nodos externos hacia afuera de su vecino. El ciclo de entrenamiento del autor
         (R3) sale en anillo: 939 → 575 px de alto con la letra al 58 %.
-  - [ ] Bento.
+  - [x] Bento (`engines/bento.ts`): cada subgrafo de primer nivel es una celda con su interior
+        en capas según su dirección, bajo la banda del título; las celdas conectadas siguen la
+        dirección del diagrama, y las que no se conectan se reparten en la retícula que imprime
+        más grande; una columna comparte el ancho de su subgrafo más ancho, y una fila, el alto
+        del más alto. Dibuja todo diagrama con subgrafos de primer nivel (si su arquetipo es otro,
+        como sustituto y con la regla estricta); los anidados siguen en `classic`.
   - [ ] Hub.
   - [ ] Serpentina completa (hojas laterales).
 - [ ] **7.6 Motor general y rutas (L).** `engines/layered.ts` con `elkjs` en Node (puertos

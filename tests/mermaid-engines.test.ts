@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../src/render/mermaid-compose/analyze.js";
+import { BENTO_PAD, planBento } from "../src/render/mermaid-compose/engines/bento.js";
 import { FLYWHEEL_GAP, planFlywheel } from "../src/render/mermaid-compose/engines/flywheel.js";
 import type { LayoutPlan, MeasuredGraph } from "../src/render/mermaid-compose/types.js";
 
@@ -116,5 +117,87 @@ describe("planFlywheel", () => {
   it("needs a ring", () => {
     const chain = graph(["A", "B", "C"], ["A>B", "B>C"]);
     expect(planFlywheel(analyze(chain), ROOM, 4.5)).toEqual({ fallback: "no ring to draw" });
+  });
+});
+
+/** A graph whose nodes "S1/A" live in subgraph S1 (titles 80×20, listed last to first as Mermaid does). */
+function withClusters(nodes: string[], edges: string[], direction = "TD"): MeasuredGraph {
+  const ids = nodes.map((n) => n.split("/").at(-1)!);
+  const g = graph(ids, edges);
+  g.direction = direction;
+  const clusters = [...new Set(nodes.filter((n) => n.includes("/")).map((n) => n.split("/")[0]!))];
+  g.clusters = clusters.reverse().map((id, order) => ({
+    id,
+    title: id,
+    titleWidth: 80,
+    titleHeight: 20,
+    dir: "LR",
+    order,
+  }));
+  nodes.forEach((n, i) => {
+    if (n.includes("/")) g.nodes[i]!.parentId = n.split("/")[0];
+  });
+  g.nodes.forEach((n) => (n.order += clusters.length));
+  return g;
+}
+
+describe("planBento", () => {
+  const box = (p: LayoutPlan, id: string) => p.clusters[id]!;
+
+  it("stacks connected subgraphs along the flow, all as wide as the widest", () => {
+    const g = withClusters(
+      ["In/A", "In/B", "In/C", "In/D", "Out/E", "Out/F"],
+      ["A>B", "B>C", "C>D", "E>F", "In>Out"],
+    );
+    const p = planBento(g, ROOM, 4.5);
+    if ("fallback" in p) throw new Error(p.fallback);
+    expect(p.engine).toBe("bento 2×1");
+    expect(box(p, "Out").y).toBeGreaterThan(box(p, "In").y);
+    expect(box(p, "Out").width).toBe(box(p, "In").width);
+    const link = p.edges["L_In_Out_4"]!.points;
+    expect(link.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps each subgraph's nodes inside it, under the title band", () => {
+    const g = withClusters(["S/A", "S/B", "T/C"], ["A>B", "S>T"]);
+    const p = planBento(g, ROOM, 4.5);
+    if ("fallback" in p) throw new Error(p.fallback);
+    for (const [id, cluster] of [
+      ["A", "S"],
+      ["B", "S"],
+      ["C", "T"],
+    ] as const) {
+      const n = p.nodes[id]!;
+      const c = box(p, cluster);
+      expect(n.x - 60, id).toBeGreaterThanOrEqual(c.x - c.width / 2 + BENTO_PAD - 1);
+      expect(n.x + 60, id).toBeLessThanOrEqual(c.x + c.width / 2 - BENTO_PAD + 1);
+      expect(n.y - 20, id).toBeGreaterThanOrEqual(c.y - c.height / 2 + 20 + BENTO_PAD - 1);
+      expect(n.y + 20, id).toBeLessThanOrEqual(c.y + c.height / 2 + 1);
+    }
+    // Inside S (direction LR), A comes before B.
+    expect(p.nodes.B!.x).toBeGreaterThan(p.nodes.A!.x);
+  });
+
+  it("spreads unconnected subgraphs over a grid, in source order", () => {
+    // Three wide subgraphs: one per row prints larger than side by side.
+    const nodes = ["S1", "S2", "S3"].flatMap((s, i) => [`${s}/A${i}`, `${s}/B${i}`, `${s}/C${i}`]);
+    const g = withClusters(nodes, ["A0>B0", "B0>C0", "A1>B1", "B1>C1", "A2>B2", "B2>C2"]);
+    const p = planBento(g, ROOM, 4.5);
+    if ("fallback" in p) throw new Error(p.fallback);
+    expect(p.engine).toBe("bento 3×1");
+    expect(box(p, "S2").y).toBeGreaterThan(box(p, "S1").y);
+    expect(box(p, "S3").y).toBeGreaterThan(box(p, "S2").y);
+    // Small ones share rows instead.
+    const small = withClusters(["P/A", "Q/B", "R/C", "T/D"], []);
+    const q = planBento(small, ROOM, 4.5);
+    if ("fallback" in q) throw new Error(q.fallback);
+    expect(q.engine).not.toBe("bento 4×1");
+    expect(box(q, "P").height).toBe(box(q, "Q").height);
+  });
+
+  it("leaves nested subgraphs to classic for now", () => {
+    const g = withClusters(["S/A", "T/B"], []);
+    g.clusters[0]!.parentId = "S";
+    expect(planBento(g, ROOM, 4.5)).toEqual({ fallback: "nested subgraphs (later)" });
   });
 });

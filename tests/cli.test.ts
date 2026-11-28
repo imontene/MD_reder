@@ -114,9 +114,7 @@ describe("main", () => {
     const smart = await convert("--mermaid-layout", "smart", "--verbose");
     expect(smart.html).not.toBe(plain.html);
     expect(smart.err).toMatch(/:1: Mermaid smart layout: serpentine \d×\d, scale /);
-    expect(smart.err).toMatch(
-      /:\d+: Mermaid smart layout: kept classic \(subgraphs \(step 7\.5\)\)/,
-    );
+    expect(smart.err).toMatch(/:\d+: Mermaid smart layout: (kept classic \()?bento \d×\d/);
   });
 
   it("exits with code 2 and file:line diagnostics on render errors", async () => {

@@ -6,6 +6,7 @@
  */
 import type { Page } from "puppeteer-core";
 import { finishDiagram } from "../mermaid-style.js";
+import { planBento } from "./engines/bento.js";
 import { planFlywheel } from "./engines/flywheel.js";
 import { planProvisional, type Room } from "./engines/provisional.js";
 import { analyze } from "./analyze.js";
@@ -157,8 +158,11 @@ export async function composeDiagram(
   const reason = unsupported(measured);
   if (reason) return { fallback: reason };
   const analysed = analyze(measured, hints);
-  const plan =
-    analysed.archetype === "flywheel" && analysed.ring
+  // Subgraphs always go to the bento engine, whatever the archetype: it is the one that
+  // knows how to draw them.
+  const plan = measured.clusters.length
+    ? planBento(measured, room, labelShift)
+    : analysed.archetype === "flywheel" && analysed.ring
       ? planFlywheel(analysed, room, labelShift)
       : planProvisional(measured, room, labelShift, analysed.archetype);
   if ("fallback" in plan) return plan;
@@ -168,7 +172,9 @@ export async function composeDiagram(
   const own = plan.engine.startsWith(analysed.archetype);
   const engine = own
     ? plan.engine
-    : `${plan.engine} for a ${analysed.archetype} (its engine comes in step 7.5)`;
+    : plan.engine.startsWith("bento")
+      ? `${plan.engine} for the subgraphs of a ${analysed.archetype} diagram`
+      : `${plan.engine} for a ${analysed.archetype} (its engine comes in step 7.5)`;
   return {
     svg: finishDiagram(drawn.svg),
     engine,
