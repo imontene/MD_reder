@@ -8,8 +8,10 @@ import type { Page } from "puppeteer-core";
 import { finishDiagram } from "../mermaid-style.js";
 import { planBento } from "./engines/bento.js";
 import { planFlywheel } from "./engines/flywheel.js";
+import { planHub } from "./engines/hub.js";
+import { planSerpentine } from "./engines/serpentine.js";
 import { planProvisional, type Room } from "./engines/provisional.js";
-import { analyze } from "./analyze.js";
+import { analyze, type AnalyzedGraph } from "./analyze.js";
 import { parseDirectives, type Directives } from "./directives.js";
 import { MEASURE_LAYOUT_NAME, PLACE_LAYOUT_NAME } from "./page-layouts.js";
 import type { LayoutPlan, MeasuredGraph, PlacedSizes } from "./types.js";
@@ -127,6 +129,22 @@ export async function place(
   );
 }
 
+/**
+ * The plan of the archetype's own engine, or undefined when it has none yet (layered: step 7.6)
+ * or the graph does not fit it after all; the provisional layered engine draws it then.
+ */
+function archetypePlan(a: AnalyzedGraph, room: Room, labelShift: number): LayoutPlan | undefined {
+  const plan =
+    a.archetype === "flywheel" && a.ring
+      ? planFlywheel(a, room, labelShift)
+      : a.archetype === "serpentine"
+        ? planSerpentine(a, room, labelShift)
+        : a.archetype === "hub" && a.hub
+          ? planHub(a, room, labelShift)
+          : undefined;
+  return plan && !("fallback" in plan) ? plan : undefined;
+}
+
 export type Composed =
   | {
       svg: string;
@@ -162,9 +180,7 @@ export async function composeDiagram(
   // knows how to draw them.
   const plan = measured.clusters.length
     ? planBento(measured, room, labelShift)
-    : analysed.archetype === "flywheel" && analysed.ring
-      ? planFlywheel(analysed, room, labelShift)
-      : planProvisional(measured, room, labelShift, analysed.archetype);
+    : (archetypePlan(analysed, room, labelShift) ?? planProvisional(measured, room, labelShift));
   if ("fallback" in plan) return plan;
   const drawn = await place(page, source, id, config, plan);
   if ("error" in drawn) return { fallback: `could not draw (${drawn.error})` };
