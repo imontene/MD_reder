@@ -366,7 +366,7 @@ export async function renderMermaid(
           reason:
             best === entries[0]
               ? reasons.join("; ")
-              : `${best.label} is ${why}; ${reasons.join("; ")}`,
+              : [`${best.label} won: ${why}`, ...reasons].join("; "),
         },
       };
     };

@@ -437,13 +437,24 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
     - cada arista con su propio puerto, también en los rombos;
     - los retornos por el lado opuesto al de las salidas negativas;
     - una vía y un punto de entrada por arista hacia cada transversal.
-- [ ] **7.8 Integración y entrega (M).** `tests/fixtures/mermaid-smart.md` (serpentina, ciclo,
+- [x] **7.8 Integración y entrega (M).** `tests/fixtures/mermaid-smart.md` (serpentina, ciclo,
       hub, bento, transversales, casos que vuelven a `classic`);
       `tests/mermaid-smart.test.ts` en `antigravity`, `antigravity-dark`, `academic_basic` y
       `tech_magazine`; `bench:mermaid` con comparación `classic`/`smart` y tiempos (criterio:
       50 diagramas en `smart` ≤ 2 × `classic`); README (opción y ejemplo), CHANGELOG, ejemplo en
       `examples/`; `npm run check` y `npm run build:exe` en Windows y Linux (CI); versión menor
       nueva.
+  - Hecho, versión 2.19.0:
+    - `tests/fixtures/mermaid-smart.md`: serpentina, anillo, hub, bloques, capas con decisión,
+      retorno y base de datos, y los casos que vuelven a `classic`.
+    - `tests/mermaid-smart.test.ts`: lo imprime a PDF en `antigravity`, `antigravity-dark`,
+      `academic_basic` y `tech_magazine`, y comprueba la elección de cada diagrama.
+    - `bench:mermaid` mide también `smart`. En los 29 diagramas de flujo del banco, los casos
+      reales y la ideación, `smart` tarda 1,55 veces lo que `classic`; en el banco solo, 1,25.
+      El criterio era 2 veces o menos.
+    - README (opción, formas, elección, directivas y `-v`), CHANGELOG, la ayuda de
+      `--mermaid-layout` y el ejemplo `examples/diagramas-inteligentes.md`.
+    - El ejecutable SEA se construye en el CI en Windows y Linux.
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo

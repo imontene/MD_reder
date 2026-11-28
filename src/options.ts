@@ -84,7 +84,8 @@ export interface DocumentOptions {
   mermaidFlip: MermaidFlip;
   /**
    * "classic": Mermaid's own layout with autofit, as always. "smart": the compositional layout
-   * of docs/ESPECIFICACION_MERMAID_LAYOUT.md (Phase 7); in development, drawn as classic for now.
+   * of docs/ESPECIFICACION_MERMAID_LAYOUT.md (Phase 7), used for a flowchart when it prints
+   * better than classic by the calibrated criterion (render/mermaid-score.ts).
    */
   mermaidLayout: MermaidLayout;
   /** Text set diagonally across every page of the PDF, in the Anti-Gravity gradient. */
