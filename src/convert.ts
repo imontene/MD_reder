@@ -264,7 +264,7 @@ export function describeLayout(layout: DiagramLayout): string {
 export function describeSmart(report: SmartReport): string {
   if (!report.used) return `Mermaid smart layout: kept classic (${report.reason})`;
   return (
-    `Mermaid smart layout: ${report.engine}, scale ${fixed2(report.baseScale)} → ` +
+    `Mermaid smart layout: ${report.engine} (${report.why}), scale ${fixed2(report.baseScale)} → ` +
     `${fixed2(report.scale)}, height ${report.baseHeight} → ${report.height} px`
   );
 }

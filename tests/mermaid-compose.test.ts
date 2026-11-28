@@ -155,12 +155,15 @@ describe("describeSmart", () => {
       describeSmart({
         used: true,
         engine: "serpentine 3×3",
+        why: "more compact",
         baseScale: 1,
         scale: 1,
         baseHeight: 656,
         height: 349,
       }),
-    ).toBe("Mermaid smart layout: serpentine 3×3, scale 1.00 → 1.00, height 656 → 349 px");
+    ).toBe(
+      "Mermaid smart layout: serpentine 3×3 (more compact), scale 1.00 → 1.00, height 656 → 349 px",
+    );
     expect(describeSmart({ used: false, reason: "subgraphs (step 7.5)" })).toBe(
       "Mermaid smart layout: kept classic (subgraphs (step 7.5))",
     );

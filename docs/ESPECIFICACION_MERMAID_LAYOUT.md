@@ -168,12 +168,11 @@ Para cada bloque, `src/render/mermaid.ts` hace lo de hoy y, si corresponde, prue
 2. Si el modo es `smart`, el diagrama es un `flowchart`/`graph` y no está configurado por el
    autor (o trae `%% @archetype:` o `%% @layout: smart`), llama a `composeDiagram()`, que
    devuelve sus mejores candidatos ya dibujados.
-3. Elige entre todos con el criterio del §5.3 y anota en `--verbose` cuál ganó y por qué.
-   Hasta que exista ese criterio (paso 7.7), una regla provisional: `smart` reemplaza a
-   `classic` solo si ahorra más del 5 % del alto de la página, o si el autor lo pide
-   (`%% @layout: smart`, `%% @archetype:`). Si dibujó el motor propio del arquetipo (serpentina,
-   anillo…), la letra puede bajar hasta 0,5, como en la regla calibrada; si dibujó el motor
-   provisional de capas, no puede bajar.
+3. Elige entre todos con el criterio del §5.3 y anota en `--verbose` cuál ganó y por qué
+   (`Mermaid smart layout: serpentine 3×3 (more compact), …` o
+   `kept classic (layered (ELK TB): no clear gain)`). Si el autor pide `smart`
+   (`%% @layout: smart`, `%% @archetype:`), gana `smart` sin medir. (Desde el paso 7.7; antes
+   regía una regla provisional por escala y alto.)
 
 Los dos layouts se registran una sola vez por página. Los nombres `mdr-measure` y `mdr-place`
 no chocan con los de Mermaid (`dagre`, `elk`, `swimlane`…).
@@ -479,6 +478,20 @@ transpuesto) también sale de esta regla.
 autor que la regla escalonada (§5.4). La suma ponderada Q(c) = Σ wᵢ·mᵢ(c) queda como
 alternativa para recalibrar cuando haya más votos.
 
+**Implementación (paso 7.7).** `src/render/mermaid-score.ts`.
+
+- **Medidas.** Las de la tabla, sobre el SVG terminado (con `finishDiagram`), en la misma
+  página de Mermaid (`MEASURE_DRAWING`, portada de `medidas.mts`). Sin páginas (HTML), el alto
+  no limita la escala, y economía y proporción valen 0.
+- **Competencia.** En `renderMermaid`, por pares y en este orden:
+  1. `classic`, tal como lo eligió autofit;
+  2. `classic` girado, si autofit no lo giró, solo con autofit y `--mermaid-flip auto`;
+  3. el dibujo del motor `smart`.
+- **Variantes de `smart`.** Por ahora, una por diagrama: la del motor de su arquetipo, al ancho
+  de ajuste que eligió autofit; `layered` prueba además el eje transpuesto. Puntuar varias
+  variantes en Node queda para cuando la galería muestre que hace falta.
+- **Margen de economía.** Sin páginas, se toma sobre el alto impreso del dibujo vigente.
+
 ### 5.4 Calibración con una galería ciega
 
 Lo subjetivo se trata como datos:
@@ -573,6 +586,25 @@ Lo que deja para los motores, más allá del criterio:
    pasos se imprime igual de compacta (656 → 349 px de alto, escala 1,00).
 
 Se recalibra con una galería nueva cuando los motores reales de los pasos 7.5 y 7.6 estén listos.
+
+**Segunda galería (28-nov-2026).** 36 pares con los motores reales, tomados de los mismos
+dibujos que pesa `renderMermaid` (`onContenders`), en A4 con el tema `antigravity`:
+
+- 27 pares de `classic` frente a `smart`;
+- 3 de `classic` girado frente a `smart`, cuando el girado le gana a `classic`;
+- 6 del motor propio del arquetipo (anillo, serpentina, hub, bento) frente a `layered` (ELK).
+
+Los diagramas son los del banco de pruebas, los casos reales, los ejemplos, `mermaid.md` y la
+ideación. No se repiten `classic` frente a `classic` girado: esos dibujos no cambiaron y ya
+tienen votos de la primera ronda.
+
+- Página privada del autor: <https://claude.ai/artifact/UyyVf3EipGzmWj1abwNkJv> (colección
+  `votos`, ids `q01`…).
+- Clave, con las medidas de cada dibujo:
+  [`ronda2/clave.json`](prototipos/galeria_ciega/ronda2/clave.json).
+- Para regenerarla: `npx tsx docs/prototipos/galeria_ciega/ronda2/generar.mts`.
+
+La recalibración usa los votos de las dos rondas.
 
 ## 6. Contrato con el resto del pipeline
 

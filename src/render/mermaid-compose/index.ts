@@ -167,12 +167,8 @@ async function layeredPlan(
 export type Composed =
   | {
       svg: string;
+      /** Engine that drew it, and the archetype it stood in for when it is another one. */
       engine: string;
-      /**
-       * True when the archetype's own engine drew it; false when another engine stood in for
-       * it (the layered one, when the archetype's engine could not draw the graph).
-       */
-      archetypal: boolean;
     }
   | { fallback: string };
 
@@ -217,5 +213,5 @@ export async function composeDiagram(
       : `${plan.engine} for a ${analysed.archetype} diagram (${
           special && "fallback" in special ? special.fallback : "its engine did not draw it"
         })`;
-  return { svg: finishDiagram(drawn.svg), engine, archetypal: own };
+  return { svg: finishDiagram(drawn.svg), engine };
 }

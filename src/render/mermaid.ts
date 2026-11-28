@@ -14,6 +14,7 @@ import {
 } from "./mermaid-style.js";
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
+import { compare, MEASURE_DRAWING, measureDrawing, type Measures } from "./mermaid-score.js";
 import {
   authorConfigured,
   candidate,
@@ -69,6 +70,8 @@ export type SmartReport =
       used: true;
       /** Engine that placed it, e.g. "serpentine 3×3". */
       engine: string;
+      /** Why it won (§5.3): "more compact", "better centred", "asked for"… */
+      why: string;
       /** Printed scale and height (CSS px) of classic and of the smart drawing. */
       baseScale: number;
       scale: number;
@@ -77,19 +80,13 @@ export type SmartReport =
     }
   | { used: false; reason: string };
 
-/**
- * Until the choice of step 7.7 exists, a smart drawing replaces classic only when it prints at
- * least as large and saves more than this share of the page height (or of classic's height,
- * without pages), unless the author asked for it with `%% @layout: smart` or `%% @archetype:`.
- */
-export const SMART_SAVING = 0.05;
-
-/**
- * A drawing by an archetype's own engine (serpentine, flywheel…) follows the first steps of the
- * calibrated rule instead (§5.3): it may print smaller, down to this scale, when it saves more
- * than SMART_SAVING. The author chose such drawings in the blind gallery.
- */
-export const SMART_MIN_SCALE = 0.5;
+/** One drawing of a flowchart that the smart layout weighs (for the blind gallery's tools). */
+export interface Contender {
+  /** "classic", "classic turned TB→LR", or the smart engine ("serpentine 3×3"). */
+  label: string;
+  svg: string;
+  measures: Measures;
+}
 
 export interface MermaidRenderOptions {
   theme?: MermaidTheme;
@@ -108,6 +105,11 @@ export interface MermaidRenderOptions {
   themeVariables?: Record<string, string | boolean>;
   /** Layout of flowcharts: classic (Mermaid's, with autofit) or smart (compositional). */
   layout?: MermaidLayout;
+  /**
+   * Called with the drawings the smart layout weighed for each flowchart, in the order they
+   * compete, and the engine its archetype's alternative drew (or undefined). Tools only.
+   */
+  onContenders?: (block: number, contenders: Contender[]) => void;
 }
 
 /**
@@ -128,7 +130,10 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
     );
     await page.evaluate(mermaidJs);
     await page.evaluate(`globalThis.mdrFillProbe = ${FILL_PROBE};`);
-    if (smart) await page.evaluate(REGISTER_LAYOUTS);
+    if (smart) {
+      await page.evaluate(REGISTER_LAYOUTS);
+      await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
+    }
     await page.evaluate(async (family: string) => {
       // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
       const { document } = globalThis as unknown as PageGlobals;
@@ -229,17 +234,21 @@ export async function renderMermaid(
         );
 
     /**
-     * The smart drawing of a flowchart instead of its classic one, when the layout is smart and
-     * the smart drawing is better (SMART_SAVING) or asked for; else classic, with the reason.
+     * The best drawing of a flowchart in the smart layout (§5.3): classic as autofit chose it,
+     * classic on the other axis (with autofit and flip "auto", when autofit did not turn it)
+     * and the smart engine's drawing compete by the stepped rule, in that order; the author can
+     * ask for smart with `%% @layout: smart` or `%% @archetype:`, or for classic.
      */
     const smartOr = async (
       classic: { svg: string; scale?: number; layout?: DiagramLayout },
       block: MermaidBlock,
+      index: number,
       id: string,
       fit: Fit,
       wrap: number | undefined,
     ): Promise<DiagramResult> => {
-      if (options.layout !== "smart" || !flowchartHeader(block.source)) return classic;
+      const header = flowchartHeader(block.source);
+      if (options.layout !== "smart" || !header) return classic;
       const hints = parseDirectives(block.source);
       const keep = (reason: string): DiagramResult => ({
         ...classic,
@@ -248,6 +257,47 @@ export async function renderMermaid(
       if (hints.layout === "classic") return keep("%% @layout: classic");
       const forced = hints.layout === "smart" || hints.archetype !== undefined;
       if (authorConfigured(block.source) && !forced) return keep("configured by the author");
+      const measure = (svg: string) => measureDrawing(page, svg, fit);
+
+      type Entry = Contender & { result: DiagramResult };
+      const entries: Entry[] = [
+        {
+          label: classic.layout?.turned ? `classic turned ${classic.layout.turned}` : "classic",
+          svg: classic.svg,
+          measures: await measure(classic.svg),
+          result: classic,
+        },
+      ];
+      if (autofit && flip === "auto" && !classic.layout?.turned) {
+        const turnedTo = flippedDirection(header.direction);
+        const turned = await render(
+          withDirection(block.source, header, turnedTo),
+          `${id}-turned`,
+          wrap,
+        );
+        if ("svg" in turned) {
+          const measures = await measure(turned.svg);
+          const layout = classic.layout;
+          entries.push({
+            label: `classic turned ${header.direction}→${turnedTo}`,
+            svg: turned.svg,
+            measures,
+            result: {
+              svg: turned.svg,
+              scale: measures.scale,
+              layout: {
+                wrap,
+                turned: `${header.direction}→${turnedTo}`,
+                baseScale: layout?.baseScale ?? entries[0]!.measures.scale,
+                scale: measures.scale,
+                baseHeight: layout?.baseHeight ?? entries[0]!.measures.printedHeight,
+                height: measures.printedHeight,
+                tried: (layout?.tried ?? 1) + 1,
+              },
+            },
+          });
+        }
+      }
       const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
       const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
       const composed = await composeDiagram(
@@ -260,28 +310,63 @@ export async function renderMermaid(
         hints,
         flip,
       );
-      if ("fallback" in composed) return keep(composed.fallback);
-      const smart = candidate(composed.svg, wrap, false, fit);
-      const base = candidate(classic.svg, wrap, false, fit);
-      if (!smart || !base) return keep("could not measure the drawings");
-      const printed = (c: Candidate) => Math.round(c.height * c.scale);
-      const saving = SMART_SAVING * (Number.isFinite(fit.height) ? fit.height : printed(base));
-      const shorter = printed(smart) < printed(base) - saving;
-      const better = composed.archetypal
-        ? smart.scale >= SMART_MIN_SCALE && shorter
-        : smart.scale >= base.scale - 1e-9 && shorter;
-      const numbers = `scale ${base.scale.toFixed(2)} → ${smart.scale.toFixed(2)}, height ${printed(base)} → ${printed(smart)} px`;
-      if (!better && !forced) return keep(`${composed.engine} prints no better: ${numbers}`);
+      let smart: Entry | undefined;
+      if (!("fallback" in composed)) {
+        const measures = await measure(composed.svg);
+        smart = {
+          label: composed.engine,
+          svg: composed.svg,
+          measures,
+          result: { svg: composed.svg, scale: measures.scale },
+        };
+        entries.push(smart);
+      }
+      options.onContenders?.(
+        index,
+        entries.map(({ label, svg, measures }) => ({ label, svg, measures })),
+      );
+
+      // The stepped rule, pairwise from classic; the author's request settles it.
+      let best = entries[0]!;
+      let why = "";
+      const lost: string[] = [];
+      for (const challenger of entries.slice(1)) {
+        const verdict =
+          challenger === smart && forced
+            ? { challenger: true, why: "asked for" }
+            : compare(best.measures, challenger.measures, fit.height);
+        if (verdict.challenger) {
+          if (best !== entries[0]) lost.push(`${best.label}: beaten`);
+          best = challenger;
+          why = verdict.why;
+        } else lost.push(`${challenger.label}: ${verdict.why}`);
+      }
+      const base = entries[0]!.measures;
+      if (best === smart)
+        return {
+          ...smart.result,
+          smart: {
+            used: true,
+            engine: smart.label,
+            why,
+            baseScale: base.scale,
+            scale: smart.measures.scale,
+            baseHeight: base.printedHeight,
+            height: smart.measures.printedHeight,
+          },
+        };
+      const reasons = [
+        ...("fallback" in composed ? [composed.fallback] : []),
+        ...lost.filter((l) => !l.endsWith(": beaten")),
+      ];
       return {
-        svg: composed.svg,
-        scale: smart.scale,
+        ...best.result,
         smart: {
-          used: true,
-          engine: composed.engine,
-          baseScale: base.scale,
-          scale: smart.scale,
-          baseHeight: printed(base),
-          height: printed(smart),
+          used: false,
+          reason:
+            best === entries[0]
+              ? reasons.join("; ")
+              : `${best.label} is ${why}; ${reasons.join("; ")}`,
         },
       };
     };
@@ -302,7 +387,7 @@ export async function renderMermaid(
       const header = flowchartHeader(block.source);
       if (!autofit || !base || !header || authorConfigured(block.source)) {
         results.push(
-          await smartOr({ svg: written.svg, scale: base?.scale }, block, id, fit, undefined),
+          await smartOr({ svg: written.svg, scale: base?.scale }, block, i, id, fit, undefined),
         );
         continue;
       }
@@ -346,7 +431,7 @@ export async function renderMermaid(
           tried,
         },
       };
-      results.push(await smartOr(classic, block, id, fit, chosen.wrap));
+      results.push(await smartOr(classic, block, i, id, fit, chosen.wrap));
     }
     return results;
   } finally {

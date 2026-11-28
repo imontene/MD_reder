@@ -417,7 +417,16 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - [x] Primera calibración con 49 votos (§5.4): regla escalonada (condiciones obligatorias,
         luego el más compacto, luego el mejor centrado), 71 % de coincidencia dejando cada par
         fuera; `MIN_SCALE` baja a 0,5.
-  - [ ] Recalibrar con una galería nueva cuando estén los motores de 7.5 y 7.6 (meta: 75 %).
+  - [x] Criterio en el código (`src/render/mermaid-score.ts`).
+    - Medidas sobre el SVG final en la página de Mermaid y condiciones obligatorias.
+    - Regla escalonada por pares entre `classic`, `classic` girado (con autofit y
+      `--mermaid-flip auto`) y el motor `smart`. Reemplaza a la regla provisional.
+    - `%% @layout:` y `%% @archetype:` deciden por el autor.
+    - Trazas de `--verbose` con el motivo («more compact», «better centred», «no clear gain»).
+    - En A4, `smart` gana en R1, R3 (anillo), las dos serpentinas y el hub; `classic` girado
+      gana en R2 y en 4 diagramas del banco.
+  - [x] Segunda galería ciega con los motores reales: 36 pares, publicada (§5.4).
+  - [ ] Recalibrar con los votos de las dos rondas (meta: 75 %).
 - [ ] **7.8 Integración y entrega (M).** `tests/fixtures/mermaid-smart.md` (serpentina, ciclo,
       hub, bento, transversales, casos que vuelven a `classic`);
       `tests/mermaid-smart.test.ts` en `antigravity`, `antigravity-dark`, `academic_basic` y
