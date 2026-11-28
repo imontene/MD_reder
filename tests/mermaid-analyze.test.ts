@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Page } from "puppeteer-core";
 import { BrowserPool } from "../src/convert.js";
@@ -211,7 +212,7 @@ describe.skipIf(!browser && !browserRequired)("analyze on real diagrams", () => 
 
   it("sees the training loop of the author's real cases as a ring", async () => {
     const real = diagrams(
-      new URL("../docs/prototipos/mermaid_layout/casos-reales.md", import.meta.url).pathname,
+      fileURLToPath(new URL("../docs/prototipos/mermaid_layout/casos-reales.md", import.meta.url)),
     );
     const loop = await analyse(real[2]!);
     expect(loop.archetype).toBe("flywheel");
