@@ -10,6 +10,7 @@
  * Subgraphs are not handled here (the bento engine of step 7.5 will): `planProvisional` returns
  * a reason instead of a plan.
  */
+import type { Archetype } from "../directives.js";
 import type { Direction, LayoutPlan, MeasuredEdge, MeasuredGraph, Point } from "../types.js";
 
 /** Serpentine only for chains this long (author's decision, §5.4 of the specification). */
@@ -48,6 +49,8 @@ export function planProvisional(
   g: MeasuredGraph,
   room: Room,
   labelShift: number,
+  /** The analyser's archetype; without it, a chain of SERPENTINE_MIN nodes is a serpentine. */
+  archetype?: Archetype,
 ): LayoutPlan | { fallback: string } {
   if (g.clusters.length) return { fallback: "subgraphs (step 7.5)" };
   const root = direction(g.direction);
@@ -65,7 +68,7 @@ export function planProvisional(
   const forward = edges.filter((e) => !back.has(e));
 
   const chain =
-    boxes.length >= SERPENTINE_MIN &&
+    (archetype === undefined ? boxes.length >= SERPENTINE_MIN : archetype === "serpentine") &&
     back.size === 0 &&
     forward.length === boxes.length - 1 &&
     boxes.every(

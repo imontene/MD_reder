@@ -341,6 +341,15 @@ calibran con el corpus (§7) y quedan como constantes con nombre, como en `merma
    |     5     | **`hub`**        | _K_ = 0, _N_ ≥ 5 y un nodo con grado ≥ máx(4, ⌈0,55·(_N_ − 1)⌉) cuya eliminación deja ≥ 4 componentes de ≤ 2 nodos.                                |
    |     6     | **`layered`**    | Cualquier otro grafo (DAG general, árboles profundos, ciclos acoplados como MCTS o Gumbel).                                                        |
 
+**Precisiones de la implementación (paso 7.4).**
+
+- Un nodo que es el único sumidero del diagrama nunca es `sidecar`: es el resultado, no una
+  infraestructura (caso del bloque residual R4).
+- Las palabras de polaridad terminan donde termina la palabra también tras letras acentuadas
+  («Sí»); `\b` de JavaScript no lo hace.
+- En `flywheel`, «admite una entrada previa y una salida» se lee como permiso, no como límite: lo
+  limita la regla del 65 %. El ciclo de entrenamiento R3 tiene dos entradas y es un anillo.
+
 ## 5. Motores, rutas y elección
 
 ### 5.1 Motores (`engines/`)
