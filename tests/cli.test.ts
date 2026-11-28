@@ -88,25 +88,35 @@ describe("main", () => {
     expect(err).toContain("--mermaid-layout");
   });
 
-  it("draws --mermaid-layout smart exactly as classic while it is in development", async () => {
+  it("leaves classic untouched and explains each smart decision with --verbose", async () => {
     // Flowcharts only: Mermaid draws some class-diagram lines with a random seed.
     const source = path.join(tempDir(), "flujo.md");
+    const steps = Array.from(
+      { length: 8 },
+      (_, i) => `  N${i}[Paso ${i} del proceso] --> N${i + 1}`,
+    );
     writeFileSync(
       source,
-      "```mermaid\nflowchart LR\n  A[Uno] --> B{¿Dos?} -->|sí| C[Tres]\n  B -->|no| D[Cuatro]\n```\n\n" +
+      "```mermaid\nflowchart LR\n" +
+        steps.join("\n") +
+        "\n```\n\n" +
         "```mermaid\nflowchart TD\n  subgraph S[Grupo]\n    E --> F\n  end\n  F --> G\n```\n",
     );
-    const html = async (layout: string) => {
+    const convert = async (...extra: string[]) => {
       const dir = tempDir();
-      const args = [source, "-f", "html", "-o", dir, "--mermaid-layout", layout];
-      const { code, err } = await run(args);
-      expect(err).toBe("");
+      const { code, err } = await run([source, "-f", "html", "-o", dir, ...extra]);
       expect(code).toBe(ExitCode.Ok);
-      return readFileSync(path.join(dir, "flujo.html"), "utf8");
+      return { html: readFileSync(path.join(dir, "flujo.html"), "utf8"), err };
     };
-    const classic = await html("classic");
-    expect(classic).toContain("<svg");
-    expect(await html("smart")).toBe(classic);
+    const plain = await convert();
+    expect(plain.html).toContain("<svg");
+    expect((await convert("--mermaid-layout", "classic")).html).toBe(plain.html);
+    const smart = await convert("--mermaid-layout", "smart", "--verbose");
+    expect(smart.html).not.toBe(plain.html);
+    expect(smart.err).toMatch(/:1: Mermaid smart layout: serpentine \d×\d, scale /);
+    expect(smart.err).toMatch(
+      /:\d+: Mermaid smart layout: kept classic \(subgraphs \(step 7\.5\)\)/,
+    );
   });
 
   it("exits with code 2 and file:line diagnostics on render errors", async () => {
