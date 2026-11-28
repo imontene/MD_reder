@@ -6,6 +6,7 @@
  */
 import type { Page } from "puppeteer-core";
 import { finishDiagram } from "../mermaid-style.js";
+import { planFlywheel } from "./engines/flywheel.js";
 import { planProvisional, type Room } from "./engines/provisional.js";
 import { analyze } from "./analyze.js";
 import { parseDirectives, type Directives } from "./directives.js";
@@ -125,7 +126,17 @@ export async function place(
   );
 }
 
-export type Composed = { svg: string; engine: string } | { fallback: string };
+export type Composed =
+  | {
+      svg: string;
+      engine: string;
+      /**
+       * True when the archetype's own engine drew it; false when the provisional layered
+       * engine did, as itself or standing in for an engine still to come.
+       */
+      archetypal: boolean;
+    }
+  | { fallback: string };
 
 /**
  * Lay out one flowchart with the smart pipeline. The page must already hold Mermaid, FILL_PROBE
@@ -146,13 +157,21 @@ export async function composeDiagram(
   const reason = unsupported(measured);
   if (reason) return { fallback: reason };
   const analysed = analyze(measured, hints);
-  const plan = planProvisional(measured, room, labelShift, analysed.archetype);
+  const plan =
+    analysed.archetype === "flywheel" && analysed.ring
+      ? planFlywheel(analysed, room, labelShift)
+      : planProvisional(measured, room, labelShift, analysed.archetype);
   if ("fallback" in plan) return plan;
   const drawn = await place(page, source, id, config, plan);
   if ("error" in drawn) return { fallback: `could not draw (${drawn.error})` };
   // Until the engines of steps 7.5 and 7.6, archetypes without one are drawn in layers.
-  const engine = plan.engine.startsWith(analysed.archetype)
+  const own = plan.engine.startsWith(analysed.archetype);
+  const engine = own
     ? plan.engine
     : `${plan.engine} for a ${analysed.archetype} (its engine comes in step 7.5)`;
-  return { svg: finishDiagram(drawn.svg), engine };
+  return {
+    svg: finishDiagram(drawn.svg),
+    engine,
+    archetypal: own && analysed.archetype !== "layered",
+  };
 }

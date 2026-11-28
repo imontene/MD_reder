@@ -369,6 +369,13 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       equilibradas en `hub`). De la calibración (§5.4): serpentina solo para cadenas de 8 pasos o
       más y con todas las filas de izquierda a derecha (retorno de carro); el anillo queda
       confirmado para ciclos.
+  - [x] Anillo (`engines/flywheel.ts`): el ciclo sobre la elipse más chica que separa nodos y
+        etiquetas (tres proporciones), arcos con las etiquetas por fuera, retornos y atajos por
+        dentro, nodos externos hacia afuera de su vecino. El ciclo de entrenamiento del autor
+        (R3) sale en anillo: 939 → 575 px de alto con la letra al 58 %.
+  - [ ] Bento.
+  - [ ] Hub.
+  - [ ] Serpentina completa (hojas laterales).
 - [ ] **7.6 Motor general y rutas (L).** `engines/layered.ts` con `elkjs` en Node (puertos
       fijos, zócalo o carril para los `sidecar`) y `routing.ts` (rutas ortogonales, arcos,
       retornos por canal lateral, posición de las etiquetas de arista sin choques). De la
