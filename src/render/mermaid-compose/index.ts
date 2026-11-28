@@ -7,11 +7,14 @@
 import type { Page } from "puppeteer-core";
 import { finishDiagram } from "../mermaid-style.js";
 import { planProvisional, type Room } from "./engines/provisional.js";
+import { analyze } from "./analyze.js";
+import { parseDirectives, type Directives } from "./directives.js";
 import { MEASURE_LAYOUT_NAME, PLACE_LAYOUT_NAME } from "./page-layouts.js";
 import type { LayoutPlan, MeasuredGraph, PlacedSizes } from "./types.js";
 
 export { REGISTER_LAYOUTS } from "./page-layouts.js";
 export { parseDirectives, type Directives } from "./directives.js";
+export { analyze, type AnalyzedGraph } from "./analyze.js";
 export type { LayoutPlan, MeasuredGraph, PlacedSizes } from "./types.js";
 
 /** Larger diagrams are drawn with classic (§4.2; adjustable with bench:mermaid). */
@@ -135,15 +138,21 @@ export async function composeDiagram(
   config: Record<string, unknown>,
   room: Room,
   labelShift: number,
+  hints: Directives = parseDirectives(source),
 ): Promise<Composed> {
   const measured = await measure(page, source, `${id}-measure`, config);
   if ("error" in measured) return { fallback: `could not measure (${measured.error})` };
   if (!wellFormed(measured)) return { fallback: "unexpected data from Mermaid" };
   const reason = unsupported(measured);
   if (reason) return { fallback: reason };
-  const plan = planProvisional(measured, room, labelShift);
+  const analysed = analyze(measured, hints);
+  const plan = planProvisional(measured, room, labelShift, analysed.archetype);
   if ("fallback" in plan) return plan;
   const drawn = await place(page, source, id, config, plan);
   if ("error" in drawn) return { fallback: `could not draw (${drawn.error})` };
-  return { svg: finishDiagram(drawn.svg), engine: plan.engine };
+  // Until the engines of steps 7.5 and 7.6, archetypes without one are drawn in layers.
+  const engine = plan.engine.startsWith(analysed.archetype)
+    ? plan.engine
+    : `${plan.engine} for a ${analysed.archetype} (its engine comes in step 7.5)`;
+  return { svg: finishDiagram(drawn.svg), engine };
 }

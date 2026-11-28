@@ -250,6 +250,7 @@ export async function renderMermaid(
         config,
         fit,
         labelShift,
+        hints,
       );
       if ("fallback" in composed) return keep(composed.fallback);
       const smart = candidate(composed.svg, wrap, false, fit);

@@ -354,10 +354,15 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       alto de la página (o si el autor lo pide con `%% @layout: smart` o `%% @archetype:`); en
       `--verbose`, cada diagrama dice qué motor lo colocó o por qué se quedó en `classic`. Pruebas:
       `tests/mermaid-compose.test.ts` y `tests/mermaid-layout-contract.test.ts`.
-- [ ] **7.4 Analizador (M).** `analyze.ts`: Tarjan, aristas de retorno, espina dorsal,
+- [x] **7.4 Analizador (M).** `analyze.ts`: Tarjan, aristas de retorno, espina dorsal,
       `sidecar` (con la exclusión de vértices de articulación), polaridad de decisiones,
       elección de arquetipo y pistas `%% @…`; `tests/mermaid-analyze.test.ts` con cada
       arquetipo y los casos del corpus.
+      Hecho: `mermaid-compose/analyze.ts`, con los umbrales del §4.4 como constantes con nombre.
+      Ya decide el arquetipo de cada diagrama: el motor provisional dibuja la serpentina, los demás
+      arquetipos se dibujan en capas hasta tener motor, y `--verbose` lo dice. Sobre diagramas
+      reales: cadenas de 8 y 11 pasos → serpentina; casos 7 y 8 → bento; caso 9 → hub; el ciclo de
+      entrenamiento del autor (R3) → anillo `P>M>R>B>T>N`. Pruebas: `tests/mermaid-analyze.test.ts`.
 - [ ] **7.5 Motores no jerárquicos (L).** `engines/serpentine.ts`, `flywheel.ts`, `hub.ts`,
       `bento.ts` (también subgrafos sin aristas entre sí, en retícula) y `polish.ts` (retícula de
       8 px); `tests/mermaid-engines.test.ts` (sin solapes, anchos iguales en `bento`, alas
