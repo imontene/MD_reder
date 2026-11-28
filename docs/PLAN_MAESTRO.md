@@ -340,12 +340,20 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   previo: los diagramas de clases no salen iguales en dos conversiones, porque Mermaid 12 dibuja
   algunas líneas con una semilla al azar.
 
-- [ ] **7.3 Medición y dibujo (M).** `mermaid-compose/types.ts`, `directives.ts`,
+- [x] **7.3 Medición y dibujo (M).** `mermaid-compose/types.ts`, `directives.ts`,
       `page-layouts.ts` (`mdr-measure` y `mdr-place` como texto fuente, con las reglas del §12.2
       de la especificación) e `index.ts` con un motor provisional trivial; configuración de
       Mermaid exportada y compartida con `classic`; bifurcación en `render/mermaid.ts` con vuelta a `classic` ante
       los casos del §4.2 de la especificación o cualquier error;
       `tests/mermaid-layout-contract.test.ts`.
+      Hecho: `src/render/mermaid-compose/` (tipos, pistas `%% @…`, `mdr-measure` y `mdr-place`,
+      casos no soportados del §4.2) con un motor provisional: serpentina para cadenas de 8 pasos o
+      más y capas sencillas para el resto; los subgrafos vuelven a `classic`. `openMermaidPage` y
+      `mermaidConfig` quedan compartidos con `classic`. Hasta el criterio del paso 7.7, `smart`
+      reemplaza a `classic` solo si imprime la letra igual o más grande y ahorra más del 5 % del
+      alto de la página (o si el autor lo pide con `%% @layout: smart` o `%% @archetype:`); en
+      `--verbose`, cada diagrama dice qué motor lo colocó o por qué se quedó en `classic`. Pruebas:
+      `tests/mermaid-compose.test.ts` y `tests/mermaid-layout-contract.test.ts`.
 - [ ] **7.4 Analizador (M).** `analyze.ts`: Tarjan, aristas de retorno, espina dorsal,
       `sidecar` (con la exclusión de vértices de articulación), polaridad de decisiones,
       elección de arquetipo y pistas `%% @…`; `tests/mermaid-analyze.test.ts` con cada

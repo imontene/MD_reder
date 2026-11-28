@@ -25,7 +25,12 @@ import {
 import type { OutputFormat } from "./paths.js";
 import { BrowserSession } from "./render/browser.js";
 import { DEFAULT_FOOTER, headerFooterTemplate } from "./render/header-footer.js";
-import { fillMermaid, renderMermaid, type DiagramLayout } from "./render/mermaid.js";
+import {
+  fillMermaid,
+  renderMermaid,
+  type DiagramLayout,
+  type SmartReport,
+} from "./render/mermaid.js";
 import { SMALL_SCALE } from "./render/mermaid-fit.js";
 import {
   headerFooterStyle,
@@ -255,6 +260,15 @@ export function describeLayout(layout: DiagramLayout): string {
     : `Mermaid autofit: ${changes.join(", ")}, ${scale}, ${height} (${layout.tried} layouts tried)`;
 }
 
+/** One line for --verbose on what the smart layout did with a flowchart. */
+export function describeSmart(report: SmartReport): string {
+  if (!report.used) return `Mermaid smart layout: kept classic (${report.reason})`;
+  return (
+    `Mermaid smart layout: ${report.engine}, scale ${fixed2(report.baseScale)} → ` +
+    `${fixed2(report.scale)}, height ${report.baseHeight} → ${report.height} px`
+  );
+}
+
 /** Mermaid theme: explicit choice, else dark diagrams for the dark page theme. */
 export function effectiveMermaidTheme(options: DocumentOptions): MermaidTheme {
   if (options.mermaidTheme) return options.mermaidTheme;
@@ -341,6 +355,7 @@ export async function renderDocument(
         : Infinity,
       autofit: options.mermaidAutofit,
       flip: options.mermaidFlip,
+      layout: options.mermaidLayout,
       font: options.font,
       themeVariables: theme === "base" ? mermaidThemeVariables(options.theme) : undefined,
     });
@@ -351,6 +366,7 @@ export async function renderDocument(
       const result = results[i];
       if (!result || "error" in result) return;
       if (result.layout) notes.push({ line: block.line, message: describeLayout(result.layout) });
+      if (result.smart) notes.push({ line: block.line, message: describeSmart(result.smart) });
       if (paged && result.scale !== undefined && result.scale < SMALL_SCALE) {
         diagnostics.push({
           severity: "warning",

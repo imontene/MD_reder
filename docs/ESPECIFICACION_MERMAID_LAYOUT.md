@@ -169,6 +169,9 @@ Para cada bloque, `src/render/mermaid.ts` hace lo de hoy y, si corresponde, prue
    autor (o trae `%% @archetype:` o `%% @layout: smart`), llama a `composeDiagram()`, que
    devuelve sus mejores candidatos ya dibujados.
 3. Elige entre todos con el criterio del §5.3 y anota en `--verbose` cuál ganó y por qué.
+   Hasta que exista ese criterio (paso 7.7), una regla provisional: `smart` reemplaza a
+   `classic` solo si imprime la letra igual o más grande y ahorra más del 5 % del alto de la
+   página, o si el autor lo pide (`%% @layout: smart`, `%% @archetype:`).
 
 Los dos layouts se registran una sola vez por página. Los nombres `mdr-measure` y `mdr-place`
 no chocan con los de Mermaid (`dagre`, `elk`, `swimlane`…).

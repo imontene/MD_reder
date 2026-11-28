@@ -1,8 +1,9 @@
 import { MERMAID_JS, readTextAsset } from "../assets.js";
 import type { Diagnostic } from "../diagnostics.js";
 import type { MermaidBlock } from "../markdown/env.js";
-import type { MermaidFlip, MermaidTheme, TextFont } from "../options.js";
+import type { MermaidFlip, MermaidLayout, MermaidTheme, TextFont } from "../options.js";
 import { mermaidPlaceholder } from "../markdown/mermaid.js";
+import type { Page } from "puppeteer-core";
 import type { BrowserSession } from "./browser.js";
 import { FONT_FAMILIES, fontFaceCss, fontStack } from "./fonts.js";
 import {
@@ -12,6 +13,7 @@ import {
   SUBGRAPH_TITLE_MARGIN,
 } from "./mermaid-style.js";
 import { escapeHtml } from "../html.js";
+import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import {
   authorConfigured,
   candidate,
@@ -56,8 +58,31 @@ export type DiagramResult =
       scale?: number;
       /** Set for flowcharts considered by autofit. */
       layout?: DiagramLayout;
+      /** Set for flowcharts considered by the smart layout (--mermaid-layout smart). */
+      smart?: SmartReport;
     }
   | { error: string };
+
+/** What the smart layout did with a flowchart (docs/ESPECIFICACION_MERMAID_LAYOUT.md). */
+export type SmartReport =
+  | {
+      used: true;
+      /** Engine that placed it, e.g. "serpentine 3×3". */
+      engine: string;
+      /** Printed scale and height (CSS px) of classic and of the smart drawing. */
+      baseScale: number;
+      scale: number;
+      baseHeight: number;
+      height: number;
+    }
+  | { used: false; reason: string };
+
+/**
+ * Until the choice of step 7.7 exists, a smart drawing replaces classic only when it prints at
+ * least as large and saves more than this share of the page height (or of classic's height,
+ * without pages), unless the author asked for it with `%% @layout: smart` or `%% @archetype:`.
+ */
+export const SMART_SAVING = 0.05;
 
 export interface MermaidRenderOptions {
   theme?: MermaidTheme;
@@ -74,6 +99,42 @@ export interface MermaidRenderOptions {
   font?: TextFont;
   /** Extra Mermaid theme variables (the Anti-Gravity colours for the "base" theme). */
   themeVariables?: Record<string, string | boolean>;
+  /** Layout of flowcharts: classic (Mermaid's, with autofit) or smart (compositional). */
+  layout?: MermaidLayout;
+}
+
+/**
+ * A blank page with the document font, Mermaid, FILL_PROBE and, with `smart`, the layouts of the
+ * smart layout (render/mermaid-compose). It holds no user content; the caller closes it.
+ */
+export async function openMermaidPage(
+  session: BrowserSession,
+  { font, widthPx, smart }: { font: TextFont; widthPx: number; smart: boolean },
+): Promise<Page> {
+  mermaidJs ??= readTextAsset(MERMAID_JS);
+  const page = await session.newPage();
+  try {
+    await page.setContent(
+      `<!doctype html><html><head><meta charset="utf-8"><style>${fontFaceCss(font)}
+body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style>
+</head><body></body></html>`,
+    );
+    await page.evaluate(mermaidJs);
+    await page.evaluate(`globalThis.mdrFillProbe = ${FILL_PROBE};`);
+    if (smart) await page.evaluate(REGISTER_LAYOUTS);
+    await page.evaluate(async (family: string) => {
+      // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
+      const { document } = globalThis as unknown as PageGlobals;
+      // Load the font weights Mermaid uses before it measures any text.
+      await Promise.all(
+        ["400", "600", "700"].map((w) => document.fonts.load(`${w} 16px "${family}"`)),
+      );
+    }, FONT_FAMILIES[font]);
+    return page;
+  } catch (error) {
+    await page.close();
+    throw error;
+  }
 }
 
 /**
@@ -84,7 +145,8 @@ export const HEADING_ALLOWANCE_EM = 5;
 
 let mermaidJs: string | undefined;
 
-function mermaidConfig(
+/** The Mermaid configuration of a diagram; classic and smart draw with the same one. */
+export function mermaidConfig(
   theme: MermaidTheme,
   font: TextFont,
   fontPx: number,
@@ -132,27 +194,9 @@ export async function renderMermaid(
     flip = "auto",
     font = "manrope",
   } = options;
-  const family = FONT_FAMILIES[font];
-  mermaidJs ??= readTextAsset(MERMAID_JS);
 
-  const page = await session.newPage();
+  const page = await openMermaidPage(session, { font, widthPx, smart: options.layout === "smart" });
   try {
-    await page.setContent(
-      `<!doctype html><html><head><meta charset="utf-8"><style>${fontFaceCss(font)}
-body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style>
-</head><body></body></html>`,
-    );
-    await page.evaluate(mermaidJs);
-    await page.evaluate(`globalThis.mdrFillProbe = ${FILL_PROBE};`);
-    await page.evaluate(async (family: string) => {
-      // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
-      const { document } = globalThis as unknown as PageGlobals;
-      // Load the font weights Mermaid uses before it measures any text.
-      await Promise.all(
-        ["400", "600", "700"].map((w) => document.fonts.load(`${w} 16px "${family}"`)),
-      );
-    }, family);
-
     const render = (source: string, id: string, wrap: number | undefined) =>
       page
         .evaluate(
@@ -177,6 +221,59 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
           "svg" in result ? { svg: finishDiagram(result.svg) } : result,
         );
 
+    /**
+     * The smart drawing of a flowchart instead of its classic one, when the layout is smart and
+     * the smart drawing is better (SMART_SAVING) or asked for; else classic, with the reason.
+     */
+    const smartOr = async (
+      classic: { svg: string; scale?: number; layout?: DiagramLayout },
+      block: MermaidBlock,
+      id: string,
+      fit: Fit,
+      wrap: number | undefined,
+    ): Promise<DiagramResult> => {
+      if (options.layout !== "smart" || !flowchartHeader(block.source)) return classic;
+      const hints = parseDirectives(block.source);
+      const keep = (reason: string): DiagramResult => ({
+        ...classic,
+        smart: { used: false, reason },
+      });
+      if (hints.layout === "classic") return keep("%% @layout: classic");
+      const forced = hints.layout === "smart" || hints.archetype !== undefined;
+      if (authorConfigured(block.source) && !forced) return keep("configured by the author");
+      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
+      const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
+      const composed = await composeDiagram(
+        page,
+        block.source,
+        `${id}-smart`,
+        config,
+        fit,
+        labelShift,
+      );
+      if ("fallback" in composed) return keep(composed.fallback);
+      const smart = candidate(composed.svg, wrap, false, fit);
+      const base = candidate(classic.svg, wrap, false, fit);
+      if (!smart || !base) return keep("could not measure the drawings");
+      const printed = (c: Candidate) => Math.round(c.height * c.scale);
+      const saving = SMART_SAVING * (Number.isFinite(fit.height) ? fit.height : printed(base));
+      const better = smart.scale >= base.scale - 1e-9 && printed(smart) < printed(base) - saving;
+      const numbers = `scale ${base.scale.toFixed(2)} → ${smart.scale.toFixed(2)}, height ${printed(base)} → ${printed(smart)} px`;
+      if (!better && !forced) return keep(`${composed.engine} prints no better: ${numbers}`);
+      return {
+        svg: composed.svg,
+        scale: smart.scale,
+        smart: {
+          used: true,
+          engine: composed.engine,
+          baseScale: base.scale,
+          scale: smart.scale,
+          baseHeight: printed(base),
+          height: printed(smart),
+        },
+      };
+    };
+
     const results: DiagramResult[] = [];
     for (const [i, block] of blocks.entries()) {
       const id = `mermaid-${i + 1}`;
@@ -192,7 +289,9 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       const base = candidate(written.svg, undefined, false, fit);
       const header = flowchartHeader(block.source);
       if (!autofit || !base || !header || authorConfigured(block.source)) {
-        results.push({ svg: written.svg, scale: base?.scale });
+        results.push(
+          await smartOr({ svg: written.svg, scale: base?.scale }, block, id, fit, undefined),
+        );
         continue;
       }
 
@@ -222,7 +321,7 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       }
       // Candidate ids ("mermaid-2-3") stay unique in the document, and its styles are scoped
       // to that id, so the chosen SVG is used as rendered.
-      results.push({
+      const classic = {
         svg: chosen.svg,
         scale: chosen.scale,
         layout: {
@@ -234,7 +333,8 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
           height: Math.round(chosen.height * chosen.scale),
           tried,
         },
-      });
+      };
+      results.push(await smartOr(classic, block, id, fit, chosen.wrap));
     }
     return results;
   } finally {
