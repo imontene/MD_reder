@@ -385,11 +385,27 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - [x] Serpentina completa (`engines/serpentine.ts`, que reemplaza a la del motor
         provisional): filas siempre de izquierda a derecha, hojas laterales debajo de su paso,
         retorno de carro que sale por la derecha de la fila y pasa por debajo de las hojas.
-- [ ] **7.6 Motor general y rutas (L).** `engines/layered.ts` con `elkjs` en Node (puertos
+- [x] **7.6 Motor general y rutas (L).** `engines/layered.ts` con `elkjs` en Node (puertos
       fijos, zócalo o carril para los `sidecar`) y `routing.ts` (rutas ortogonales, arcos,
       retornos por canal lateral, posición de las etiquetas de arista sin choques). De la
       calibración (§5.4): las flechas deben tocar los rombos y demás formas no rectangulares, y
       cada padre debe quedar centrado sobre sus hijos, con la raíz centrada en el dibujo.
+  - Hecho (`engines/layered.ts`). Cada motor traza sus rutas, así que no hay `routing.ts`
+    aparte.
+    - **Motor.** ELK en Node, cargado solo cuando hace falta, con un puerto por lado fijo: entra
+      por arriba y sale por abajo en `TB`.
+    - **Decisiones y retornos.** Las salidas negativas de una decisión salen por el costado. Los
+      retornos se le dan a ELK al revés y suben por un canal lateral.
+    - **Contacto y centrado.** Las flechas llegan al borde real de rombos, círculos, estadios,
+      hexágonos y cilindros. La colocación es equilibrada, con cada padre sobre sus hijos.
+    - **Etiquetas y transversales.** Las etiquetas van sobre la línea. Los transversales van a
+      un carril a la derecha (`TB`) o a un zócalo abajo (`LR`), con sus aristas por un bus.
+    - **Eje.** Se transpone con la regla de `classic` (salvo `--mermaid-flip never`).
+    - **Respaldo.** ELK dibuja el arquetipo `layered` con la regla calibrada, y reemplaza a los
+      otros motores cuando no pueden; el provisional queda solo para cuando ELK falla.
+    - **Casos reales en A4.** R1: 957 → 870 px de alto, con la letra del 87 % al 79 %. R2, R4 y
+      R5 siguen en `classic`, porque no imprimen más corto. La recalibración (7.7) dirá si R1
+      queda así.
 - [ ] **7.7 Criterio de elección (M).** El mejor entre `classic` y `smart` (§5.3 y §5.4 de la
       especificación): `score.ts` con las medidas sobre el SVG final, condiciones obligatorias,
       candidatos (`classic`, `classic` transpuesto, motores `smart` por ancho de ajuste y eje

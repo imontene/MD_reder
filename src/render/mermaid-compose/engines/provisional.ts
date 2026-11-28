@@ -1,11 +1,11 @@
 /**
  * Provisional engine of step 7.3 (docs/PLAN_MAESTRO.md, Phase 7): layers by longest path along
  * the written direction, with one barycentre sweep, elbow routes and back edges around the
- * outside. It draws what no archetype engine takes until the layered engine of step 7.6; its
- * layering also serves the bento engine inside each subgraph.
+ * outside. Since step 7.6 it only stands in when the layered engine (ELK) fails; its layering
+ * still serves the bento engine inside each subgraph.
  *
- * Subgraphs are not handled here (the bento engine of step 7.5 will): `planProvisional` returns
- * a reason instead of a plan.
+ * Subgraphs are not handled here (the bento engine draws them): `planProvisional` returns a
+ * reason instead of a plan.
  */
 import type { Direction, LayoutPlan, MeasuredEdge, MeasuredGraph, Point } from "../types.js";
 

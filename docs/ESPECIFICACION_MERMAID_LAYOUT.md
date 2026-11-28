@@ -387,6 +387,26 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
    `sidecar` en un zócalo inferior (flujo `LR`) o un carril derecho (flujo `TB`), alineados con
    el baricentro de los nodos que los usan, y sus aristas `infra` llegan agrupadas.
 
+   _Implementación (paso 7.6):_
+   - **Retornos.** Las aristas `feedback` se le pasan a ELK al revés, con los dos puertos en el
+     costado, y luego se da vuelta la ruta. Así ELK rompe el ciclo ahí y no en una arista del
+     flujo; si no, puede invertir el dibujo, como pasaba con un `Sí` que subía.
+   - **Centrado.** Colocación Brandes–Köpf equilibrada
+     (`elk.layered.nodePlacement.bk.fixedAlignment: BALANCED`).
+   - **Contacto.** ELK termina cada ruta en el rectángulo que envuelve la forma. El último tramo,
+     que es recto, se prolonga hasta el borde real: rombo, círculo, estadio, hexágono y tapas
+     del cilindro. Un rombo comparte un puerto por lado, así que sus salidas parten de las
+     puntas.
+   - **Etiquetas.** Van sobre la línea, como en `classic`: `elk.edgeLabels.inline` en cada
+     etiqueta, porque en la raíz ELK lo ignora.
+   - **Aristas de los transversales.** Salen del lado del nodo que mira al carril, por un punto
+     que no usa otra arista: casi todo el lado si es recto, la mitad central si es curvo. Si hay
+     un nodo en el medio, salen por debajo de su capa, a una altura libre.
+   - **Eje.** Se prueba el transpuesto con la misma regla de `classic` (`FLIP_BELOW`,
+     `FLIP_GAIN`), salvo con `--mermaid-flip never`.
+   - **Respaldo.** ELK también reemplaza a los motores de arquetipo cuando no pueden con el
+     grafo, con la regla estricta. El motor provisional queda solo para cuando ELK falla.
+
 ### 5.2 Rutas (`routing.ts`) y pulido (`polish.ts`)
 
 - **Rutas.** Cada arista es una lista de puntos que Mermaid recorta contra el borde de cada
@@ -667,6 +687,7 @@ Cambios respecto de la especificación recibida (commit `de16d9e`):
 | Fórmulas                 | LaTeX (`$…$`) en el texto                                                | Texto plano                                                                                                                              | Se lee en GitHub y en cualquier visor; mdrender las dibujaría, pero no hacen falta.                              |
 | Referencias a líneas     | «`mermaid-style.ts` línea 306»                                           | Nombres de funciones                                                                                                                     | Los números de línea cambian con cualquier edición.                                                              |
 | Criterio de tiempo       | —                                                                        | `smart` ≤ 2 × `classic` en 50 diagramas                                                                                                  | La Fase 6 del plan maestro fija un objetivo de rendimiento; el modo nuevo no debe romperlo sin medirlo.          |
+| Rutas y pulido           | Módulos aparte (`routing.ts`, `polish.ts`)                               | Cada motor traza sus rutas; `layered` usa las de ELK, prolongadas hasta el borde de la forma                                             | Las rutas dependen de la geometría de cada motor; un módulo común solo repartía esa lógica (paso 7.6).           |
 
 ## 12. Prueba de concepto (paso 7.1)
 
