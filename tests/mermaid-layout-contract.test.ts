@@ -3,7 +3,10 @@
  * the layouts mdrender registers measure and draw exactly as the plan says. A Mermaid update
  * that changes the functions it hands to layout algorithms fails here.
  */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { renderMarkdown } from "../src/markdown/index.js";
 import type { Page } from "puppeteer-core";
 import { BrowserPool } from "../src/convert.js";
 import type { BrowserSession } from "../src/render/browser.js";
@@ -237,6 +240,21 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
     it("uses the smart drawing when the author asks for it", async () => {
       const [result] = await render(["%% @layout: smart\nflowchart TD\n  A --> B --> C"]);
       expect(ok(result).smart?.used).toBe(true);
+    });
+
+    it("draws the author's training loop as a ring", async () => {
+      const file = fileURLToPath(
+        new URL("../docs/prototipos/mermaid_layout/casos-reales.md", import.meta.url),
+      );
+      const source = renderMarkdown(readFileSync(file, "utf8").replace(/\r\n/g, "\n")).mermaid[2]!
+        .source;
+      const [result] = await render([source]);
+      const smart = ok(result).smart!;
+      expect(smart.used).toBe(true);
+      if (smart.used) {
+        expect(smart.engine).toBe("flywheel 6");
+        expect(smart.height).toBeLessThan(smart.baseHeight);
+      }
     });
 
     it("leaves other diagram types alone", async () => {

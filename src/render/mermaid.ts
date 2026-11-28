@@ -84,6 +84,13 @@ export type SmartReport =
  */
 export const SMART_SAVING = 0.05;
 
+/**
+ * A drawing by an archetype's own engine (serpentine, flywheel…) follows the first steps of the
+ * calibrated rule instead (§5.3): it may print smaller, down to this scale, when it saves more
+ * than SMART_SAVING. The author chose such drawings in the blind gallery.
+ */
+export const SMART_MIN_SCALE = 0.5;
+
 export interface MermaidRenderOptions {
   theme?: MermaidTheme;
   /** Width of the text column, so diagrams are laid out at their printed size. */
@@ -258,7 +265,10 @@ export async function renderMermaid(
       if (!smart || !base) return keep("could not measure the drawings");
       const printed = (c: Candidate) => Math.round(c.height * c.scale);
       const saving = SMART_SAVING * (Number.isFinite(fit.height) ? fit.height : printed(base));
-      const better = smart.scale >= base.scale - 1e-9 && printed(smart) < printed(base) - saving;
+      const shorter = printed(smart) < printed(base) - saving;
+      const better = composed.archetypal
+        ? smart.scale >= SMART_MIN_SCALE && shorter
+        : smart.scale >= base.scale - 1e-9 && shorter;
       const numbers = `scale ${base.scale.toFixed(2)} → ${smart.scale.toFixed(2)}, height ${printed(base)} → ${printed(smart)} px`;
       if (!better && !forced) return keep(`${composed.engine} prints no better: ${numbers}`);
       return {
