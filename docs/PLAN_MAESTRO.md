@@ -426,7 +426,14 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
     - En A4, `smart` gana en R1, R3 (anillo), las dos serpentinas y el hub; `classic` girado
       gana en R2 y en 4 diagramas del banco.
   - [x] Segunda galería ciega con los motores reales: 36 pares, publicada (§5.4).
-  - [ ] Recalibrar con los votos de las dos rondas (meta: 75 %).
+  - [x] Recalibrar con los votos de las dos rondas (78 votos útiles).
+    - Regla escalonada con umbrales 0,02 (economía) y 0,02 (equilibrio): 72 % de coincidencia
+      dejando cada par fuera, contra 69 % con los umbrales anteriores.
+    - La meta del 75 % no se alcanza. Lo que falla son juicios que el autor ata al uso del
+      diagrama, y la proporción, que como paso no mejora la coincidencia (§5.4).
+    - Con los umbrales nuevos, en A4 `smart` gana además en R5 y en el caso 12.
+  - [ ] Dar a cada arista su propio puerto en los rombos de `layered`: el autor señaló las
+        flechas fusionadas en tres pares (§5.4).
 - [ ] **7.8 Integración y entrega (M).** `tests/fixtures/mermaid-smart.md` (serpentina, ciclo,
       hub, bento, transversales, casos que vuelven a `classic`);
       `tests/mermaid-smart.test.ts` en `antigravity`, `antigravity-dark`, `academic_basic` y

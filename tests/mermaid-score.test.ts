@@ -96,7 +96,7 @@ describe("compare (the stepped rule, §5.3)", () => {
 
   it("without pages, measures the margin on the incumbent's height", () => {
     const incumbent = drawing({ printedHeight: 1000 });
-    expect(compare(incumbent, drawing({ printedHeight: 960 }), Infinity).challenger).toBe(false);
-    expect(compare(incumbent, drawing({ printedHeight: 940 }), Infinity).challenger).toBe(true);
+    expect(compare(incumbent, drawing({ printedHeight: 985 }), Infinity).challenger).toBe(false);
+    expect(compare(incumbent, drawing({ printedHeight: 975 }), Infinity).challenger).toBe(true);
   });
 });

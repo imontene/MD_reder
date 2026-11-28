@@ -19,9 +19,9 @@ import type { Fit } from "./mermaid-fit.js";
 /** Smallest print scale a drawing may have (calibrated: the author chose drawings at 0.54). */
 export const MIN_SCALE = 0.5;
 /** Share of the page height (or of the incumbent's height, without pages) that counts. */
-export const ECONOMY_MARGIN = 0.05;
+export const ECONOMY_MARGIN = 0.02;
 /** Difference in balance that counts. */
-export const BALANCE_MARGIN = 0.2;
+export const BALANCE_MARGIN = 0.02;
 
 export interface Measures {
   /** Print scale and printed height (CSS px). */

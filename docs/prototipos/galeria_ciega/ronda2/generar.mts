@@ -5,7 +5,7 @@
 // Pairs, for each flowchart:
 // - classic against the smart engine's drawing;
 // - classic turned against the smart drawing, when the turned one beats classic;
-// - for an archetype with its own engine (ring, serpentine, hub, bento), its drawing against the
+// - for an archetype with its own engine (ring, serpentine, hub), its drawing against the
 //   general layered engine's (ELK), asked for with `%% @archetype: layered`.
 // (classic against classic turned was voted in the first round; those drawings did not change.)
 // Writes pagina/ (index.html, pares.json, fuentes.css: what is published) and clave.json (which
@@ -100,7 +100,8 @@ interface Raw {
   y: Contender;
 }
 const raw: Raw[] = [];
-const ARCHETYPE = /^(flywheel|serpentine|hub|bento)/;
+// Bento is left out: the layered engine does not draw subgraphs, so bento draws both.
+const ARCHETYPE = /^(flywheel|serpentine|hub)/;
 for (const file of SOURCES) {
   for (const { title, source } of flowcharts(file)) {
     const contenders = await render(source);
@@ -122,7 +123,7 @@ for (const file of SOURCES) {
       const lines = source.split("\n");
       lines.splice(header.line + 1, 0, "%% @archetype: layered");
       const alt = (await render(lines.join("\n"))).find((c) => !c.label.startsWith("classic"));
-      if (alt && alt.measures.scale >= MIN_SCALE && alt.label !== smart.label)
+      if (alt && alt.measures.scale >= MIN_SCALE && alt.svg !== smart.svg)
         raw.push({ title, type: "smart-alternativa", x: smart, y: alt });
     }
   }

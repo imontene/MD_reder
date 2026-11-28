@@ -465,9 +465,9 @@ Q(c) = Σ wᵢ·mᵢ(c).
 **Decisión: regla escalonada (adoptada tras la primera calibración, §5.4).** Entre los
 candidatos que cumplen las condiciones obligatorias:
 
-1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,05 del alto
-   útil de la página (unos 47 px en A4);
-2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,2;
+1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02 del alto
+   útil de la página (unos 19 px en A4);
+2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
 3. si no, empatan, y en el empate gana `classic`, que es lo conocido.
 
 Con más de dos candidatos se aplica por pares hasta quedar uno. El mejor `classic` (escrito o
@@ -604,7 +604,42 @@ tienen votos de la primera ronda.
   [`ronda2/clave.json`](prototipos/galeria_ciega/ronda2/clave.json).
 - Para regenerarla: `npx tsx docs/prototipos/galeria_ciega/ronda2/generar.mts`.
 
-La recalibración usa los votos de las dos rondas.
+**Segunda calibración (28-nov-2026).** Usa los votos de las dos rondas.
+
+- **Votos útiles: 78** (62 con preferencia, 16 «iguales»).
+- **Pares omitidos: 7** de la segunda ronda, porque sus dos dibujos salieron iguales.
+  - 2 por un desliz del generador: un bento frente a sí mismo, porque `layered` no dibuja
+    subgrafos. Ya está corregido.
+  - 5 en que `classic` y ELK dan la misma geometría, en cadenas cortas.
+- **Resultados.** Los mismos archivos que la primera vez:
+  [`calibracion.md`](prototipos/galeria_ciega/calibracion.md) y
+  [`criterio.json`](prototipos/galeria_ciega/criterio.json).
+
+| Criterio                                                     | Coincidencia, dejando cada par fuera |
+| :----------------------------------------------------------- | :----------------------------------: |
+| **Regla escalonada, umbrales 0,02 y 0,02** (adoptada)        |               **72 %**               |
+| La misma regla con los umbrales anteriores (0,05 y 0,2)      |      69 % (62 % en la ronda 2)       |
+| Con un tercer paso: proporción, o salidas limpias            |              69 a 72 %               |
+| Suma ponderada (economía, legibilidad, equilibrio, retornos) |                 67 %                 |
+
+**La meta del 75 % no se alcanza.** La regla adoptada coincide en el 72 %: 71 % en la ronda 1 y
+72 % en la ronda 2. Los pares que no acierta son sobre todo de dos clases:
+
+- **Juicios que el autor ata al uso.** Hub contra capas: «depende de si las derivaciones tienen
+  un orden estricto». Bento con pocos elementos.
+- **Proporción.** «Queda más proporcionada.» Como paso de la regla no mejora la coincidencia
+  dejando cada par fuera, así que no se agrega.
+
+**Hallazgos para los motores, de los comentarios.** No los mide el criterio, pero se repiten:
+
+1. **Flechas fusionadas.** «Las flechas fusionadas se entienden menos», «las flechas
+   independientes son mejor», «las flechas deberían separarse» (tres pares). En `layered`, las
+   salidas de un rombo comparten un puerto por lado (paso 7.6). Conviene darle a cada arista su
+   propio puerto, también en los rombos.
+2. **Ciclos en anillo.** El anillo para ciclos se prefiere aun con la letra más chica (dos
+   pares).
+3. **Serpentinas.** Se prefieren por el espacio.
+4. **Con pocos elementos, `classic`.** Se prefiere a `bento`.
 
 ## 6. Contrato con el resto del pipeline
 
