@@ -21,7 +21,7 @@ const GAP_ACROSS = 32;
 const GAP_ALONG = 56;
 const SERPENTINE_GAP = 56;
 
-interface Box {
+export interface Box {
   id: string;
   x: number;
   y: number;
@@ -36,8 +36,8 @@ export const direction = (written: string): Direction =>
     : written === "BT" || written === "LR" || written === "RL"
       ? written
       : "TB";
-const horizontal = (d: Direction) => d === "LR" || d === "RL";
-const snap = (v: number) => Math.round(v / GRID) * GRID;
+export const horizontal = (d: Direction) => d === "LR" || d === "RL";
+export const snap = (v: number) => Math.round(v / GRID) * GRID;
 
 /** Width and height of a column and page, to choose the number of serpentine columns. */
 export interface Room {
@@ -135,7 +135,7 @@ export function planProvisional(
 const mid = (p: Point, q: Point): Point => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
 
 /** Edges that close a cycle, found by depth-first search from the sources in source order. */
-function backEdges(boxes: Box[], edges: MeasuredEdge[]): Set<MeasuredEdge> {
+export function backEdges(boxes: Box[], edges: MeasuredEdge[]): Set<MeasuredEdge> {
   const back = new Set<MeasuredEdge>();
   const state = new Map<string, 1 | 2>();
   const visit = (id: string) => {
@@ -194,7 +194,7 @@ function serpentine(
   return `serpentine ${cols}×${Math.ceil(seq.length / cols)}`;
 }
 
-function layered(
+export function layered(
   boxes: Box[],
   forward: MeasuredEdge[],
   byId: Map<string, Box>,

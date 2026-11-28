@@ -225,13 +225,13 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
     it("keeps classic, with the reason, for what it cannot place or was told", async () => {
       const results = (
         await render([
-          "flowchart TD\n  subgraph S\n    A --> B\n  end",
+          "flowchart TD\n  subgraph S\n    subgraph T\n      A --> B\n    end\n  end",
           "%% @layout: classic\n" + chain(8),
           `%%{init: {"flowchart": {"wrappingWidth": 150}}}%%\n${chain(8)}`,
         ])
       ).map((r) => ok(r).smart);
       expect(results).toEqual([
-        { used: false, reason: "subgraphs (step 7.5)" },
+        { used: false, reason: "nested subgraphs (later)" },
         { used: false, reason: "%% @layout: classic" },
         { used: false, reason: "configured by the author" },
       ]);
