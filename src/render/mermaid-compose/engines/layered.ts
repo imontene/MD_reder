@@ -20,8 +20,12 @@ import type { AnalyzedGraph } from "../analyze.js";
 import type { Direction, LayoutPlan, MeasuredNode, PlannedEdge, Point } from "../types.js";
 import { direction, horizontal, type Room } from "./provisional.js";
 
-/** Gap between the drawing and the sidecar lane (the bus runs in its middle). */
+/** Gap between the drawing and the sidecar lane, at the least; each edge adds a track. */
 export const LANE_GAP = 48;
+/** Room between the drawing (or the sidecars) and the first or last track. */
+const TRACK_MARGIN = 16;
+/** Distance between the tracks of the edges to the sidecars, one per edge. */
+export const TRACK_GAP = 10;
 /** Gap between sidecars stacked in the lane. */
 export const LANE_STACK = 24;
 
@@ -35,15 +39,12 @@ const TURNED: Record<Direction, Direction> = { TB: "LR", BT: "LR", LR: "TB", RL:
 
 type Side = "NORTH" | "SOUTH" | "EAST" | "WEST";
 /** Sides of a node for edges coming in, going out, and going aside, per direction. */
-const SIDES: Record<Direction, { into: Side; out: Side; aside: Side }> = {
-  TB: { into: "NORTH", out: "SOUTH", aside: "EAST" },
-  BT: { into: "SOUTH", out: "NORTH", aside: "EAST" },
-  LR: { into: "WEST", out: "EAST", aside: "SOUTH" },
-  RL: { into: "EAST", out: "WEST", aside: "SOUTH" },
+const SIDES: Record<Direction, { into: Side; out: Side; aside: Side; back: Side }> = {
+  TB: { into: "NORTH", out: "SOUTH", aside: "EAST", back: "WEST" },
+  BT: { into: "SOUTH", out: "NORTH", aside: "EAST", back: "WEST" },
+  LR: { into: "WEST", out: "EAST", aside: "SOUTH", back: "NORTH" },
+  RL: { into: "EAST", out: "WEST", aside: "SOUTH", back: "NORTH" },
 };
-
-/** Shapes whose exits meet at one point per side (a decision's tips). */
-const POINTED = new Set(["diamond", "question", "decision", "diam"]);
 
 interface Box extends Point {
   w: number;
@@ -86,11 +87,11 @@ async function layOut(a: AnalyzedGraph, dir: Direction, labelShift: number): Pro
   const node = new Map(g.nodes.map((n) => [n.id, n]));
   const inner = g.edges.filter((e) => !aside.has(e.from) && !aside.has(e.to));
 
-  // Ports: one per edge end, on the side its kind asks for; a decision shares one per side.
+  // Ports: one per edge end, on the side its kind asks for. Never shared, not even at a
+  // decision's tips: the author found merged arrows harder to follow (§5.4).
   const ports = new Map<string, ElkPort[]>(g.nodes.map((n) => [n.id, []]));
   const portFor = (id: string, side: Side, edge: string, end: "in" | "out") => {
-    const shared = POINTED.has(node.get(id)!.shape);
-    const portId = shared ? `${id}::${side}::${end}` : `${id}::${edge}::${end}`;
+    const portId = `${id}::${edge}::${end}`;
     const list = ports.get(id)!;
     if (!list.some((p) => p.id === portId))
       list.push({
@@ -108,8 +109,10 @@ async function layOut(a: AnalyzedGraph, dir: Direction, labelShift: number): Pro
     // not at an edge of the flow; both its ends are on the side, and the route is turned back.
     if (kind === "feedback") back.add(e.id);
     const [tail, head] = kind === "feedback" ? [e.to, e.from] : [e.from, e.to];
-    const from = kind === "feedback" || kind === "negative" ? sides.aside : sides.out;
-    const to = kind === "feedback" ? sides.aside : sides.into;
+    // Negative exits go aside (east in TB), feedback edges round the other side (west), so the
+    // two never share a side of a decision.
+    const from = kind === "feedback" ? sides.back : kind === "negative" ? sides.aside : sides.out;
+    const to = kind === "feedback" ? sides.back : sides.into;
     return {
       id: e.id,
       sources: [portFor(tail, from, e.id, "out")],
@@ -232,8 +235,11 @@ function placeSidecars(
   const drawn = [...frame.values()];
   const routes = extra.map(swap);
   const right = Math.max(...drawn.map((b) => b.x + b.w / 2), ...routes.map((p) => p.x));
-  const bus = right + LANE_GAP / 2;
   const touching = g.edges.filter((e) => aside.has(e.from) || aside.has(e.to));
+  // One track per edge between the drawing and the sidecars: arrows do not merge (§5.4).
+  const wired = touching.filter((e) => !(aside.has(e.from) && aside.has(e.to)));
+  const gap = Math.max(LANE_GAP, 2 * TRACK_MARGIN + TRACK_GAP * Math.max(0, wired.length - 1));
+  const firstTrack = right + TRACK_MARGIN;
 
   // Each sidecar at the barycentre of what it is wired to, stacked without overlap.
   const sizes = new Map(
@@ -243,7 +249,7 @@ function placeSidecars(
     }),
   );
   const laneW = Math.max(...[...sizes.values()].map((s) => s.w));
-  const laneX = right + LANE_GAP + laneW / 2;
+  const laneX = right + gap + laneW / 2;
   const wanted = [...aside].map((id) => {
     const ys = touching
       .flatMap((e) => (e.from === id ? [e.to] : e.to === id ? [e.from] : []))
@@ -288,34 +294,26 @@ function placeSidecars(
    * side is a left or right one in the drawing; `along` is half its length.
    */
   const reach = (id: string, sideways: boolean, along: number) => {
-    const b = boxes.get(id)!;
+    const b = swapBox(frame.get(id)!); // the drawing's own axes, where the shape is
+
     const curved = shapeInset(node.get(id)!.shape, b.w, b.h, 0.9 * along, !sideways) > 1;
     return curved ? along / 2 : Math.max(along / 2, along - 6);
   };
 
-  // Routes: out of the node's side that faces the lane, at a point no other edge uses, to the
-  // bus, along it, and into the sidecar; under the node's layer when something is in the way.
-  for (const e of touching) {
-    const sidecarFirst = aside.has(e.from) && !aside.has(e.to);
-    const s = frame.get(sidecarFirst ? e.from : e.to)!;
+  // Routes. First each edge's way out of its node: from the side that faces the lane, at a point
+  // no other edge uses, or, when something stands in the way, under the node's layer.
+  const ways = wired.map((e) => {
+    const sidecarFirst = aside.has(e.from);
+    const sidecar = sidecarFirst ? e.from : e.to;
     const otherId = sidecarFirst ? e.to : e.from;
     const o = frame.get(otherId)!;
-    const into = { x: s.x - s.w / 2, y: s.y };
-    let points: Point[];
-    if (aside.has(e.from) && aside.has(e.to)) {
-      const side = laneX + laneW / 2 + LANE_GAP / 2;
-      points = [
-        { x: o.x + o.w / 2, y: o.y },
-        { x: side, y: o.y },
-        { x: side, y: s.y },
-        { x: s.x + s.w / 2, y: s.y },
-      ];
-    } else if (!blocks(o.y, o.x, bus, otherId)) {
+    let start: Point[];
+    if (!blocks(o.y, o.x, firstTrack, otherId)) {
       const edge = o.x + o.w / 2;
       const taken = ends.filter((p) => Math.abs(p.x - edge) < 1).map((p) => p.y);
       const half = reach(otherId, !t, o.h / 2);
       const y = free(o.y - half, o.y + half, taken);
-      points = [{ x: edge, y }, { x: bus, y }, { x: bus, y: s.y }, into];
+      start = [{ x: edge, y }];
     } else {
       const bottom = o.y + o.h / 2;
       const takenX = ends.filter((p) => Math.abs(p.y - bottom) < 1).map((p) => p.x);
@@ -325,11 +323,57 @@ function placeSidecars(
       const low = Math.max(...band.map((b) => b.y + b.h / 2));
       const tops = drawn.map((b) => b.y - b.h / 2).filter((top) => top > low + 1);
       const high = tops.length ? Math.min(...tops) : low + 40;
-      const takenY = runs.filter((r) => r.to > x && r.from < bus).map((r) => r.y);
+      const takenY = runs.filter((r) => r.to > x && r.from < firstTrack).map((r) => r.y);
       const y = free(low, high, takenY, Math.min(8, (high - low) / 4));
-      points = [{ x, y: bottom }, { x, y }, { x: bus, y }, { x: bus, y: s.y }, into];
+      start = [
+        { x, y: bottom },
+        { x, y },
+      ];
     }
-    if (sidecarFirst) points.reverse();
+    return { e, sidecar, sidecarFirst, start, y: start.at(-1)!.y, entry: 0, track: 0 };
+  });
+  // Then, for each sidecar, its own entry point per edge along the side that faces the drawing,
+  // in the order the edges arrive, and a track per edge: the nearer an edge's way out is to its
+  // entry, the nearer the drawing its track, so that tracks do not cross.
+  let track = 0;
+  for (const id of aside) {
+    const mine = ways.filter((w) => w.sidecar === id).sort((p, q) => p.y - q.y);
+    if (!mine.length) continue;
+    const s = frame.get(id)!;
+    // The middle of the side: clear of a cylinder's caps and a stadium's curves.
+    const half = Math.min(reach(id, !t, s.h / 2), 0.3 * s.h);
+    mine.forEach((w, k) => {
+      w.entry = mine.length === 1 ? s.y : s.y - half + (2 * half * k) / (mine.length - 1);
+    });
+    for (const w of [...mine].sort((p, q) => Math.abs(p.y - p.entry) - Math.abs(q.y - q.entry)))
+      w.track = track++;
+  }
+  const routesTo = new Map<string, Point[]>();
+  for (const w of ways) {
+    const s = frame.get(w.sidecar)!;
+    const x = firstTrack + w.track * TRACK_GAP;
+    routesTo.set(w.e.id, [
+      ...w.start,
+      { x, y: w.y },
+      { x, y: w.entry },
+      { x: s.x - s.w / 2, y: w.entry },
+    ]);
+  }
+  // Between two sidecars: round the lane's far side.
+  for (const e of touching.filter((x) => aside.has(x.from) && aside.has(x.to))) {
+    const [o, s] = [frame.get(e.from)!, frame.get(e.to)!];
+    const side = laneX + laneW / 2 + LANE_GAP / 2;
+    routesTo.set(e.id, [
+      { x: o.x + o.w / 2, y: o.y },
+      { x: side, y: o.y },
+      { x: side, y: s.y },
+      { x: s.x + s.w / 2, y: s.y },
+    ]);
+  }
+
+  for (const e of touching) {
+    const points = routesTo.get(e.id)!;
+    if (aside.has(e.from) && !aside.has(e.to)) points.reverse();
     let route = points.map(swap);
     const first = swapBox(frame.get(e.from)!);
     const last = swapBox(frame.get(e.to)!);

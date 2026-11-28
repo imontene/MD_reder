@@ -5,6 +5,7 @@ import { FLYWHEEL_GAP, planFlywheel } from "../src/render/mermaid-compose/engine
 import { planHub } from "../src/render/mermaid-compose/engines/hub.js";
 import {
   LANE_GAP,
+  TRACK_GAP,
   free,
   planLayered,
   shapeInset,
@@ -376,7 +377,7 @@ describe("planLayered", () => {
     expect(onDiamond(p.edges["L_A_Q_0"]!.points.at(-1)!)).toBeLessThan(0.01);
   });
 
-  it("keeps the flow going down and sends a feedback edge up a channel at the side", async () => {
+  it("keeps the flow going down and sends a feedback edge up a channel on the left", async () => {
     const g = graph(["A", "B", "C", "D"], ["A>B", "B>C", "C>D", "D>B:otra vez"]);
     const a = analyze(g);
     expect(a.edgeKinds["L_D_B_3"]).toBe("feedback");
@@ -384,14 +385,28 @@ describe("planLayered", () => {
     expect(p.nodes.B!.y).toBeLessThan(p.nodes.C!.y);
     expect(p.nodes.C!.y).toBeLessThan(p.nodes.D!.y);
     const back = p.edges["L_D_B_3"]!.points;
-    const right = (id: string) => p.nodes[id]!.x + 60;
-    expect(back[0]!.x).toBeCloseTo(right("D"), 0); // leaves D by its side
-    expect(back.at(-1)!.x).toBeCloseTo(right("B"), 0); // and comes back into B's
+    // The other side from a decision's negative exits (east), so the two never merge.
+    const left = (id: string) => p.nodes[id]!.x - 60;
+    expect(back[0]!.x).toBeCloseTo(left("D"), 0); // leaves D by its side
+    expect(back.at(-1)!.x).toBeCloseTo(left("B"), 0); // and comes back into B's
     expect(Math.abs(back[0]!.y - p.nodes.D!.y)).toBeLessThan(21);
-    expect(Math.max(...back.map((pt) => pt.x))).toBeGreaterThan(right("C"));
+    expect(Math.min(...back.map((pt) => pt.x))).toBeLessThan(left("C"));
   });
 
-  it("puts a sidecar in a lane on the right, its edges grouped along a bus", async () => {
+  it("gives every exit of a decision its own point, apart from the feedback edge", async () => {
+    const g = shaped(
+      graph(["A", "Q", "Y", "Z", "N", "F"], ["A>Q", "Q>Y:sí", "Q>Z:quizá", "Q>N:no", "Y>F", "F>Q"]),
+      { Q: ["diamond", 120, 120] },
+    );
+    const p = await layered(g);
+    const starts = ["L_Q_Y_1", "L_Q_Z_2", "L_Q_N_3"].map((id) => p.edges[id]!.points[0]!);
+    const ends = p.edges["L_F_Q_5"]!.points.at(-1)!;
+    const all = [...starts, ends];
+    for (const [i, a] of all.entries())
+      for (const b of all.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(5);
+  });
+
+  it("puts a sidecar in a lane on the right, each edge on its own track and entry", async () => {
     const g = graph(
       ["A", "B", "C", "D", "E", "DB"],
       ["A>B", "B>C", "C>D", "A>DB", "B>DB", "D>DB", "D>E"],
@@ -406,9 +421,18 @@ describe("planLayered", () => {
     expect(db.y).toBeLessThan(p.nodes.D!.y);
     const infra = ["L_A_DB_3", "L_B_DB_4", "L_D_DB_5"].map((id) => p.edges[id]!.points);
     for (const r of infra) {
-      expect(r.at(-1)).toEqual({ x: db.x - 60, y: db.y }); // into the sidecar's side
-      expect(r.at(-2)!.x).toBe(infra[0]!.at(-2)!.x); // from the same bus
+      expect(r.at(-1)!.x).toBeCloseTo(db.x - 60, 5); // into the sidecar's side
+      expect(Math.abs(r.at(-1)!.y - db.y)).toBeLessThanOrEqual(0.3 * 40 + 1e-9);
     }
+    // Separate arrows (the author found merged ones harder to follow): distinct entries and
+    // tracks, the tracks in the gap, TRACK_GAP apart.
+    const entries = infra.map((r) => r.at(-1)!.y);
+    expect(new Set(entries).size).toBe(3);
+    const tracks = infra.map((r) => r.at(-2)!.x).sort((x, y) => x - y);
+    expect(new Set(tracks).size).toBe(3);
+    expect(tracks[1]! - tracks[0]!).toBeCloseTo(TRACK_GAP, 5);
+    expect(tracks[0]).toBeGreaterThan(right);
+    expect(tracks[2]).toBeLessThan(db.x - 60);
   });
 
   it("docks the sidecars under the drawing in LR", async () => {

@@ -381,10 +381,12 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
    retícula según la proporción disponible; ponerlos todos en una fila los encoge (§12).
 5. **`layered`.** `elkjs` en Node sobre el grafo sin los `sidecar`, con
    `elk.portConstraints: FIXED_SIDE`. En `TB`, el flujo principal entra por el norte y sale por
-   el sur; las ramas `negative` salen por el este o el oeste; las aristas `feedback` salen por el
-   este y vuelven por un canal lateral. En `LR`, lo mismo girado. Después se colocan los
-   `sidecar` en un zócalo inferior (flujo `LR`) o un carril derecho (flujo `TB`), alineados con
-   el baricentro de los nodos que los usan, y sus aristas `infra` llegan agrupadas.
+   el sur. Las ramas `negative` salen por el este. Las aristas `feedback` salen por el oeste y
+   vuelven por un canal lateral de ese lado, para no compartir lado con las negativas. En `LR`,
+   lo mismo girado. Después se colocan los `sidecar` en un zócalo inferior (flujo `LR`) o en un
+   carril derecho (flujo `TB`), alineados con el baricentro de los nodos que los usan. Cada
+   arista `infra` llega por su propia vía y a su propio punto. (Revisado tras la segunda
+   galería: el autor prefiere flechas separadas a flechas agrupadas, §5.4.)
 
    _Implementación (paso 7.6):_
    - **Retornos.** Las aristas `feedback` se le pasan a ELK al revés, con los dos puertos en el
@@ -394,13 +396,19 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
      (`elk.layered.nodePlacement.bk.fixedAlignment: BALANCED`).
    - **Contacto.** ELK termina cada ruta en el rectángulo que envuelve la forma. El último tramo,
      que es recto, se prolonga hasta el borde real: rombo, círculo, estadio, hexágono y tapas
-     del cilindro. Un rombo comparte un puerto por lado, así que sus salidas parten de las
-     puntas.
+     del cilindro. Cada arista tiene su propio puerto, también en un rombo: compartir uno por
+     lado fusionaba las flechas, que el autor señaló en la segunda galería.
    - **Etiquetas.** Van sobre la línea, como en `classic`: `elk.edgeLabels.inline` en cada
      etiqueta, porque en la raíz ELK lo ignora.
    - **Aristas de los transversales.** Salen del lado del nodo que mira al carril, por un punto
      que no usa otra arista: casi todo el lado si es recto, la mitad central si es curvo. Si hay
      un nodo en el medio, salen por debajo de su capa, a una altura libre.
+     - **Vías.** Cada arista tiene su propia vía vertical entre el dibujo y el carril,
+       separada por `TRACK_GAP` = 10 px; el hueco se ensancha según cuántas haya.
+     - **Entradas.** Cada arista entra al transversal por su propio punto, en el tramo central
+       de su lado.
+     - **Orden.** Cuanto más cerca de su entrada sale una arista, más cerca del dibujo va su
+       vía. Así las vías no se cruzan.
    - **Eje.** Se prueba el transpuesto con la misma regla de `classic` (`FLIP_BELOW`,
      `FLIP_GAIN`), salvo con `--mermaid-flip never`.
    - **Respaldo.** ELK también reemplaza a los motores de arquetipo cuando no pueden con el
@@ -634,8 +642,11 @@ tienen votos de la primera ronda.
 
 1. **Flechas fusionadas.** «Las flechas fusionadas se entienden menos», «las flechas
    independientes son mejor», «las flechas deberían separarse» (tres pares). En `layered`, las
-   salidas de un rombo comparten un puerto por lado (paso 7.6). Conviene darle a cada arista su
-   propio puerto, también en los rombos.
+   salidas de un rombo compartían un puerto por lado, un retorno podía entrar por el mismo lado
+   por el que salía el «no», y las aristas hacia un transversal llegaban por un solo bus.
+   **Corregido:** cada arista tiene su propio puerto, los retornos van por el lado opuesto al
+   de las salidas negativas, y cada arista hacia un transversal tiene su propia vía y su
+   propio punto de entrada.
 2. **Ciclos en anillo.** El anillo para ciclos se prefiere aun con la letra más chica (dos
    pares).
 3. **Serpentinas.** Se prefieren por el espacio.
