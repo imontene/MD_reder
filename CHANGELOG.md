@@ -1,5 +1,34 @@
 # Cambios
 
+## 2.19.0 — 2026-11-28
+
+- **Disposición inteligente de diagramas de flujo** (`--mermaid-layout smart` o
+  `mermaidLayout: smart`), experimental y no se usa por defecto. mdrender reconoce la forma de
+  cada `flowchart`/`graph` y lo dispone con el motor que le corresponde; Mermaid sigue
+  dibujando formas, estilos y flechas.
+  - **Serpentina** para cadenas de 8 pasos o más: filas de izquierda a derecha unidas por un
+    retorno de carro.
+  - **Anillo** para ciclos.
+  - **Hub** para un nodo del que cuelgan casi todos.
+  - **Bloques** para subgrafos.
+  - **Capas** (ELK) para el resto:
+    - los «no» de una decisión hacia el costado y los retornos por un canal lateral;
+    - las bases de datos y registros a los que escriben varios pasos, en un carril aparte;
+    - flechas que tocan rombos, círculos y cilindros, y cada arista con su propio punto de
+      salida.
+  - **Elección entre classic, classic girado y smart.** La regla está calibrada con 78 votos a
+    ciegas:
+    - quedan fuera los dibujos con letra por debajo del 50 %, cajas solapadas, aristas que
+      atraviesan cajas o flechas que no tocan su forma;
+    - entre los demás, gana el más compacto y, si no, el mejor centrado;
+    - en caso de duda, se queda classic.
+  - **Directivas en el diagrama:** `%% @layout: smart|classic`, `%% @archetype: …`,
+    `%% @sidecar: …` y `%% @spine: …`.
+  - **`-v`** dice qué motor dibujó cada diagrama y por qué, o por qué se quedó classic.
+  - Ejemplo nuevo: `examples/diagramas-inteligentes.md`.
+- `npm run bench:mermaid` compara también los tiempos de `smart` con los de `classic`. El
+  límite es 2 veces el tiempo de classic; en el banco de pruebas, smart tarda 1,25 veces.
+
 ## 2.18.0 — 2026-11-23
 
 - **Tema `open_access`** (`--theme open_access`), que no se usa por defecto: un artículo de

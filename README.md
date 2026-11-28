@@ -15,6 +15,8 @@ Ejemplo: [`examples/ejemplo.md`](examples/ejemplo.md) → [`examples/ejemplo.pdf
 - 📄 **Markdown → PDF o HTML autocontenido** (fuentes, imágenes y diagramas incluidos).
 - ➗ **Ecuaciones** `$…$` y `$$…$$` con KaTeX, dibujadas al convertir (sin JavaScript en la salida).
 - 📊 **Diagramas Mermaid**: flujo, secuencia, clases, estados, ER, Gantt, torta, mapa mental…
+  Con `--mermaid-layout smart` (experimental), los diagramas de flujo se disponen según su forma:
+  serpentina, anillo, hub, bloques o capas.
 - 🔤 **Manrope** para el texto (o **Inter** con `--font inter`) y **JetBrains Mono** para el
   código, incrustadas en el PDF.
 - 🧩 **GFM**: tablas, listas de tareas, tachado, notas al pie, alertas `> [!NOTE]`,
@@ -168,6 +170,7 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 | `--mermaid-theme <tema>`       | `default`, `neutral`, `dark`, `forest`, `base`                                                                                                                 | el del tema de página |
 | `--mermaid-flip <auto\|never>` | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                           | `auto`                |
 | `--no-mermaid-autofit`         | Dibujar los diagramas de flujo tal como están escritos                                                                                                         | —                     |
+| `--mermaid-layout <modo>`      | `classic` (la de Mermaid) o `smart` (según la forma del diagrama, experimental; ver abajo)                                                                     | `classic`             |
 | `--lang <código>`              | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                     | `es`                  |
 | `--title <texto>`              | Título del documento (muestra un bloque de título)                                                                                                             | primer `# título`     |
 | `--config <archivo>`           | Archivo de configuración                                                                                                                                       | el más cercano        |
@@ -499,6 +502,43 @@ tal como está escrito.
 - `-v` informa la elección de cada diagrama; si alguno queda por debajo del 50 %, mdrender avisa:
   conviene partirlo o acortar sus etiquetas.
 - `--no-mermaid-autofit` (o `mermaidAutofit: false`) lo desactiva.
+
+**Disposición inteligente (experimental)**: con `--mermaid-layout smart` (o
+`mermaidLayout: smart` en el front matter o en `mdrender.config.json`), mdrender reconoce la forma
+de cada diagrama de flujo y lo dispone con el motor que le corresponde:
+
+| Forma                                     | Disposición                                                                                                                                 |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cadena de 8 pasos o más                   | **Serpentina**: filas de izquierda a derecha, unidas por un retorno de carro                                                                |
+| Un ciclo que reúne a casi todos los nodos | **Anillo**: el ciclo en sentido horario, desde las 12                                                                                       |
+| Un nodo del que cuelgan casi todos        | **Hub**: el nodo en el centro y sus ramas en dos alas                                                                                       |
+| Subgrafos                                 | **Bloques**: cada subgrafo en su celda, en una retícula                                                                                     |
+| Cualquier otro                            | **Capas**: los «no» de una decisión hacia el costado, los retornos por un canal lateral, las bases de datos y registros en un carril aparte |
+
+En todos los casos las flechas tocan la forma (también los rombos) y cada arista tiene su propio
+punto de salida.
+
+- **Elección.** Compiten classic, classic girado de eje y el dibujo inteligente. El criterio está
+  calibrado con votos a ciegas del autor:
+  - quedan fuera los dibujos con letra por debajo del 50 %, cajas solapadas, aristas que
+    atraviesan cajas o flechas que no tocan su forma;
+  - entre los demás, gana el más compacto (si ahorra más del 2 % del alto de la página) y, si
+    no, el mejor centrado;
+  - en caso de duda, se queda classic.
+- **Directivas.** Se escriben como comentarios en el diagrama:
+  - `%% @layout: smart` usa el dibujo inteligente;
+  - `%% @layout: classic` usa classic;
+  - `%% @archetype: serpentine|flywheel|hub|bento|layered` fuerza una forma;
+  - `%% @sidecar: DB, LOG` marca los nodos transversales;
+  - `%% @spine: A -> B -> C` fija la cadena principal.
+- **`-v`** informa qué motor dibujó cada diagrama y por qué, o por qué se quedó classic. Por
+  ejemplo, `Mermaid smart layout: serpentine 2×4 (more compact), scale 1.00 → 1.00, height 656
+→ 364 px`.
+- **Lo que queda en classic.** Los diagramas con configuración propia (`%%{init: …}%%`), los
+  de más de 60 nodos, los subgrafos anidados y los diagramas que no son de flujo.
+
+Ejemplo: [`examples/diagramas-inteligentes.md`](examples/diagramas-inteligentes.md) y su
+[PDF](examples/diagramas-inteligentes.pdf).
 
 Un título seguido de un diagrama o una imagen pasa con ellos a la página siguiente cuando no
 caben, en lugar de quedar solo al pie de la anterior.
