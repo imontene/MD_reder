@@ -368,8 +368,24 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
    resultó contraintuitiva.)
 2. **`flywheel`.** Los _k_ nodos del ciclo, en sentido horario desde las 12:
    θᵢ = −π/2 + 2πi/_k_; xᵢ = cₓ + Rₓ·cos θᵢ; yᵢ = c_y + R_y·sen θᵢ. Rₓ y R_y se calculan para
-   dejar al menos 36 px entre cajas vecinas, con Rₓ/R_y entre 1,0 y 1,45. Las aristas del anillo
-   son arcos (varios puntos sobre la elipse); la entrada y la salida externas, horizontales.
+   dejar al menos 36 px entre cajas vecinas, con Rₓ/R_y entre 0,55 y 1,45. Se queda la
+   proporción que imprime la letra más grande: un anillo alto en una página vertical, uno ancho
+   en una apaisada. Las aristas del anillo son arcos (varios puntos sobre la elipse); la entrada
+   y la salida externas, horizontales.
+
+   _Revisado tras pruebas del autor con material real (28-nov-2026):_ la letra del anillo
+   quedaba pequeña.
+   - **Por qué.** El tamaño del anillo lo fijan las etiquetas de las flechas entre caja y caja y
+     su forma, no el ancho de las cajas. Un anillo redondo o ancho no aprovechaba el alto de
+     una columna vertical.
+   - **Proporciones altas.** Se agregan las proporciones 0,55 a 0,85.
+   - **Cajas angostas.** Las cajas se miden con el ancho de ajuste propio de Mermaid, en dos o
+     tres renglones, en lugar del ancho que autofit eligió para `classic`. De los dos dibujos,
+     queda el que imprime más grande.
+   - **Resultado en A4.** El ciclo de entrenamiento del autor (R3) pasa del 58 % al 80 % y el
+     del ejemplo, del 78 % al 97 %. Ocupan más alto de página, pero R3 sigue siendo más
+     compacto que `classic`.
+
 3. **`hub`.** El hub en el centro. Las ramas se reparten en un ala oeste y un ala este de altura
    parecida: entradas al oeste y salidas al este cuando hay de las dos; mitad y mitad cuando
    todas van en el mismo sentido (como las 6 aperturas del caso 9 de `mermaid-autofit.md`).

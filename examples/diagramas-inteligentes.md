@@ -42,9 +42,9 @@ flowchart TD
   N --> P
 ```
 
-Un proceso que vuelve a empezar se entiende mejor como un anillo. Aquí el dibujo de Mermaid
-quedaba igual de compacto y mejor centrado, así que el criterio lo habría preferido; el comentario
-`%% @layout: smart` pide el anillo de todos modos.
+Un proceso que vuelve a empezar se entiende mejor como un anillo. El anillo aprovecha el alto
+de la página, con letra más grande; el dibujo de Mermaid ocupa menos alto, así que el criterio lo
+habría preferido. El comentario `%% @layout: smart` pide el anillo de todos modos.
 
 ## Un nodo central
 

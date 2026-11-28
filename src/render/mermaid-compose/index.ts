@@ -172,6 +172,44 @@ export type Composed =
     }
   | { fallback: string };
 
+/** Print scale of a plan in the room. */
+const printScale = (plan: LayoutPlan, room: Room) =>
+  Math.min(1, room.width / plan.width, room.height / plan.height);
+
+/** True when `a` prints larger than `b`, or as large and shorter. */
+const better = (a: LayoutPlan, b: LayoutPlan, room: Room) => {
+  const [sa, sb] = [printScale(a, room), printScale(b, room)];
+  return sa > sb + 1e-9 || (sa > sb - 1e-9 && a.height * sa < b.height * sb);
+};
+
+/**
+ * The ring with its labels measured at Mermaid's own wrapping width, in two or three lines,
+ * instead of the wider one autofit chose for classic: narrower boxes make a smaller ring, and
+ * larger text (§5.1). Undefined when the configuration has no wrapping width of its own, or
+ * the graph measured this way is no longer a ring.
+ */
+async function ringWithNarrowLabels(
+  page: Page,
+  source: string,
+  id: string,
+  config: Record<string, unknown>,
+  room: Room,
+  labelShift: number,
+  hints: Directives,
+): Promise<{ plan: LayoutPlan; config: Record<string, unknown> } | undefined> {
+  const flowchart = config.flowchart as Record<string, unknown> | undefined;
+  if (flowchart?.wrappingWidth === undefined) return undefined;
+  const rest = { ...flowchart };
+  delete rest.wrappingWidth;
+  const narrow = { ...config, flowchart: rest };
+  const measured = await measure(page, source, `${id}-measure-ring`, narrow);
+  if ("error" in measured || !wellFormed(measured) || unsupported(measured)) return undefined;
+  const analysed = analyze(measured, hints);
+  if (analysed.archetype !== "flywheel" || !analysed.ring) return undefined;
+  const plan = planFlywheel(analysed, room, labelShift);
+  return "fallback" in plan ? undefined : { plan, config: narrow };
+}
+
 /**
  * Lay out one flowchart with the smart pipeline. The page must already hold Mermaid, FILL_PROBE
  * and REGISTER_LAYOUTS. `config` is the configuration classic uses for this diagram.
@@ -198,12 +236,17 @@ export async function composeDiagram(
     ? planBento(measured, room, labelShift)
     : archetypePlan(analysed, room, labelShift);
   if (special && "fallback" in special && measured.clusters.length) return special;
-  const plan =
+  let plan =
     special && !("fallback" in special)
       ? special
       : await layeredPlan(analysed, room, labelShift, flip);
   if ("fallback" in plan) return plan;
-  const drawn = await place(page, source, id, config, plan);
+  let drawWith = config;
+  if (plan.engine.startsWith("flywheel")) {
+    const narrow = await ringWithNarrowLabels(page, source, id, config, room, labelShift, hints);
+    if (narrow && better(narrow.plan, plan, room)) ({ plan, config: drawWith } = narrow);
+  }
+  const drawn = await place(page, source, id, drawWith, plan);
   if ("error" in drawn) return { fallback: `could not draw (${drawn.error})` };
   const own = plan.engine.startsWith(analysed.archetype);
   const engine = own

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../src/render/mermaid-compose/analyze.js";
 import { BENTO_PAD, planBento } from "../src/render/mermaid-compose/engines/bento.js";
-import { FLYWHEEL_GAP, planFlywheel } from "../src/render/mermaid-compose/engines/flywheel.js";
+import {
+  FLYWHEEL_GAP,
+  FLYWHEEL_RATIOS,
+  planFlywheel,
+} from "../src/render/mermaid-compose/engines/flywheel.js";
 import { planHub } from "../src/render/mermaid-compose/engines/hub.js";
 import {
   LANE_GAP,
@@ -122,6 +126,24 @@ describe("planFlywheel", () => {
         Math.hypot(at(anchor).x, at(anchor).y),
       );
     for (const e of Object.values(p.edges)) expect(e.points.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("makes the ring tall in a portrait column and wide in a landscape one", () => {
+    const portrait = plan(LOOP);
+    expect(portrait.height).toBeGreaterThan(portrait.width);
+    const wide = planFlywheel(analyze(LOOP), { width: 1400, height: 600 }, 4.5);
+    if ("fallback" in wide) throw new Error(wide.fallback);
+    expect(wide.width).toBeGreaterThan(wide.height);
+    // Taller than wide prints larger in the portrait column than the round ring did.
+    const scale = (p: LayoutPlan, room: { width: number; height: number }) =>
+      Math.min(1, room.width / p.width, room.height / p.height);
+    FLYWHEEL_RATIOS.splice(0, FLYWHEEL_RATIOS.length, 1);
+    try {
+      const round = plan(LOOP);
+      expect(scale(portrait, ROOM)).toBeGreaterThan(scale(round, ROOM));
+    } finally {
+      FLYWHEEL_RATIOS.splice(0, FLYWHEEL_RATIOS.length, 0.55, 0.65, 0.75, 0.85, 1, 1.2, 1.45);
+    }
   });
 
   it("needs a ring", () => {

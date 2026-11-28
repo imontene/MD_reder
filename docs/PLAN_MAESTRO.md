@@ -455,6 +455,11 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
     - README (opción, formas, elección, directivas y `-v`), CHANGELOG, la ayuda de
       `--mermaid-layout` y el ejemplo `examples/diagramas-inteligentes.md`.
     - El ejecutable SEA se construye en el CI en Windows y Linux.
+- [x] **Anillo más legible (2.19.1).** Tras pruebas del autor con material real, en que la letra
+      del anillo quedaba pequeña:
+  - proporciones altas para el anillo (0,55 a 0,85);
+  - cajas medidas con el ancho de ajuste de Mermaid, en dos o tres renglones;
+  - en A4, R3 pasa del 58 % al 80 % y el ciclo del ejemplo, del 78 % al 97 % (§5.1).
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo
