@@ -460,8 +460,13 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - proporciones altas para el anillo (0,55 a 0,85);
   - cajas medidas con el ancho de ajuste de Mermaid, en dos o tres renglones;
   - en A4, R3 pasa del 58 % al 80 % y el ciclo del ejemplo, del 78 % al 97 % (§5.1).
-- [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
-      PDF) y decidir, dejando la decisión escrita en la especificación:
+- [ ] **7.9 Evaluación de cierre (S).** _Replanteado (29-nov-2026):_ antes del modo `ai` se
+      abre una ideación con dos vías propias, en
+      [`IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md`](IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md):
+      (A) un modelo que decide la estructura del diagrama y la escribe como directivas, y
+      (B) un motor que optimiza la posición de todos los elementos con el criterio calibrado.
+      Lo que sigue se decide con sus resultados. Comparar `classic` y `smart` sobre el corpus
+      (galería de PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo
     modo `ai`: proveedor, modelo, autorización de red separada de `--allow-remote`,
     privacidad);

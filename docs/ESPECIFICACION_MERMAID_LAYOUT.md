@@ -751,6 +751,11 @@ Se registra para decidirlo al cerrar la Fase 7 (paso 7.9):
      permite al navegador descargar imágenes y estilos remotos. Enviar las etiquetas de los
      diagramas (contenido del documento) a un tercero es otro permiso y debería pedirse aparte;
    - privacidad: qué se envía y cómo se informa al usuario.
+
+   _29-nov-2026:_ antes de este modo se explora una alternativa propia: un modelo que propone la
+   estructura (arquetipo, cadena principal, papeles) como directivas `%% @…` y un optimizador de
+   posiciones. Ver [`IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md`](IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
+
 2. **Diagramas de estados** (`stateDiagram-v2`), con su propio corpus.
 3. **Aristas a subgrafos anidados** y anidamiento profundo (§4.2).
 4. **Puentes en los cruces** (§5.2). Igualar el tamaño de nodos hermanos, solo si aparece
