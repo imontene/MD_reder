@@ -56,9 +56,10 @@ Un modelo lee el Mermaid (texto de las cajas y de las flechas incluido) y devuel
 | **A1. Al escribir** (sugerencia) | Un comando aparte (p. ej. `mdrender suggest doc.md`) propone directivas `%% @…` y las escribe en el Markdown, o las muestra para que el autor las acepte | El dibujo sigue sin conexión y reproducible; el autor ve y corrige lo que la IA decidió; se paga una vez | Un paso más para el autor                         |
 | **A2. Al dibujar**               | `smart` consulta el modelo en cada conversión, con caché por diagrama                                                                                    | Transparente                                                                                             | Conexión, latencia y resultados que pueden variar |
 
-**Inclinación inicial: A1.** Encaja con un producto que funciona sin conexión y con las
-directivas que ya existen. La IA propone y el autor decide; el dibujo sigue siendo
-determinista. A2 puede venir después, apoyada en la misma caché.
+**Decisión del autor (29-nov-2026): A2, en cada conversión.** Las directivas que el autor
+escriba siguen mandando sobre lo que la IA decida. Con las reglas ampliadas, que son la
+primera opción, no hay costo de red ni variabilidad. Si después se usa un modelo de lenguaje,
+corre en cada conversión con caché por diagrama: la misma entrada, la misma respuesta.
 
 ### 2.3 Qué modelo
 
@@ -73,20 +74,98 @@ determinista. A2 puede venir después, apoyada en la misma caché.
 toma al autor un minuto (elegir arquetipo, marcar la cadena principal). Producir una buena
 disposición a mano para entrenar, en cambio, no es viable en cantidad.
 
-### 2.4 Primer experimento: el techo de A
+**Decisión del autor: empezar por A-reglas ampliadas.** El modelo de lenguaje queda descrito
+en el §2.5 para decidir después.
 
-Antes de elegir modelo, conviene medir **cuánto ganaría `smart` si la estructura fuera
-perfecta**.
+### 2.5 Introducción: un modelo de lenguaje pequeño, en local
 
-1. El autor escribe a mano las directivas correctas en los ~30 diagramas reales y del banco:
-   arquetipo, cadena principal y transversales. Si hacen falta directivas nuevas (grupos,
-   orden), se agregan.
-2. Se regeneran los dibujos y se compara con la galería: ¿cuántos pares que hoy pierde `smart`
-   pasan a ganar?
-3. Si el techo es alto, vale la pena el modelo. Si es bajo, el límite está en los motores (y
-   pesa más la vía B).
+Si las reglas ampliadas se quedan cortas, el paso siguiente sería un modelo de lenguaje
+pequeño que corra en la máquina del usuario, sin red.
 
-**Costo:** media hora del autor, y nada de código, salvo las directivas nuevas que salgan.
+**Qué haría.** Recibe el texto del diagrama y devuelve un JSON con la estructura del §2.1:
+arquetipo, cadena principal, transversales, papeles y grupos. El JSON se valida y se traduce a
+las mismas directivas `%% @…`; si no es válido, se usan las reglas.
+
+**Por qué puede bastar un modelo pequeño.** No tiene que generar texto libre ni conocer el
+mundo: tiene que clasificar y señalar nodos de un diagrama corto. Para que respete el formato:
+
+- **Decodificación con gramática.** El modelo solo puede producir JSON que cumpla un esquema
+  (por ejemplo, las gramáticas GBNF o el esquema JSON de llama.cpp), así que la salida siempre
+  se puede leer.
+- **Pocos ejemplos en el prompt,** tomados del corpus etiquetado del experimento del techo.
+- **Si hace falta, un ajuste fino ligero (LoRA)** con ese mismo corpus.
+
+**Candidatos** (familias abiertas con versiones de 0,5 a 4 mil millones de parámetros, que
+corren en CPU con cuantización de 4 bits). Hay que verificar al momento de elegir la versión
+vigente, su licencia y su calidad en español:
+
+| Familia               | Tamaños pequeños orientativos | Notas                                                                                             |
+| :-------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------ |
+| Qwen (Alibaba)        | 0,5 B a 4 B                   | Buen seguimiento de formatos y multilingüe; licencia Apache 2.0 en la mayoría de tamaños pequeños |
+| Gemma (Google)        | 1 B a 4 B                     | Multilingüe; licencia propia de Gemma, con condiciones de uso                                     |
+| Llama (Meta)          | 1 B y 3 B                     | Muy difundido; licencia comunitaria de Llama, con condiciones                                     |
+| Phi (Microsoft)       | ~3,8 B («mini»)               | Fuerte en razonamiento para su tamaño; licencia MIT                                               |
+| SmolLM (Hugging Face) | 135 M a 3 B                   | Muy liviano; licencia Apache 2.0; más débil en español                                            |
+
+**Cómo correría en mdrender:**
+
+- **Motor de inferencia.** llama.cpp a través de `node-llama-cpp`, que admite gramáticas JSON,
+  u ONNX Runtime (`onnxruntime-node`). Los dos corren en Windows y Linux, en x64 y arm64.
+- **Dónde vive el modelo.** No va dentro del ejecutable: un modelo de 1 B cuantizado pesa cerca
+  de 1 GB, y uno de 3 B, unos 2 GB. Se descargaría una vez a la caché de mdrender, como ya se
+  hace con el navegador (`mdrender setup`), con su suma SHA-256 verificada.
+- **Tiempo.** Un diagrama de 20 nodos son unos pocos cientos de tokens de entrada y menos de
+  200 de salida. En CPU, un modelo de 1 B a 3 B tardaría del orden de uno a pocos segundos. La
+  caché por diagrama evita repetirlo en cada conversión.
+- **Privacidad.** Nada sale de la máquina.
+
+**Cuándo valdría la pena.** Si el experimento del techo muestra una ganancia alta y las reglas
+ampliadas recuperan solo una parte, la diferencia es lo que podría aportar el modelo. Esa
+diferencia se mide con el mismo corpus etiquetado.
+
+### 2.6 Primer experimento: el techo de A
+
+Antes de construir reglas o modelos, conviene medir **cuánto ganaría `smart` si la estructura
+fuera perfecta**. Ese techo dice cuánto puede aportar la vía A, y qué campos de la estructura
+fallan más.
+
+**Corpus.** Unos 60 diagramas de flujo reales del autor, en uno o varios Markdown, en
+`docs/prototipos/techo/diagramas/`. Los del banco de pruebas son sintéticos y no cuentan.
+
+**Pasos.**
+
+1. **Propuesta del analizador**, con `docs/prototipos/techo/preparar.mts`. Para cada diagrama,
+   escribe en `etiquetas.md` el diagrama con lo que el analizador infiere hoy, como directivas:
+   - `%% @archetype:`
+   - `%% @spine:`
+   - `%% @sidecar:`
+
+   Debajo deja una línea `%% @nota:` libre. La inferencia original queda guardada aparte, en
+   `analizador.json`.
+
+2. **Etiquetado del autor.** El autor corrige las directivas de `etiquetas.md`. En `@nota`
+   escribe lo que le falta decir y hoy no se puede: grupos, orden de las ramas, qué es lo
+   importante. Ojo con el **anclaje**: la propuesta ahorra tiempo, pero conviene mirar cada
+   diagrama como si no la hubiera.
+3. **Medición.** Con `comparar.mts`:
+   - **Acierto del analizador, campo por campo,** contra las etiquetas: arquetipo, cadena
+     principal y transversales. Es la línea base que las reglas ampliadas tienen que mejorar.
+   - **Dibujos.** Para cada diagrama se generan `classic`, `smart` con la estructura del
+     analizador y `smart` con la estructura del autor.
+   - **Estimación con el criterio calibrado:** en cuántos diagramas más gana `smart` con la
+     estructura correcta.
+4. **Galería ciega, ronda 3.** Pares de `smart` con la estructura del autor frente a `smart`
+   con la del analizador, solo donde los dibujos difieren, y de `smart` con la estructura del
+   autor frente a `classic`. Los votos dan el techo medido con su juicio, y se suman a la
+   calibración.
+5. **Lectura.**
+   - Si el techo es alto, vale la pena trabajar la vía A: primero reglas, después quizás un
+     modelo.
+   - Si es bajo, el límite está en los motores, y pesa más la vía B.
+   - Las notas `@nota` dicen qué directivas nuevas hacen falta.
+
+**Costo para el autor:** reunir los diagramas, corregir las etiquetas (uno o dos minutos por
+diagrama) y votar la galería.
 
 ## 3. Vía B: un motor que controla la posición de todos los elementos
 
@@ -100,7 +179,10 @@ Un motor que trata la disposición como un problema de optimización:
 - **Objetivo:** la puntuación del criterio calibrado. Es decir, compacto y centrado, con
   pocos cruces y quiebres, y retornos cortos.
 
-Parte de la salida de un motor actual (ELK, anillo, hub…) y la mejora. **No necesita datos de
+Parte de la salida de un motor actual (ELK, anillo, hub…) y la mejora. **Decisión del
+autor: optimizador automático** (las directivas de control del §3.3 quedan para después), con
+un límite de tiempo inicial de **5 × `classic`**, más holgado que el de `smart` (2 ×), para
+explorar; luego se ve si vale la pena acelerarlo. **No necesita datos de
 entrenamiento:** lo que aprende del autor ya está en el criterio, que se sigue calibrando con
 la galería.
 
@@ -165,23 +247,33 @@ porque:
 - no garantiza las restricciones (solapes, contacto), así que igual haría falta B después;
 - habría que empaquetarlo en un ejecutable que funciona sin conexión.
 
-## 6. Preguntas para el autor
+## 6. Preguntas para el autor (respondidas el 29-nov-2026)
 
 1. **¿Dónde corre la IA de la vía A?** Al escribir (A1, propone directivas que el autor
    acepta) o al dibujar (A2). Inclinación: A1.
 2. **¿Qué modelo explorar primero?** A-reglas ampliadas; un LLM con salida estructurada (que
    reabre las preguntas de red, clave y privacidad); o un modelo local propio. Inclinación:
-   primero el experimento del techo (§2.4), después decidir.
+   primero el experimento del techo (§2.6), después decidir.
 3. **¿El experimento del techo?** Requiere que el autor escriba las directivas correctas en
    ~30 diagramas. ¿Puede aportar además más diagramas reales, para ampliar el corpus?
 4. **Vía B: ¿optimizador automático, control del autor, o ambos?** Las directivas de
    alineación, orden y anclaje son baratas una vez que existe el optimizador.
 5. **¿Mantener el límite de tiempo** (`smart` ≤ 2 × `classic`) también para el optimizador?
 
+**Respuestas del autor:**
+
+1. **Dónde corre:** en cada conversión (A2).
+2. **Qué modelo:** primero, reglas ampliadas. El modelo de lenguaje local se documenta en el
+   §2.5.
+3. **Experimento del techo:** sí, con unos 60 diagramas reales para ampliar la muestra.
+4. **Vía B:** optimizador automático.
+5. **Tiempo:** el optimizador puede tardar hasta 5 × `classic`, para tener margen; después se
+   ve si vale la pena optimizarlo.
+
 ## 7. Próximos pasos propuestos
 
 1. Responder las preguntas del §6.
-2. **Experimento del techo de A** (§2.4).
+2. **Experimento del techo de A** (§2.6).
 3. **Prototipo de B2** sobre los 5 diagramas reales, en `docs/prototipos/`, comparado con la
    galería ciega como en las rondas anteriores.
 4. Con esos dos resultados, escribir la especificación de lo que se implemente y replanificar
