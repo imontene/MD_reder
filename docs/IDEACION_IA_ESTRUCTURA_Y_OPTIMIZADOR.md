@@ -129,8 +129,18 @@ Antes de construir reglas o modelos, conviene medir **cuánto ganaría `smart` s
 fuera perfecta**. Ese techo dice cuánto puede aportar la vía A, y qué campos de la estructura
 fallan más.
 
-**Corpus.** Unos 60 diagramas de flujo reales del autor, en uno o varios Markdown, en
-`docs/prototipos/techo/diagramas/`. Los del banco de pruebas son sintéticos y no cuentan.
+**Corpus.** 92 diagramas de flujo reales del autor, recopilados el 29-nov-2026: 53 verticales
+y 39 horizontales. Los del banco de pruebas son sintéticos y no cuentan.
+
+- **Dónde están.** El repositorio es público, así que la recopilación y las etiquetas quedan
+  fuera de git (`docs/prototipos/techo/.gitignore`). Solo se versionan las herramientas y los
+  resultados agregados.
+- **Propuesta del analizador:** capas 59, bento 14, serpentina 7, anillo 7 y hub 4. Uno queda
+  sin dibujo `smart`, porque tiene una arista hacia un subgrafo anidado.
+
+**Alcance (decisión del autor, 29-nov-2026).** Esta primera fase de la disposición propia cubre
+solo diagramas de flujo, que son los que el autor más usa. Los demás tipos (estados, secuencia,
+clases…) quedan en la hoja de ruta.
 
 **Pasos.**
 

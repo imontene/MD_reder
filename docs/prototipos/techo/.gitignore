@@ -1,0 +1,6 @@
+# The author's real diagrams and their labels stay out of this public repository.
+diagramas/*
+!diagramas/LEEME.md
+etiquetas.md
+etiquetas-*.md
+analizador.json

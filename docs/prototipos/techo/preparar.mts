@@ -57,12 +57,22 @@ for (const file of inputs) {
   const lines = text.split("\n");
   for (const block of renderMarkdown(text).mermaid) {
     if (!flowchartHeader(block.source)) continue;
-    // The nearest heading above the fence names the diagram.
+    // A caption right after the block ("**Figura 12.** Title") names the diagram; else the
+    // nearest heading above the fence.
     const fence = (block.line ?? 1) - 1;
+    let close = fence + 1;
+    while (close < lines.length && !/^\s*```\s*$/.test(lines[close]!)) close++;
+    const caption = lines
+      .slice(close + 1, close + 4)
+      .map((l) => /^\*\*(?:Figura|Figure|Fig\.)\s*([\d.]+)\.?\*\*\s*(.+)/i.exec(l.trim()))
+      .find(Boolean);
     const heading = lines
       .slice(0, fence)
       .reverse()
       .find((l) => /^#{1,6}\s/.test(l));
+    const titulo = caption
+      ? `Figura ${caption[1]!.replace(/\.$/, "")}. ${caption[2]!.trim()}`
+      : (heading?.replace(/^#+\s*/, "").trim() ?? basename(file, ".md"));
     const source = block.source
       .split("\n")
       .filter((l) => !STRUCTURE.test(l))
@@ -71,7 +81,7 @@ for (const file of inputs) {
       id: `d${String(diagrams.length + 1).padStart(2, "0")}`,
       origen: relative(repo, file),
       linea: block.line ?? 1,
-      titulo: heading?.replace(/^#+\s*/, "").trim() ?? basename(file, ".md"),
+      titulo,
       source,
     });
   }
