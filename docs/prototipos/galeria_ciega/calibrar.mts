@@ -1,10 +1,14 @@
 // Calibrates the criterion of §5.3 (docs/ESPECIFICACION_MERMAID_LAYOUT.md) on the author's votes
-// in the two rounds of the blind gallery:
-// - round 1: clave.json, medidas.json (medidas.mts) and votos/;
-// - round 2: ronda2/clave.json (measures included, taken by renderMermaid itself) and
-//   ronda2/votos/.
-// The votes are saved from each gallery's database as one JSON file per pair. Writes
-// calibracion.md and criterio.json next to this file.
+// in the three rounds of the blind gallery:
+// - round 1: clave.json and votos/;
+// - round 2: ronda2/clave.json and ronda2/votos/;
+// - round 3, the ceiling experiment (the sketch of the author's description against smart), on
+//   the author's real diagrams: docs/prototipos/techo/ronda3/ (clave.json, votos/votos/,
+//   medidas.json), kept out of the repository; it counts when it is on this machine.
+// Every drawing is measured with the criterion's own measures by forma.mts (medidas-forma.json,
+// and ronda3/medidas.json); without them, the measures saved with each round. The votes are
+// saved from each gallery's database as one JSON file per pair. Writes calibracion.md and
+// criterio.json next to this file.
 //   npx tsx docs/prototipos/galeria_ciega/calibrar.mts
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -22,6 +26,9 @@ const FEATURES = [
   "exits",
   "returns",
   "crossings",
+  "sizes",
+  "grid",
+  "straight",
 ] as const;
 type Feature = (typeof FEATURES)[number];
 const NAMES: Record<Feature, string> = {
@@ -33,6 +40,9 @@ const NAMES: Record<Feature, string> = {
   exits: "Salidas limpias",
   returns: "Retornos",
   crossings: "Cruces y quiebres",
+  sizes: "Cajas iguales",
+  grid: "Retícula",
+  straight: "Aristas rectas",
 };
 
 interface Side {
@@ -62,14 +72,28 @@ const measures1 = readJson<Record<string, { A: Measures; B: Measures }>>("medida
 const round2 = existsSync(join(here, "ronda2/clave.json"))
   ? readJson<KeyEntry[]>("ronda2", "clave.json").map((k) => ({ ...k, ronda: 2 }))
   : [];
-const key: KeyEntry[] = [...round1, ...round2];
+const THIRD = "../techo/ronda3";
+const round3 = existsSync(join(here, THIRD, "medidas.json"))
+  ? readJson<KeyEntry[]>(THIRD, "clave.json").map(
+      // The title stays out: only the diagram's number goes to the report.
+      ({ id, diagrama, A, B }) => ({ id, diagrama, A, B, ronda: 3, tipo: "boceto-smart" }),
+    )
+  : [];
+const key: KeyEntry[] = [...round1, ...round2, ...round3];
 const measures: Record<string, { A: Measures; B: Measures }> = {
   ...measures1,
   ...Object.fromEntries(round2.map((k) => [k.id, { A: k.A.medidas!, B: k.B.medidas! }])),
+  ...(existsSync(join(here, "medidas-forma.json"))
+    ? readJson<Record<string, { A: Measures; B: Measures }>>("medidas-forma.json")
+    : {}),
+  ...(round3.length
+    ? readJson<Record<string, { A: Measures; B: Measures }>>(THIRD, "medidas.json")
+    : {}),
 };
 const votes: Record<string, { voto: string | null; motivos?: string[] }> = {
   ...readVotes("votos"),
   ...(round2.length ? readVotes("ronda2/votos") : {}),
+  ...(round3.length ? readVotes(`${THIRD}/votos/votos`) : {}),
 };
 /** Pairs whose two drawings came out the same (a generator slip): they say nothing. */
 const sameDrawing = (k: KeyEntry) =>
@@ -189,12 +213,14 @@ const chosen = results.reduce((a, b) => (b.acc > a.acc + 1e-9 ? b : a));
  * pair left out, also when choosing the thresholds.
  */
 const pct = (v: number) => `${Math.round(v * 100)} %`;
-type StepMeasure = "economy" | "balance" | "proportion" | "exits";
+type StepMeasure = "economy" | "balance" | "proportion" | "exits" | "grid" | "straight";
 const GRID: Record<StepMeasure, number[]> = {
   economy: [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3],
   balance: [0, 0.02, 0.05, 0.1, 0.2],
   proportion: [0, 0.1, 0.2, 0.3, 0.5, 0.75],
   exits: [0, 0.05, 0.1, 0.2],
+  grid: [0, 0.05, 0.1, 0.15, 0.2],
+  straight: [0, 0.1, 0.2, 0.3],
 };
 const ORDERS: StepMeasure[][] = [
   ["economy", "balance"],
@@ -203,6 +229,10 @@ const ORDERS: StepMeasure[][] = [
   ["economy", "balance", "exits"],
   ["economy", "exits", "balance"],
   ["exits", "economy", "balance"],
+  ["grid", "economy", "balance"],
+  ["economy", "grid", "balance"],
+  ["straight", "economy", "balance"],
+  ["grid", "straight", "economy"],
 ];
 const steppedBy = (steps: StepMeasure[], t: number[]) => (p: Pair) => {
   if (hard(p)) return hard(p);
@@ -241,6 +271,8 @@ const STEP_NAMES: Record<StepMeasure, string> = {
   balance: "mejor centrado",
   proportion: "mejor proporcionado",
   exits: "salidas más limpias",
+  grid: "mejor en retícula",
+  straight: "aristas más rectas",
 };
 const describeSteps = (r: { steps: StepMeasure[]; t: number[] }) =>
   r.steps.map((f, i) => `${STEP_NAMES[f]} (> ${r.t[i]})`).join(", luego ");
@@ -254,7 +286,7 @@ const stepped = steppedBy(steppedBest.steps, steppedBest.t);
 const steppedLoo = steppedBest.loo;
 const steppedMisses = pairs.filter((p) => stepped(p) !== p.y);
 const byRound = (rule: (p: Pair) => number) =>
-  [1, 2].map((r) => {
+  [1, 2, 3].map((r) => {
     const set = pairs.filter((p) => p.ronda === r);
     return `ronda ${r}: ${set.length ? pct(accuracyOf(rule, set)) : "—"} de ${set.length}`;
   });

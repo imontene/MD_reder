@@ -522,8 +522,9 @@ punto de salida.
   calibrado con votos a ciegas del autor:
   - quedan fuera los dibujos con letra por debajo del 50 %, cajas solapadas, aristas que
     atraviesan cajas o flechas que no tocan su forma;
-  - entre los demás, gana el más compacto (si ahorra más del 2 % del alto de la página) y, si
-    no, el mejor centrado;
+  - entre los demás, gana el que está claramente mejor en retícula (cajas en filas y columnas),
+    aunque sea menos compacto; si no, el más compacto (si ahorra más del 2 % del alto de la
+    página) y, si no, el mejor centrado;
   - en caso de duda, se queda classic.
 - **Directivas.** Se escriben como comentarios en el diagrama:
   - `%% @layout: smart` usa el dibujo inteligente;
@@ -536,8 +537,8 @@ punto de salida.
   misma fila, del mismo alto. Si eso achica la letra más de un 5 %, se iguala menos: las que
   están en línea, luego solo las de cada fila.
 - **`-v`** informa qué motor dibujó cada diagrama y por qué, o por qué se quedó classic. Por
-  ejemplo, `Mermaid smart layout: serpentine 2×4, equal boxes (more compact), scale 1.00 → 1.00,
-height 656 → 364 px`.
+  ejemplo, `Mermaid smart layout: serpentine 2×4, equal boxes (tidier), scale 1.00 → 1.00, height
+656 → 364 px`.
 - **Lo que queda en classic.** Los diagramas con configuración propia (`%%{init: …}%%`), los
   de más de 60 nodos, los subgrafos anidados y los diagramas que no son de flujo.
 

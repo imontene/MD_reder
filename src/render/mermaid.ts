@@ -438,6 +438,9 @@ export async function renderMermaid(
         entries.map(({ label, svg, measures }) => ({ label, svg, measures })),
       );
 
+      /** A ring drawn round (not the rectangle of four steps): the grid step leaves it out. */
+      const roundRing = (label: string) =>
+        label.startsWith("flywheel") && !label.includes("rectangle");
       // The stepped rule, pairwise from classic; the author's request settles it.
       let best = entries[0]!;
       let why = "";
@@ -446,7 +449,9 @@ export async function renderMermaid(
         const verdict =
           challenger === smart && forced
             ? { challenger: true, why: "asked for" }
-            : compare(best.measures, challenger.measures, fit.height);
+            : compare(best.measures, challenger.measures, fit.height, {
+                grid: !roundRing(best.label) && !roundRing(challenger.label),
+              });
         if (verdict.challenger) {
           if (best !== entries[0]) lost.push(`${best.label}: beaten`);
           best = challenger;

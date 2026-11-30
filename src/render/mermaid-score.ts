@@ -5,10 +5,12 @@
  *
  * 1. Hard conditions: print scale at least MIN_SCALE, no overlapping nodes, no edge through a
  *    node that is not one of its ends, every edge touching its two shapes.
- * 2. Among drawings that meet them, the more compact one wins when it saves more than
- *    ECONOMY_MARGIN of the page height;
- * 3. else the better centred one, when its balance is better by more than BALANCE_MARGIN;
- * 4. else the incumbent (classic first), which is the known drawing.
+ * 2. Among drawings that meet them, the one laid out on a clearly tidier grid wins, when its
+ *    grid measure is better by more than GRID_MARGIN (calibrated with the third round, where
+ *    the author chose the drawing with the shape they had in mind even when it was less compact);
+ * 3. else the more compact one, when it saves more than ECONOMY_MARGIN of the page height;
+ * 4. else the better centred one, when its balance is better by more than BALANCE_MARGIN;
+ * 5. else the incumbent (classic first), which is the known drawing.
  *
  * The other measures are reported, not used: with the votes so far, weighing them in lowered
  * the agreement with the author.
@@ -18,6 +20,8 @@ import type { Fit } from "./mermaid-fit.js";
 
 /** Smallest print scale a drawing may have (calibrated: the author chose drawings at 0.54). */
 export const MIN_SCALE = 0.5;
+/** Difference in the grid measure (distinct centre columns and rows) that counts. */
+export const GRID_MARGIN = 0.15;
 /** Share of the page height (or of the incumbent's height, without pages) that counts. */
 export const ECONOMY_MARGIN = 0.02;
 /** Difference in balance that counts. */
@@ -36,6 +40,13 @@ export interface Measures {
   exits: number;
   returns: number;
   crossings: number;
+  // Form (render/mermaid-score.ts, §5.6 of the specification).
+  /** Boxes of one size: rectangles of one width, and of one height in each row. */
+  sizes: number;
+  /** A grid: few distinct centre columns and rows. */
+  grid: number;
+  /** Straight edges: edges whose two ends line up across the axis. */
+  straight: number;
   // Counts for the hard conditions.
   nodeOverlaps: number;
   edgesThroughBoxes: number;
@@ -76,7 +87,7 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
       const m = /flowchart-(.+)-\\d+$/.exec(g.id || "");
       if (!m) continue;
       const shapes = [...g.querySelectorAll("rect, polygon, path, circle, ellipse")].filter((s) => !s.closest("foreignObject"));
-      nodes.set(m[1], { box: boxOf(g), shapes });
+      nodes.set(m[1], { box: boxOf(g), shapes, rect: !!g.querySelector(":scope > rect.label-container") });
     }
     const ids = [...nodes.keys()];
     const endsOf = (id) => {
@@ -211,6 +222,33 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
     }
     const crossings = -(crossPairs + 0.25 * (edges.length ? bends / edges.length : 0));
 
+    // Form: boxes of one size, a grid, straight edges.
+    const groups = (items, at) => {
+      const out = [];
+      for (const it of [...items].sort((a, b) => at(a) - at(b))) {
+        const last = out[out.length - 1];
+        if (last && Math.abs(at(it) - at(last[0])) < 2) last.push(it); else out.push([it]);
+      }
+      return out;
+    };
+    const spread = (v) => {
+      if (v.length < 2) return 0;
+      const mean = v.reduce((s, a) => s + a, 0) / v.length;
+      return mean ? Math.sqrt(v.reduce((s, a) => s + (a - mean) ** 2, 0) / v.length) / mean : 0;
+    };
+    const rects = [...nodes.values()].filter((n) => n.rect).map((n) => n.box);
+    const rows = groups(rects, cy).filter((r) => r.length > 1);
+    const sizes = -(spread(rects.map((b) => b.x1 - b.x0)) +
+      (rows.length ? rows.reduce((s, r) => s + spread(r.map((b) => b.y1 - b.y0)), 0) / rows.length : 0));
+    const all = [...nodes.values()].map((n) => n.box);
+    const grid = all.length > 1 ? -(groups(all, cx).length + groups(all, cy).length - 2) / (2 * (all.length - 1)) : 0;
+    const linked = edges.filter((e) => e.ends);
+    const lined = linked.filter((e) => {
+      const a = nodes.get(e.ends[0]).box, b = nodes.get(e.ends[1]).box;
+      return Math.abs(cx(a) - cx(b)) < 2 || Math.abs(cy(a) - cy(b)) < 2;
+    }).length;
+    const straight = linked.length ? -(1 - lined / linked.length) : 0;
+
     // Hard conditions
     const boxes = [...nodes.values()].map((n) => n.box);
     let nodeOverlaps = 0;
@@ -225,7 +263,7 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
       scale, printedHeight,
       legibility: Math.log(scale), economy: Number.isFinite(fitH) ? -printedHeight / fitH : 0,
       proportion: Number.isFinite(fitH) ? -Math.abs(Math.log((W / H) / (fitW / fitH))) : 0,
-      balance, contact, exits, returns, crossings,
+      balance, contact, exits, returns, crossings, sizes, grid, straight,
       nodeOverlaps, edgesThroughBoxes, looseEnds,
     };
   } finally {
@@ -271,9 +309,15 @@ export interface Verdict {
 /**
  * The stepped rule between the drawing in place (`incumbent`) and another (`challenger`).
  * `pageHeight` is the usable page height; Infinity without pages, where the margin is taken
- * from the incumbent's printed height.
+ * from the incumbent's printed height. Without `grid`, the grid step is left out: for a round
+ * ring, whose boxes are never in rows and columns and which the author chose anyway.
  */
-export function compare(incumbent: Measures, challenger: Measures, pageHeight: number): Verdict {
+export function compare(
+  incumbent: Measures,
+  challenger: Measures,
+  pageHeight: number,
+  { grid = true }: { grid?: boolean } = {},
+): Verdict {
   const a = failures(incumbent);
   const b = failures(challenger);
   if (a.length || b.length) {
@@ -284,6 +328,10 @@ export function compare(incumbent: Measures, challenger: Measures, pageHeight: n
       ? { challenger: true, why: "prints larger (neither drawing is clean)" }
       : { challenger: false, why: `${b.join(", ")} (and does not print larger)` };
   }
+  if (grid && challenger.grid > incumbent.grid + GRID_MARGIN)
+    return { challenger: true, why: "tidier" };
+  if (grid && incumbent.grid > challenger.grid + GRID_MARGIN)
+    return { challenger: false, why: "less tidy" };
   const base = Number.isFinite(pageHeight) ? pageHeight : incumbent.printedHeight;
   const margin = ECONOMY_MARGIN * base;
   if (challenger.printedHeight < incumbent.printedHeight - margin)
