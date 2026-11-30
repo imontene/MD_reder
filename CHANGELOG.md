@@ -1,5 +1,18 @@
 # Cambios
 
+## 2.20.0 — 2026-11-30
+
+- **Cajas de un mismo tamaño** en la disposición inteligente (`--mermaid-layout smart`). Era el
+  comentario más repetido del autor en la galería de 92 diagramas reales.
+  - Las cajas rectangulares de un diagrama salen todas del ancho de la más ancha, y las de una
+    misma fila, del alto de la más alta.
+  - Vale para classic, para classic girado y para los motores propios.
+  - Si eso achica la letra más de un 5 %, se iguala menos: las cajas en línea, luego las de
+    cada fila, y por último solo los altos.
+  - Los rombos, círculos y demás formas quedan como están.
+  - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+  - En los 92 diagramas, 66 salen con cajas iguales, y el tiempo sube un 14 %.
+
 ## 2.19.2 — 2026-11-30
 
 Ajustes de la disposición inteligente (`--mermaid-layout smart`), tomados de cómo describió el

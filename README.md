@@ -530,10 +530,14 @@ punto de salida.
   - `%% @layout: classic` usa classic;
   - `%% @archetype: serpentine|flywheel|hub|bento|layered` fuerza una forma;
   - `%% @sidecar: DB, LOG` marca los nodos transversales;
-  - `%% @spine: A -> B -> C` fija la cadena principal.
+  - `%% @spine: A -> B -> C` fija la cadena principal;
+  - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+- **Cajas de un mismo tamaño.** Las cajas rectangulares salen todas del mismo ancho, y las de una
+  misma fila, del mismo alto. Si eso achica la letra más de un 5 %, se iguala menos: las que
+  están en línea, luego solo las de cada fila.
 - **`-v`** informa qué motor dibujó cada diagrama y por qué, o por qué se quedó classic. Por
-  ejemplo, `Mermaid smart layout: serpentine 2×4 (more compact), scale 1.00 → 1.00, height 656
-→ 364 px`.
+  ejemplo, `Mermaid smart layout: serpentine 2×4, equal boxes (more compact), scale 1.00 → 1.00,
+height 656 → 364 px`.
 - **Lo que queda en classic.** Los diagramas con configuración propia (`%%{init: …}%%`), los
   de más de 60 nodos, los subgrafos anidados y los diagramas que no son de flujo.
 

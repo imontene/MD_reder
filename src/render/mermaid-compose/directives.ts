@@ -6,6 +6,7 @@
  *   %% @archetype: serpentine | flywheel | hub | bento | layered
  *   %% @sidecar: ID1, ID2
  *   %% @spine: A -> B -> C
+ *   %% @boxes: equal | natural
  */
 
 export const ARCHETYPES = ["serpentine", "flywheel", "hub", "bento", "layered"] as const;
@@ -16,6 +17,8 @@ export interface Directives {
   archetype?: Archetype;
   sidecars?: string[];
   spine?: string[];
+  /** Boxes of one size (the default) or each as its label needs (render/mermaid-equal.ts). */
+  boxes?: "equal" | "natural";
   /** Hints that were written but could not be read, for --verbose. */
   ignored: string[];
 }
@@ -33,6 +36,7 @@ export function parseDirectives(source: string): Directives {
     if (key === "layout" && (word === "classic" || word === "smart")) out.layout = word;
     else if (key === "archetype" && (ARCHETYPES as readonly string[]).includes(word))
       out.archetype = word as Archetype;
+    else if (key === "boxes" && (word === "equal" || word === "natural")) out.boxes = word;
     else if (key === "sidecar" && value) out.sidecars = splitList(value, /\s*,\s*/);
     else if (key === "spine" && value) out.spine = splitList(value, /\s*-+>\s*/);
     else out.ignored.push(line.trim());
