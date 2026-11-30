@@ -3,7 +3,7 @@
 // file: for each diagram, the author's description, the sketch drawing and, for reference,
 // the current smart drawing, each in an A4 text column.
 //   npx tsx docs/prototipos/techo/dibujar.mts [etiquetas file] [ids…]
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBrowser } from "../../../src/browser/detect.ts";
@@ -12,39 +12,19 @@ import { mermaidThemeVariables } from "../../../src/render/antigravity.ts";
 import { BrowserSession } from "../../../src/render/browser.ts";
 import { fontFaceCss } from "../../../src/render/fonts.ts";
 import { mermaidConfig, openMermaidPage, renderMermaid } from "../../../src/render/mermaid.ts";
-import { finishDiagram, SUBGRAPH_TITLE_MARGIN } from "../../../src/render/mermaid-style.ts";
+import { SUBGRAPH_TITLE_MARGIN } from "../../../src/render/mermaid-style.ts";
 import { failures, measureDrawing } from "../../../src/render/mermaid-score.ts";
-import { measure, place, wellFormed } from "../../../src/render/mermaid-compose/index.ts";
 import type { MermaidBlock } from "../../../src/markdown/env.ts";
-import { loadSketches, planSketch } from "./boceto.mts";
+import { loadSketches } from "./boceto.mts";
+import { drawSketch, FIT, FONT_PX, readEntries } from "./dibujo.mts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const FIT = { width: 642, height: Math.round(((297 - 40 - 6) * 96) / 25.4) };
-const FONT_PX = 14;
-const STRUCTURE = /^\s*%%\s*@(archetype|spine|sidecar|nota)\s*:/i;
-
 const labelsFile = process.argv[2] ?? join(here, "etiquetas-autor.md");
 const only = new Set(process.argv.slice(3));
-const text = readFileSync(labelsFile, "utf8").replace(/\r\n/g, "\n");
 const sketches = loadSketches(here);
-
-interface Entry {
-  id: string;
-  title: string;
-  note: string;
-  source: string;
-}
-const entries: Entry[] = [];
-for (const m of text.matchAll(/^## (d\d+)\. (.*?)\n[\s\S]*?```mermaid\n([\s\S]*?)```/gm)) {
-  const [, id, title, body] = m as unknown as [string, string, string, string];
-  if (!sketches[id] || (only.size && !only.has(id))) continue;
-  const lines = body.split("\n");
-  const note = lines
-    .filter((l) => /@nota:/.test(l))
-    .map((l) => l.split("@nota:")[1]!.trim())
-    .join(" ");
-  entries.push({ id, title, note, source: lines.filter((l) => !STRUCTURE.test(l)).join("\n") });
-}
+const entries = readEntries(labelsFile).filter(
+  (e) => sketches[e.id] && (!only.size || only.has(e.id)),
+);
 
 const session = await BrowserSession.open(findBrowser(process.env.MDRENDER_BROWSER));
 const page = await openMermaidPage(session, { font: "manrope", widthPx: FIT.width, smart: true });
@@ -56,32 +36,7 @@ const report: string[] = [];
 for (const e of entries) {
   let sketchSvg: string;
   try {
-    const g = await measure(page, e.source, `${e.id}-m`, config);
-    if ("error" in g || !wellFormed(g)) throw new Error("error" in g ? g.error : "bad graph");
-    // Mermaid may draw a box it is given a width for larger than measured (it wraps the label
-    // again): plan again with the sizes it drew, until they settle (five passes at most).
-    let sized = g;
-    let plan = planSketch(sized, sketches[e.id]!, labelShift);
-    let drawn = await place(page, e.source, `${e.id}-b0`, config, plan);
-    const bias: Record<string, number> = {};
-    for (let pass = 1; pass < 5 && !("error" in drawn); pass++) {
-      const placed = drawn.placed.nodes;
-      const changed = sized.nodes.some(
-        (n) =>
-          Math.abs((placed[n.id]?.width ?? n.width) - n.width) > 0.5 ||
-          Math.abs((placed[n.id]?.height ?? n.height) - n.height) > 0.5,
-      );
-      if (!changed) break;
-      // Mermaid pads a long label on top of the width asked: ask that much less next time.
-      for (const [id, asked] of Object.entries(plan.sizes ?? {}))
-        bias[id] =
-          (bias[id] ?? 0) + (placed[id]?.width ?? asked.width) - asked.width - (bias[id] ?? 0);
-      sized = { ...sized, nodes: sized.nodes.map((n) => ({ ...n, ...(placed[n.id] ?? {}) })) };
-      plan = planSketch(sized, sketches[e.id]!, labelShift, true, bias);
-      drawn = await place(page, e.source, `${e.id}-b${pass}`, config, plan);
-    }
-    if ("error" in drawn) throw new Error(drawn.error);
-    sketchSvg = finishDiagram(drawn.svg);
+    sketchSvg = await drawSketch(page, e.source, e.id, config, sketches[e.id]!, labelShift);
     const m = await measureDrawing(page, sketchSvg, FIT);
     const bad = failures(m);
     report.push(`${e.id}\t${m.scale.toFixed(2)}\t${bad.join("; ") || "ok"}`);
