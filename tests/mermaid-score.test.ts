@@ -4,6 +4,7 @@ import {
   compare,
   ECONOMY_MARGIN,
   failures,
+  GRID_MARGIN,
   MIN_SCALE,
   type Measures,
 } from "../src/render/mermaid-score.js";
@@ -22,6 +23,9 @@ const drawing = (over: Partial<Measures> = {}): Measures => ({
   exits: 0,
   returns: 0,
   crossings: 0,
+  sizes: 0,
+  grid: -0.5,
+  straight: 0,
   nodeOverlaps: 0,
   edgesThroughBoxes: 0,
   looseEnds: 0,
@@ -61,6 +65,17 @@ describe("compare (the stepped rule, §5.3)", () => {
     const bad = { nodeOverlaps: 1 };
     expect(compare(drawing(bad), drawing({ ...bad, scale: 0.4 }), PAGE).challenger).toBe(false);
     expect(compare(drawing({ ...bad, scale: 0.4 }), drawing(bad), PAGE).challenger).toBe(true);
+  });
+
+  it("then takes the one on a clearly tidier grid, even when it is less compact", () => {
+    const tidy = drawing({ grid: -0.5 + GRID_MARGIN + 0.01, printedHeight: 700 });
+    expect(compare(drawing(), tidy, PAGE)).toEqual({ challenger: true, why: "tidier" });
+    expect(compare(tidy, drawing(), PAGE)).toEqual({ challenger: false, why: "less tidy" });
+    // Within the margin, the other steps decide.
+    const close = drawing({ grid: -0.5 + GRID_MARGIN - 0.01, printedHeight: 700 });
+    expect(compare(drawing(), close, PAGE).why).toBe("less compact");
+    // A round ring is left out of the grid step.
+    expect(compare(drawing(), tidy, PAGE, { grid: false }).why).toBe("less compact");
   });
 
   it("then takes the more compact one, by more than the margin of the page", () => {

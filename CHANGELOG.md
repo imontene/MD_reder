@@ -1,5 +1,44 @@
 # Cambios
 
+## 2.21.0 — 2026-11-30
+
+- **El criterio de la disposición inteligente ve la forma.** Entre los dibujos que cumplen las
+  condiciones (letra de al menos 50 %, sin solapes, flechas que tocan su forma), ahora gana
+  primero el que está claramente mejor en retícula, con sus cajas en filas y columnas, aunque
+  sea menos compacto. Después siguen el más compacto y el mejor centrado, como antes.
+  - Calibrado con los 170 votos de las tres rondas de la galería ciega: coincide con el autor
+    en el 67 % de los pares, frente al 61 % de la regla anterior, sin perder en las rondas 1 y 2.
+  - Los anillos redondos quedan fuera de ese paso.
+  - En los 92 diagramas reales del autor cambia el dibujo de 6, sin bajar la letra en ninguno.
+    Dos filas largas, por ejemplo, pasan de letra al 55 % a letra al 100 %.
+  - `-v` dice «tidier» cuando gana por la retícula.
+
+## 2.20.0 — 2026-11-30
+
+- **Cajas de un mismo tamaño** en la disposición inteligente (`--mermaid-layout smart`). Era el
+  comentario más repetido del autor en la galería de 92 diagramas reales.
+  - Las cajas rectangulares de un diagrama salen todas del ancho de la más ancha, y las de una
+    misma fila, del alto de la más alta.
+  - Vale para classic, para classic girado y para los motores propios.
+  - Si eso achica la letra más de un 5 %, se iguala menos: las cajas en línea, luego las de
+    cada fila, y por último solo los altos.
+  - Los rombos, círculos y demás formas quedan como están.
+  - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+  - En los 92 diagramas, 66 salen con cajas iguales, y el tiempo sube un 14 %.
+
+## 2.19.2 — 2026-11-30
+
+Ajustes de la disposición inteligente (`--mermaid-layout smart`), tomados de cómo describió el
+autor la disposición de 92 diagramas reales:
+
+- **Serpentina y hub, solo cuando el diagrama no cabe como está escrito.** Una cadena que cabe
+  en una columna o en una fila sigue así, y un árbol queda con el padre centrado sobre sus
+  hijos. `%% @archetype:` sigue forzando una forma.
+- **Los ciclos de cuatro pasos** se dibujan como un rectángulo, en sus cuatro esquinas, con
+  lados rectos.
+- **Un bucle que una decisión deja** (un «mientras») ya no se dibuja como anillo, sino en
+  capas, con el retorno por un costado.
+
 ## 2.19.1 — 2026-11-28
 
 - **Anillo más legible** en la disposición inteligente (`--mermaid-layout smart`). El anillo

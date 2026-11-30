@@ -172,6 +172,12 @@ export type Composed =
     }
   | { fallback: string };
 
+/**
+ * A serpentine or a hub is used only when the diagram, laid out in layers as written, prints
+ * below this scale (the threshold at which classic tries the other axis, FLIP_BELOW).
+ */
+export const FITS_AS_WRITTEN = 0.75;
+
 /** Print scale of a plan in the room. */
 const printScale = (plan: LayoutPlan, room: Room) =>
   Math.min(1, room.width / plan.width, room.height / plan.height);
@@ -232,14 +238,25 @@ export async function composeDiagram(
   const analysed = analyze(measured, hints);
   // Subgraphs always go to the bento engine, whatever the archetype: it is the one that
   // knows how to draw them.
+  // The serpentine and the hub rearrange the flow the author wrote: only when the diagram, as
+  // written, would print too small. The author describes such diagrams as one column or row,
+  // or as a tree, when they fit (§2.7 of docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
+  let asWritten: LayoutPlan | undefined;
+  if ((analysed.archetype === "serpentine" || analysed.archetype === "hub") && !hints.archetype) {
+    const written = await layeredPlan(analysed, room, labelShift, "never");
+    if (!("fallback" in written) && printScale(written, room) >= FITS_AS_WRITTEN - 1e-9)
+      asWritten = written;
+  }
   const special = measured.clusters.length
     ? planBento(measured, room, labelShift)
-    : archetypePlan(analysed, room, labelShift);
+    : asWritten
+      ? undefined
+      : archetypePlan(analysed, room, labelShift);
   if (special && "fallback" in special && measured.clusters.length) return special;
   let plan =
     special && !("fallback" in special)
       ? special
-      : await layeredPlan(analysed, room, labelShift, flip);
+      : (asWritten ?? (await layeredPlan(analysed, room, labelShift, flip)));
   if ("fallback" in plan) return plan;
   let drawWith = config;
   if (plan.engine.startsWith("flywheel")) {
@@ -254,7 +271,11 @@ export async function composeDiagram(
     : plan.engine.startsWith("bento")
       ? `${plan.engine} for the subgraphs of a ${analysed.archetype} diagram`
       : `${plan.engine} for a ${analysed.archetype} diagram (${
-          special && "fallback" in special ? special.fallback : "its engine did not draw it"
+          asWritten
+            ? "it fits as written"
+            : special && "fallback" in special
+              ? special.fallback
+              : "its engine did not draw it"
         })`;
   return { svg: finishDiagram(drawn.svg), engine };
 }

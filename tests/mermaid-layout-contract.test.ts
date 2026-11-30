@@ -290,6 +290,32 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
       expect(ok(result).smart?.used).toBe(true);
     });
 
+    it("leaves a tree or a chain that fits as written to the layers, unless asked", async () => {
+      const tree =
+        "flowchart TD\n  R[Raíz] --> A[Uno]\n  R --> B[Dos]\n  R --> C[Tres]\n  R --> D[Cuatro]";
+      const column =
+        "flowchart TD\n" +
+        Array.from({ length: 9 }, (_, i) => `  N${i}[Paso ${i}] --> N${i + 1}[Paso ${i + 1}]`).join(
+          "\n",
+        );
+      const [asTree, asColumn, asHub] = await render([
+        "%% @layout: smart\n" + tree,
+        "%% @layout: smart\n" + column,
+        "%% @archetype: hub\n" + tree,
+      ]);
+      const engine = (r: DiagramResult | undefined) => {
+        const smart = ok(r).smart!;
+        return smart.used ? smart.engine : smart.reason;
+      };
+      expect(engine(asTree)).toMatch(
+        /^layered \(ELK TB\) for a hub diagram \(it fits as written\)/,
+      );
+      expect(engine(asColumn)).toMatch(
+        /^layered \(ELK TB\) for a serpentine diagram \(it fits as written\)/,
+      );
+      expect(engine(asHub)).toMatch(/^hub /);
+    });
+
     it("draws the author's training loop as a ring", async () => {
       const file = fileURLToPath(
         new URL("../docs/prototipos/mermaid_layout/casos-reales.md", import.meta.url),
@@ -300,7 +326,8 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
       const smart = ok(result).smart!;
       expect(smart.used).toBe(true);
       if (smart.used) {
-        expect(smart.engine).toBe("flywheel 6");
+        // The ring with boxes of one size (render/mermaid-equal.ts).
+        expect(smart.engine).toBe("flywheel 6, equal boxes");
         expect(smart.height).toBeLessThan(smart.baseHeight);
         // A tall ring with labels in two or three lines: about 0.69 here, where a wide ring
         // with one-line labels printed at about 0.5.

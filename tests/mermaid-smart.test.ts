@@ -11,13 +11,22 @@ import { browserRequired, fixture, tempDir, testBrowser } from "./helpers.js";
 const browser = testBrowser();
 const THEMES = ["antigravity", "antigravity-dark", "academic_basic", "tech_magazine"];
 
-/** What --verbose says about each diagram of the fixture, by the line of its fence. */
+/**
+ * What --verbose says about each diagram of the fixture, by the line of its fence. The engines
+ * draw their boxes with one size where that costs little print (render/mermaid-equal.ts).
+ */
 const EXPECTED: [number, RegExp][] = [
-  [9, /^Mermaid smart layout: (serpentine \d×\d \(more compact\)|kept classic \()/],
-  [22, /^Mermaid smart layout: flywheel \d+ \(asked for\)/],
-  [35, /^Mermaid smart layout: hub \d\+\d \(asked for\)/],
-  [48, /^Mermaid smart layout: bento \d×\d \(asked for\)/],
-  [62, /^Mermaid smart layout: layered \(ELK (TB|LR)\)(, turned from TB)? \(asked for\)/],
+  [
+    9,
+    /^Mermaid smart layout: (serpentine \d×\d(, equal boxes)? \((tidier|more compact)\)|kept classic \()/,
+  ],
+  [22, /^Mermaid smart layout: flywheel \d+(, equal boxes)? \(asked for\)/],
+  [35, /^Mermaid smart layout: hub \d\+\d(, equal boxes)? \(asked for\)/],
+  [48, /^Mermaid smart layout: bento \d×\d(, equal boxes)? \(asked for\)/],
+  [
+    62,
+    /^Mermaid smart layout: layered \(ELK (TB|LR)\)(, turned from TB)?(, equal boxes)? \(asked for\)/,
+  ],
   [79, /^Mermaid smart layout: kept classic \(%% @layout: classic\)/],
   [87, /^Mermaid smart layout: kept classic \(configured by the author\)/],
   [95, /^Mermaid smart layout: kept classic \(.*nested subgraphs \(later\)/],

@@ -30,6 +30,12 @@ const INNER_PULL = 0.35;
 /** Points per arc of the ring. */
 const ARC_STEPS = 16;
 
+/** A point's direction from the centre, as a unit vector (up when it is the centre). */
+const unit = (p: Point): Point => {
+  const len = Math.hypot(p.x, p.y);
+  return len < 1e-6 ? { x: 0, y: -1 } : { x: p.x / len, y: p.y / len };
+};
+
 interface Box extends Point {
   w: number;
   h: number;
@@ -83,7 +89,11 @@ function layoutRing(
   const node = new Map(g.nodes.map((n) => [n.id, n]));
   const k = ring.length;
   const at = new Map(ring.map((id, i) => [id, i]));
-  const theta = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / k;
+  // Four nodes go on the corners of a rectangle, with straight sides, starting top left: as
+  // the author draws such cycles (§2.7 of docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
+  const square = k === 4;
+  const firstAngle = square ? (-3 * Math.PI) / 4 : -Math.PI / 2;
+  const theta = (i: number) => firstAngle + (2 * Math.PI * i) / k;
   const along = (e: MeasuredEdge) =>
     at.has(e.from) && at.has(e.to) && (at.get(e.from)! + 1) % k === at.get(e.to)!;
   const backAlong = (e: MeasuredEdge) =>
@@ -103,10 +113,18 @@ function layoutRing(
     const len = Math.hypot(nx, ny) || 1;
     return { x: nx / len, y: ny / len };
   };
-  const arc = (from: number, to: number): Point[] =>
-    Array.from({ length: ARC_STEPS - 1 }, (_, s) =>
+  const arc = (from: number, to: number): Point[] => {
+    if (square) {
+      const [p, q] = [onEllipse(from), onEllipse(to)];
+      return Array.from({ length: ARC_STEPS - 1 }, (_, s) => ({
+        x: p.x + ((q.x - p.x) * (s + 1)) / ARC_STEPS,
+        y: p.y + ((q.y - p.y) * (s + 1)) / ARC_STEPS,
+      }));
+    }
+    return Array.from({ length: ARC_STEPS - 1 }, (_, s) =>
       onEllipse(from + ((to - from) * (s + 1)) / ARC_STEPS),
     );
+  };
   const pulled = (p: Point, q: Point): Point => {
     const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
     const len = Math.hypot(m.x, m.y);
@@ -127,8 +145,14 @@ function layoutRing(
       const i = at.get(e.from)!;
       if (along(e)) {
         const mid = theta(i) + Math.PI / k;
-        const p = onEllipse(mid);
-        const n = normal(mid);
+        // On a rectangle the label goes by the middle of its side, outwards.
+        const p = square
+          ? {
+              x: (onEllipse(theta(i)).x + onEllipse(theta(i + 1)).x) / 2,
+              y: (onEllipse(theta(i)).y + onEllipse(theta(i + 1)).y) / 2,
+            }
+          : onEllipse(mid);
+        const n = square ? unit(p) : normal(mid);
         const d = extent({ w: e.labelWidth, h: e.labelHeight }, n.x, n.y) + 6;
         labels.set(e.id, { x: p.x + n.x * d, y: p.y + n.y * d, w: e.labelWidth, h: e.labelHeight });
       } else {
@@ -209,7 +233,10 @@ function layoutRing(
       const inner = arc(theta(i), theta(i) + (2 * Math.PI) / k).filter(
         (pt) => !inside(pt, p, 2) && !inside(pt, q, 2),
       );
-      route = [p, ...(inner.length ? inner : [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }]), q];
+      route = square
+        ? [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, q]
+        : [p, ...(inner.length ? inner : [{ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }]), q];
+      if (square) curve = "linear";
       const l = labels.get(e.id);
       if (l) label = { x: l.x, y: l.y };
     } else if (at.has(e.from) && at.has(e.to)) {
@@ -238,7 +265,7 @@ function layoutRing(
   const xs = [...all.flatMap((b) => [b.x - b.w / 2, b.x + b.w / 2]), ...points.map((p) => p.x)];
   const ys = [...all.flatMap((b) => [b.y - b.h / 2, b.y + b.h / 2]), ...points.map((p) => p.y)];
   return {
-    engine: `flywheel ${k}`,
+    engine: square ? "flywheel 4, rectangle" : `flywheel ${k}`,
     nodes: Object.fromEntries([...boxes].map(([id, b]) => [id, { x: b.x, y: b.y }])),
     clusters: {},
     edges,

@@ -292,6 +292,8 @@ Comentarios de Mermaid, ignorados por cualquier otro visor:
 - `%% @layout: classic | smart`: fuerza el modo para ese diagrama, sin comparar. Con `smart` se
   aplican igual las condiciones obligatorias del §5.3; si ningún candidato `smart` las cumple,
   se usa `classic` con un aviso.
+- `%% @boxes: equal | natural`: cajas de un mismo tamaño (por omisión) o cada una del tamaño
+  que pide su texto (§5.5).
 
 Si están presentes, mandan sobre la heurística y sobre el criterio. `%% @archetype:` fuerza el
 motor, y el diagrama sale `smart` mientras cumpla las condiciones obligatorias. Los IDs que no existan en el grafo se ignoran,
@@ -389,6 +391,22 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
 3. **`hub`.** El hub en el centro. Las ramas se reparten en un ala oeste y un ala este de altura
    parecida: entradas al oeste y salidas al este cuando hay de las dos; mitad y mitad cuando
    todas van en el mismo sentido (como las 6 aperturas del caso 9 de `mermaid-autofit.md`).
+
+   _Revisado con las descripciones del autor de sus 92 diagramas reales (30-nov-2026,
+   [ideación §2.7](IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md))._ Tres correcciones:
+   - **Serpentina y hub, solo si no cabe.** Los dos reordenan el flujo que el autor escribió.
+     Donde el analizador los proponía, el autor describió una columna, una fila o un árbol con
+     el padre centrado (serpentina 0 de 7, hub 0 de 4). Ahora se usan solo cuando el diagrama,
+     dispuesto en capas tal como está escrito, imprimiría por debajo de `FITS_AS_WRITTEN` =
+     0,75; si cabe, lo dibujan las capas. La directiva `%% @archetype:` sigue mandando. Las
+     cadenas horizontales largas del banco de pruebas, que imprimían al 37 %, siguen yendo en
+     serpentina, como votó el autor en la galería.
+   - **Ciclo de cuatro, en rectángulo.** Los cuatro nodos van en las esquinas, en sentido
+     horario desde arriba a la izquierda, unidos por lados rectos, con los rótulos por fuera.
+   - **Bucle con salida, sin anillo.** Si una decisión del ciclo tiene además una salida fuera
+     de él (un «mientras»), no es un anillo: lo dibujan las capas, con el retorno por un canal
+     lateral.
+
 4. **`bento`.** Primero el layout interno de cada subgrafo (con su `direction` o la global) y
    luego la retícula de subgrafos: los apilados en una columna igualan su ancho exterior al
    mayor; los que están en una misma fila igualan su alto. Cada subgrafo reserva arriba el
@@ -441,8 +459,9 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
   desplaza el tramo.
 - **Pulido.** Centros alineados a múltiplos de 8 px y centrado del conjunto.
 - **Fuera de esta fase:** puentes en los cruces inevitables (_line hops_), que se pueden hacer
-  después como retoque del SVG, igual que `finishDiagram`. **Igualar el tamaño de nodos
-  hermanos queda descartado** por ahora: Mermaid no respeta un tamaño dado (§12.3).
+  después como retoque del SVG, igual que `finishDiagram`. Igualar el tamaño de las cajas se
+  descartó aquí porque Mermaid no respeta un tamaño dado (§12.3). Desde 2.20.0 se hace por
+  otra vía: el tamaño mínimo de la etiqueta (§5.5).
 
 ### 5.3 Elección: el mejor entre `classic` y `smart` (`score.ts`)
 
@@ -483,16 +502,22 @@ Cada una se normaliza para que 0 sea lo ideal y los valores negativos, peores:
 | Salidas limpias   | −(pares de aristas que salen del mismo punto o comparten el primer tramo + etiquetas que tocan otra etiqueta o una arista ajena) | R2: flechas del rombo          |
 | Retornos          | −suma de la longitud de las aristas que van contra el sentido principal / diagonal del dibujo                                    | R3: ciclos cerrados            |
 | Cruces y quiebres | −(cruces de aristas + 0,25 × codos por arista)                                                                                   | Literatura de dibujo de grafos |
+| Cajas iguales     | −(variación de los anchos de los rectángulos + variación media de los altos en cada fila), como coeficientes de variación        | Ronda 3 (§5.6)                 |
+| Retícula          | −(columnas + filas de centros distintas − 2) / (2 × (nodos − 1))                                                                 | Ronda 3 (§5.6)                 |
+| Aristas rectas    | −proporción de aristas cuyos extremos no están alineados en ningún eje                                                           | Ronda 3 (§5.6)                 |
 
 Q(c) = Σ wᵢ·mᵢ(c).
 
-**Decisión: regla escalonada (adoptada tras la primera calibración, §5.4).** Entre los
-candidatos que cumplen las condiciones obligatorias:
+**Decisión: regla escalonada (adoptada tras la primera calibración, §5.4; con el paso de forma
+desde 2.21.0, §5.6).** Entre los candidatos que cumplen las condiciones obligatorias:
 
-1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02 del alto
-   útil de la página (unos 19 px en A4);
-2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
-3. si no, empatan, y en el empate gana `classic`, que es lo conocido.
+1. gana el que está claramente mejor en retícula, si su medida de retícula es mejor por más de
+   `GRID_MARGIN` = 0,15, aunque sea menos compacto. Un anillo redondo queda fuera de este
+   paso: sus cajas nunca están en filas y columnas, y el autor lo prefirió igual (§5.4);
+2. si no, gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02
+   del alto útil de la página (unos 19 px en A4);
+3. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
+4. si no, empatan, y en el empate gana `classic`, que es lo conocido.
 
 Con más de dos candidatos se aplica por pares hasta quedar uno. El mejor `classic` (escrito o
 transpuesto) también sale de esta regla.
@@ -668,6 +693,105 @@ tienen votos de la primera ronda.
 3. **Serpentinas.** Se prefieren por el espacio.
 4. **Con pocos elementos, `classic`.** Se prefiere a `bento`.
 
+### 5.5 Cajas de un mismo tamaño (`mermaid-equal.ts`, 2.20.0)
+
+En la ronda 3 de la galería (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md, §3.5) el comentario
+más repetido del autor, en 14 de 28, fue que las cajas deberían tener el mismo tamaño. Desde
+2.20.0, en `smart`, cada dibujo que compite (`classic`, `classic` girado y el del motor) se
+dibuja otra vez con cajas iguales:
+
+- **Ancho:** todas las cajas rectangulares, tan anchas como la más ancha.
+- **Alto:** las cajas de una misma fila (mismo centro vertical), tan altas como la más alta.
+
+**Cómo.** Mermaid dimensiona cada caja por su etiqueta, así que crece la etiqueta:
+
+1. Cada caja recibe una clase propia (`class A mdrSize0`, al final del texto del diagrama).
+2. Una regla CSS le da a su etiqueta un tamaño mínimo y la centra (`display: inline-flex`).
+   La regla va a Mermaid como `themeCSS`.
+3. Así actúa mientras Mermaid mide, tanto en `classic` (dagre) como en `mdr-measure`, y queda
+   en el SVG, donde el texto conserva su lugar.
+
+Los tamaños salen de un dibujo previo del mismo diagrama, leído en la página (`READ_BOXES`):
+
+- los anchos, de cualquier dibujo;
+- las filas, del dibujo que se iguala, tal como lo dispuso su motor.
+
+**Rombos, círculos y demás formas** se dimensionan de otra manera y quedan como están. Una
+etiqueta nunca pide más que el ancho de ajuste de Mermaid, porque desbordaría su caja. En el
+anillo, el tope es el ancho propio de Mermaid, porque el anillo puede medir sus etiquetas con él.
+
+**Costo de impresión.** Igualar no puede achicar la letra más de `EQUAL_BOXES_LOSS` = 0,05, ni
+sumar condiciones obligatorias que no se cumplan. Si cuesta más, se prueba un alcance menor,
+hasta quedarse con el dibujo sin igualar:
+
+1. todas las cajas;
+2. las que están en línea (misma fila o misma columna);
+3. solo las de una misma fila;
+4. ningún ancho, solo los altos de cada fila.
+
+Después compiten como siempre (§5.3). `--verbose` añade «equal boxes» al nombre del dibujo.
+
+**En los 92 diagramas reales del autor:**
+
+- 66 salen con cajas iguales. De los demás, varios ya las tenían porque el autor equilibró los
+  rótulos a mano.
+- En 8 la letra baja; como mucho, 0,05.
+- El ganador sigue siendo el mismo dibujo, salvo en uno, donde ganó `classic` igualado en
+  lugar de `layered`.
+- El tiempo por diagrama sube un 14 %: tres dibujos más como máximo por cada candidato.
+
+### 5.6 Medida de forma: la retícula (2.21.0)
+
+**Por qué.** En la ronda 3 (el boceto de la descripción del autor frente a `smart`) el boceto
+ganó el 72 % de los pares con preferencia, a menudo con letra más chica. El motivo que más
+marcó el autor fue la forma, y la regla escalonada no la veía: con ella, la ronda 3 coincidía
+solo en el 51 %.
+
+**Tres medidas nuevas** (tabla del §5.3), en `MEASURE_DRAWING`:
+
+- cajas iguales;
+- retícula: pocas columnas y filas de centros distintas;
+- aristas rectas.
+
+**Qué dijeron los votos** (`docs/prototipos/galeria_ciega/forma.mts` remide los 177 dibujos
+votados de las tres rondas, tal como se votaron):
+
+| Medida         | Coincide con el voto, rondas 1 y 2 | Coincide con el voto, ronda 3 |
+| :------------- | :--------------------------------- | :---------------------------- |
+| Retícula       | 22 de 30                           | 34 de 48                      |
+| Aristas rectas | 9 de 17                            | 22 de 28                      |
+| Cajas iguales  | 6 de 25                            | 31 de 58                      |
+| Economía       | 36 de 47                           | 35 de 65                      |
+
+(Pares con preferencia, sin condiciones obligatorias que decidan y con una diferencia mayor que
+0,01 en la medida.) La retícula es la única que coincide en las tres rondas. Las cajas iguales
+no coinciden en las rondas 1 y 2: el autor eligió allí por espacio. Desde 2.20.0, además, se
+igualan en todos los candidatos (§5.5), así que ya no distinguen.
+
+**Calibración** (`calibrar.mts`, 170 votos, umbrales elegidos dejando cada par fuera):
+
+| Regla                                       | Dejando cada par fuera | Ronda 1 | Ronda 2 | Ronda 3 |
+| :------------------------------------------ | :--------------------- | :------ | :------ | :------ |
+| Compacto → centrado (la de 2.19)            | 61 %                   | —       | —       | 51 %    |
+| **Retícula (> 0,15) → compacto → centrado** | **67 %**               | 71 %    | 72 %    | 63 %    |
+| Retícula → aristas rectas → compacto        | 65 %                   |         |         |         |
+| Compacto → retícula → centrado              | 60 %                   |         |         |         |
+| Aristas rectas → compacto → centrado        | 61 %                   |         |         |         |
+
+En las rondas 1 y 2 la regla nueva acierta lo mismo que la anterior. Cambia 15 respuestas: 13
+pasan a coincidir con el autor y 2 dejan de coincidir. Con un umbral de economía como tope
+(«la retícula gana si no es más de X menos compacta») no mejora: el autor eligió la forma aun
+con el dibujo bastante más alto.
+
+**En los 92 diagramas reales** el ganador cambia en 6, y en ninguno baja la letra:
+
+- dos filas largas de letra al 55 % pasan a `classic` al 100 %;
+- dos subgrafos pasan a `bento`;
+- dos ciclos de cuatro pasan al rectángulo.
+
+La escala media pasa de 0,866 a 0,883. Sin la excepción del anillo, un ciclo de siete pasaba de
+anillo a columna; esa excepción mantiene lo que el autor votó en la ronda 2.
+
 ## 6. Contrato con el resto del pipeline
 
 El SVG de `smart` lo produce `mermaid.render()`, así que ya cumple lo que esperan `theme.css`,
@@ -758,8 +882,8 @@ Se registra para decidirlo al cerrar la Fase 7 (paso 7.9):
 
 2. **Diagramas de estados** (`stateDiagram-v2`), con su propio corpus.
 3. **Aristas a subgrafos anidados** y anidamiento profundo (§4.2).
-4. **Puentes en los cruces** (§5.2). Igualar el tamaño de nodos hermanos, solo si aparece
-   otra vía: con `insertNode` no es fiable (§12.3).
+4. **Puentes en los cruces** (§5.2). (Igualar el tamaño de las cajas se hizo en 2.20.0 por
+   otra vía, §5.5.)
 5. **Marco de los temas con tarjeta.** En `tech_magazine` el diagrama se dibuja al ancho de la
    columna, pero se imprime dentro de una tarjeta con relleno (`padding: 1.4em`), así que se
    reduce un poco. Pasa ya en `classic`. Corregirlo cambia la salida de `classic`, así que se
@@ -849,9 +973,10 @@ del autor; aristas de todo tipo y subgrafos; aspecto `handDrawn`.
 
 ### 12.3 Descartado o limitado
 
-- **Igualar el tamaño de nodos:** no es fiable. Un ancho dado antes de `insertNode` se toma como
-  ancho de ajuste del texto y se le vuelve a sumar el relleno: 3 de 8 nodos salieron más
-  anchos de lo pedido. Queda fuera (§5.2).
+- **Igualar el tamaño de nodos con un ancho dado a `insertNode`:** no es fiable. El ancho se
+  toma como ancho de ajuste del texto y se le vuelve a sumar el relleno: 3 de 8 nodos salieron
+  más anchos de lo pedido. En 2.20.0 se resolvió con un tamaño mínimo para la etiqueta, en CSS
+  (§5.5).
 - **`handDrawn`:** el modo `smart` funciona, pero con tres diferencias. Son las mismas en
   `classic`, salvo la primera:
   - el trazo agranda unos 4 px la caja de los subgrafos;
