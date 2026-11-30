@@ -1,5 +1,12 @@
 # Cambios
 
+## Sin publicar
+
+- **Diagramas de clases reproducibles**: convertir dos veces el mismo documento daba HTML y PDF
+  distintos, porque Mermaid dibuja las líneas que separan atributos y métodos con trazos a mano
+  alzada de semilla aleatoria. Ahora la semilla es fija (`handDrawnSeed`) y la misma entrada da
+  siempre la misma salida; el dibujo se ve igual.
+
 ## 2.19.1 — 2026-11-28
 
 - **Anillo más legible** en la disposición inteligente (`--mermaid-layout smart`). El anillo

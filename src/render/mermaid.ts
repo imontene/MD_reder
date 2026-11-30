@@ -170,6 +170,9 @@ export function mermaidConfig(
     startOnLoad: false,
     securityLevel: "strict",
     theme,
+    // Fixed seed for the rough.js strokes some diagrams draw (class-diagram dividers): 0 picks a
+    // random one, so the same input would give a different SVG on each run.
+    handDrawnSeed: 1,
     fontFamily,
     // Sequence diagrams take their text sizes from here, the others from themeVariables.
     fontSize: fontPx,

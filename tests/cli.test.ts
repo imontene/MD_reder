@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
 import { ExitCode } from "../src/exit-codes.js";
 import { version } from "../src/version.js";
-import { fixture, tempDir } from "./helpers.js";
+import { browserRequired, fixture, tempDir, testBrowser } from "./helpers.js";
 
 async function run(args: string[]) {
   let out = "";
@@ -248,6 +248,28 @@ describe("main", () => {
     expect(code).toBe(ExitCode.BrowserNotFound);
     expect(err).toContain("browser not found");
   });
+});
+
+describe.skipIf(!testBrowser() && !browserRequired)("main with a browser", () => {
+  it("renders the same class diagram to the same HTML every time", async () => {
+    // Mermaid draws class-diagram dividers with rough.js strokes, random unless seeded.
+    const source = path.join(tempDir(), "clases.md");
+    writeFileSync(
+      source,
+      "```mermaid\nclassDiagram\n    class Documento {\n        +String titulo\n" +
+        "        +render() PDF\n    }\n    Documento <|-- Informe\n```\n",
+    );
+    const convert = async () => {
+      const dir = tempDir();
+      const { code, err } = await run([source, "-f", "html", "-o", dir]);
+      expect(err).toBe("");
+      expect(code).toBe(ExitCode.Ok);
+      return readFileSync(path.join(dir, "clases.html"), "utf8");
+    };
+    const first = await convert();
+    expect(first).toContain("neo-line");
+    expect(await convert()).toBe(first);
+  }, 60_000);
 });
 
 describe("executable", () => {
