@@ -232,7 +232,12 @@ export function analyze(g: MeasuredGraph, hints: Directives = { ignored: [] }): 
     ) {
       const inside = new Set(ring);
       const internal = edges.filter((e) => inside.has(e.from) && inside.has(e.to)).length;
-      if (internal / ring.length <= FLYWHEEL_MAX_DEGREE / 2)
+      // A decision on the ring with a way out of it makes a loop that is left (a "while"):
+      // the author draws it as a row or column with the way back alongside, not as a ring.
+      const exitLoop = ring.some(
+        (id) => decisions.includes(id) && out(id).some((e) => !inside.has(e.to)),
+      );
+      if (internal / ring.length <= FLYWHEEL_MAX_DEGREE / 2 && !exitLoop)
         return result("flywheel", `a cycle of ${ring.length} of ${n} nodes`, { ring });
     }
     const longestCycle = cyclic[0]?.length ?? 0;

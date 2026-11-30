@@ -1,5 +1,18 @@
 # Cambios
 
+## 2.19.2 — 2026-11-30
+
+Ajustes de la disposición inteligente (`--mermaid-layout smart`), tomados de cómo describió el
+autor la disposición de 92 diagramas reales:
+
+- **Serpentina y hub, solo cuando el diagrama no cabe como está escrito.** Una cadena que cabe
+  en una columna o en una fila sigue así, y un árbol queda con el padre centrado sobre sus
+  hijos. `%% @archetype:` sigue forzando una forma.
+- **Los ciclos de cuatro pasos** se dibujan como un rectángulo, en sus cuatro esquinas, con
+  lados rectos.
+- **Un bucle que una decisión deja** (un «mientras») ya no se dibuja como anillo, sino en
+  capas, con el retorno por un costado.
+
 ## 2.19.1 — 2026-11-28
 
 - **Anillo más legible** en la disposición inteligente (`--mermaid-layout smart`). El anillo

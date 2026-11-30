@@ -389,6 +389,22 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
 3. **`hub`.** El hub en el centro. Las ramas se reparten en un ala oeste y un ala este de altura
    parecida: entradas al oeste y salidas al este cuando hay de las dos; mitad y mitad cuando
    todas van en el mismo sentido (como las 6 aperturas del caso 9 de `mermaid-autofit.md`).
+
+   _Revisado con las descripciones del autor de sus 92 diagramas reales (30-nov-2026,
+   [ideación §2.7](IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md))._ Tres correcciones:
+   - **Serpentina y hub, solo si no cabe.** Los dos reordenan el flujo que el autor escribió.
+     Donde el analizador los proponía, el autor describió una columna, una fila o un árbol con
+     el padre centrado (serpentina 0 de 7, hub 0 de 4). Ahora se usan solo cuando el diagrama,
+     dispuesto en capas tal como está escrito, imprimiría por debajo de `FITS_AS_WRITTEN` =
+     0,75; si cabe, lo dibujan las capas. La directiva `%% @archetype:` sigue mandando. Las
+     cadenas horizontales largas del banco de pruebas, que imprimían al 37 %, siguen yendo en
+     serpentina, como votó el autor en la galería.
+   - **Ciclo de cuatro, en rectángulo.** Los cuatro nodos van en las esquinas, en sentido
+     horario desde arriba a la izquierda, unidos por lados rectos, con los rótulos por fuera.
+   - **Bucle con salida, sin anillo.** Si una decisión del ciclo tiene además una salida fuera
+     de él (un «mientras»), no es un anillo: lo dibujan las capas, con el retorno por un canal
+     lateral.
+
 4. **`bento`.** Primero el layout interno de cada subgrafo (con su `direction` o la global) y
    luego la retícula de subgrafos: los apilados en una columna igualan su ancho exterior al
    mayor; los que están en una misma fila igualan su alto. Cada subgrafo reserva arriba el

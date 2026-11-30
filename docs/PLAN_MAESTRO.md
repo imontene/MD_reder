@@ -460,6 +460,12 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - proporciones altas para el anillo (0,55 a 0,85);
   - cajas medidas con el ancho de ajuste de Mermaid, en dos o tres renglones;
   - en A4, R3 pasa del 58 % al 80 % y el ciclo del ejemplo, del 78 % al 97 % (§5.1).
+- [x] **Correcciones con las descripciones del autor (2.19.2).** Serpentina y hub solo si el
+      diagrama escrito no cabe (umbral 0,75); ciclos de cuatro en rectángulo; bucles con salida
+      dibujados en capas. En los 92 diagramas reales:
+  - los 4 hubs y 3 de las 5 serpentinas pasan a capas;
+  - los 3 ciclos de cuatro pasan a rectángulo;
+  - los 2 bucles con salida dejan el anillo (§5.1).
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo

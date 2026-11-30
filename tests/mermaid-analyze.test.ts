@@ -143,6 +143,19 @@ describe("analyze", () => {
       expect(a.ring).toEqual(["A", "B", "C", "D", "E"]);
     });
 
+    it("not flywheel: a loop that a decision leaves (a while), drawn as a row or column", () => {
+      // A > B > C > D?, yes back to A, no on to E: the author draws a row with the way back.
+      const a = analyze(
+        graph(
+          ["A", "B", "C", "D:diamond:¿Quedan?", "E"],
+          ["A>B", "B>C", "C>D", "D>A:sí", "D>E:no"],
+          "LR",
+        ),
+      );
+      expect(a.archetype).toBe("layered");
+      expect(a.ring).toBeUndefined();
+    });
+
     it("hub: a node most others hang from in short branches", () => {
       const a = analyze(graph(["R", "A", "B", "C", "D", "E"], ["R>A", "R>B", "R>C", "R>D", "R>E"]));
       expect(a.archetype).toBe("hub");

@@ -146,6 +146,28 @@ describe("planFlywheel", () => {
     }
   });
 
+  it("puts a cycle of four on the corners of a rectangle, with straight sides", () => {
+    const g = graph(["A", "B", "C", "D"], ["A>B:guía", "B>C", "C>D:actualiza", "D>A"]);
+    const p = plan(g);
+    expect(p.engine).toBe("flywheel 4, rectangle");
+    const at = (id: string) => p.nodes[id]!;
+    // Clockwise from the top left: A B on top, D C below, columns aligned.
+    expect(at("A").y).toBeCloseTo(at("B").y, 5);
+    expect(at("D").y).toBeCloseTo(at("C").y, 5);
+    expect(at("A").x).toBeCloseTo(at("D").x, 5);
+    expect(at("B").x).toBeCloseTo(at("C").x, 5);
+    expect(at("A").x).toBeLessThan(at("B").x);
+    expect(at("A").y).toBeLessThan(at("D").y);
+    for (const id of ["L_A_B_0", "L_B_C_1", "L_C_D_2", "L_D_A_3"]) {
+      const e = p.edges[id]!;
+      expect(e.points).toHaveLength(3);
+      expect(e.curve).toBe("linear");
+    }
+    // Labels outside the rectangle: above the top side, below the bottom one.
+    expect(p.edges["L_A_B_0"]!.label!.y).toBeLessThan(at("A").y);
+    expect(p.edges["L_C_D_2"]!.label!.y).toBeGreaterThan(at("C").y);
+  });
+
   it("needs a ring", () => {
     const chain = graph(["A", "B", "C"], ["A>B", "B>C"]);
     expect(planFlywheel(analyze(chain), ROOM, 4.5)).toEqual({ fallback: "no ring to draw" });
