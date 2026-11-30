@@ -292,6 +292,8 @@ Comentarios de Mermaid, ignorados por cualquier otro visor:
 - `%% @layout: classic | smart`: fuerza el modo para ese diagrama, sin comparar. Con `smart` se
   aplican igual las condiciones obligatorias del §5.3; si ningún candidato `smart` las cumple,
   se usa `classic` con un aviso.
+- `%% @boxes: equal | natural`: cajas de un mismo tamaño (por omisión) o cada una del tamaño
+  que pide su texto (§5.5).
 
 Si están presentes, mandan sobre la heurística y sobre el criterio. `%% @archetype:` fuerza el
 motor, y el diagrama sale `smart` mientras cumpla las condiciones obligatorias. Los IDs que no existan en el grafo se ignoran,
@@ -457,8 +459,9 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
   desplaza el tramo.
 - **Pulido.** Centros alineados a múltiplos de 8 px y centrado del conjunto.
 - **Fuera de esta fase:** puentes en los cruces inevitables (_line hops_), que se pueden hacer
-  después como retoque del SVG, igual que `finishDiagram`. **Igualar el tamaño de nodos
-  hermanos queda descartado** por ahora: Mermaid no respeta un tamaño dado (§12.3).
+  después como retoque del SVG, igual que `finishDiagram`. Igualar el tamaño de las cajas se
+  descartó aquí porque Mermaid no respeta un tamaño dado (§12.3). Desde 2.20.0 se hace por
+  otra vía: el tamaño mínimo de la etiqueta (§5.5).
 
 ### 5.3 Elección: el mejor entre `classic` y `smart` (`score.ts`)
 
@@ -684,6 +687,53 @@ tienen votos de la primera ronda.
 3. **Serpentinas.** Se prefieren por el espacio.
 4. **Con pocos elementos, `classic`.** Se prefiere a `bento`.
 
+### 5.5 Cajas de un mismo tamaño (`mermaid-equal.ts`, 2.20.0)
+
+En la ronda 3 de la galería (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md, §3.5) el comentario
+más repetido del autor, en 14 de 28, fue que las cajas deberían tener el mismo tamaño. Desde
+2.20.0, en `smart`, cada dibujo que compite (`classic`, `classic` girado y el del motor) se
+dibuja otra vez con cajas iguales:
+
+- **Ancho:** todas las cajas rectangulares, tan anchas como la más ancha.
+- **Alto:** las cajas de una misma fila (mismo centro vertical), tan altas como la más alta.
+
+**Cómo.** Mermaid dimensiona cada caja por su etiqueta, así que crece la etiqueta:
+
+1. Cada caja recibe una clase propia (`class A mdrSize0`, al final del texto del diagrama).
+2. Una regla CSS le da a su etiqueta un tamaño mínimo y la centra (`display: inline-flex`).
+   La regla va a Mermaid como `themeCSS`.
+3. Así actúa mientras Mermaid mide, tanto en `classic` (dagre) como en `mdr-measure`, y queda
+   en el SVG, donde el texto conserva su lugar.
+
+Los tamaños salen de un dibujo previo del mismo diagrama, leído en la página (`READ_BOXES`):
+
+- los anchos, de cualquier dibujo;
+- las filas, del dibujo que se iguala, tal como lo dispuso su motor.
+
+**Rombos, círculos y demás formas** se dimensionan de otra manera y quedan como están. Una
+etiqueta nunca pide más que el ancho de ajuste de Mermaid, porque desbordaría su caja. En el
+anillo, el tope es el ancho propio de Mermaid, porque el anillo puede medir sus etiquetas con él.
+
+**Costo de impresión.** Igualar no puede achicar la letra más de `EQUAL_BOXES_LOSS` = 0,05, ni
+sumar condiciones obligatorias que no se cumplan. Si cuesta más, se prueba un alcance menor,
+hasta quedarse con el dibujo sin igualar:
+
+1. todas las cajas;
+2. las que están en línea (misma fila o misma columna);
+3. solo las de una misma fila;
+4. ningún ancho, solo los altos de cada fila.
+
+Después compiten como siempre (§5.3). `--verbose` añade «equal boxes» al nombre del dibujo.
+
+**En los 92 diagramas reales del autor:**
+
+- 66 salen con cajas iguales. De los demás, varios ya las tenían porque el autor equilibró los
+  rótulos a mano.
+- En 8 la letra baja; como mucho, 0,05.
+- El ganador sigue siendo el mismo dibujo, salvo en uno, donde ganó `classic` igualado en
+  lugar de `layered`.
+- El tiempo por diagrama sube un 14 %: tres dibujos más como máximo por cada candidato.
+
 ## 6. Contrato con el resto del pipeline
 
 El SVG de `smart` lo produce `mermaid.render()`, así que ya cumple lo que esperan `theme.css`,
@@ -769,8 +819,8 @@ Se registra para decidirlo al cerrar la Fase 7 (paso 7.9):
    - privacidad: qué se envía y cómo se informa al usuario.
 2. **Diagramas de estados** (`stateDiagram-v2`), con su propio corpus.
 3. **Aristas a subgrafos anidados** y anidamiento profundo (§4.2).
-4. **Puentes en los cruces** (§5.2). Igualar el tamaño de nodos hermanos, solo si aparece
-   otra vía: con `insertNode` no es fiable (§12.3).
+4. **Puentes en los cruces** (§5.2). (Igualar el tamaño de las cajas se hizo en 2.20.0 por
+   otra vía, §5.5.)
 5. **Marco de los temas con tarjeta.** En `tech_magazine` el diagrama se dibuja al ancho de la
    columna, pero se imprime dentro de una tarjeta con relleno (`padding: 1.4em`), así que se
    reduce un poco. Pasa ya en `classic`. Corregirlo cambia la salida de `classic`, así que se
@@ -860,9 +910,10 @@ del autor; aristas de todo tipo y subgrafos; aspecto `handDrawn`.
 
 ### 12.3 Descartado o limitado
 
-- **Igualar el tamaño de nodos:** no es fiable. Un ancho dado antes de `insertNode` se toma como
-  ancho de ajuste del texto y se le vuelve a sumar el relleno: 3 de 8 nodos salieron más
-  anchos de lo pedido. Queda fuera (§5.2).
+- **Igualar el tamaño de nodos con un ancho dado a `insertNode`:** no es fiable. El ancho se
+  toma como ancho de ajuste del texto y se le vuelve a sumar el relleno: 3 de 8 nodos salieron
+  más anchos de lo pedido. En 2.20.0 se resolvió con un tamaño mínimo para la etiqueta, en CSS
+  (§5.5).
 - **`handDrawn`:** el modo `smart` funciona, pero con tres diferencias. Son las mismas en
   `classic`, salvo la primera:
   - el trazo agranda unos 4 px la caja de los subgrafos;

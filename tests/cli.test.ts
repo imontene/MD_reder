@@ -114,7 +114,7 @@ describe("main", () => {
     const smart = await convert("--mermaid-layout", "smart", "--verbose");
     expect(smart.html).not.toBe(plain.html);
     expect(smart.err).toMatch(
-      /:1: Mermaid smart layout: serpentine \d×\d \(more compact\), scale /,
+      /:1: Mermaid smart layout: serpentine \d×\d, equal boxes \(more compact\), scale /,
     );
     expect(smart.err).toMatch(/:\d+: Mermaid smart layout: .*bento \d×\d/);
   });

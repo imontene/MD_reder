@@ -466,6 +466,10 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
   - los 4 hubs y 3 de las 5 serpentinas pasan a capas;
   - los 3 ciclos de cuatro pasan a rectángulo;
   - los 2 bucles con salida dejan el anillo (§5.1).
+- [x] **Cajas de un mismo tamaño (2.20.0).** Es el comentario más repetido de la galería de
+      los 92 diagramas. Los rectángulos salen del mismo ancho, y los de cada fila, del mismo
+      alto, en classic y en los motores. Si la letra baja más de 0,05, se iguala menos. 66 de
+      los 92 salen igualados, con un 14 % más de tiempo (§5.5).
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo
@@ -473,7 +477,7 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
     privacidad);
   - si `smart` pasa a ser el modo por defecto de algún tema;
   - el orden del resto del trabajo aplazado (§10 de la especificación): diagramas de estados,
-    aristas a subgrafos anidados, puentes en cruces, igualar nodos hermanos, y el marco de
+    aristas a subgrafos anidados, puentes en cruces, y el marco de
     `tech_magazine` en ambos modos.
 
 **Criterio de salida**: los criterios de aceptación del §7.2 de la especificación, y la

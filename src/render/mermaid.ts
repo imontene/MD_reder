@@ -14,7 +14,15 @@ import {
 } from "./mermaid-style.js";
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
-import { compare, MEASURE_DRAWING, measureDrawing, type Measures } from "./mermaid-score.js";
+import { equalizeBoxes, READ_BOXES, readBoxes, WIDTH_SCOPES } from "./mermaid-equal.js";
+import {
+  compare,
+  failures,
+  MEASURE_DRAWING,
+  MIN_SCALE,
+  measureDrawing,
+  type Measures,
+} from "./mermaid-score.js";
 import {
   authorConfigured,
   candidate,
@@ -133,6 +141,7 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
     if (smart) {
       await page.evaluate(REGISTER_LAYOUTS);
       await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
+      await page.evaluate(`globalThis.mdrReadBoxes = ${READ_BOXES};`);
     }
     await page.evaluate(async (family: string) => {
       // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
@@ -157,13 +166,26 @@ export const HEADING_ALLOWANCE_EM = 5;
 
 let mermaidJs: string | undefined;
 
-/** The Mermaid configuration of a diagram; classic and smart draw with the same one. */
+/** Mermaid's own label wrapping width, when the configuration sets none. */
+export const DEFAULT_WRAP = 200;
+
+/**
+ * Printed scale a drawing may lose to have boxes of one size (render/mermaid-equal.ts): the
+ * author chose the drawing with even boxes even when it printed somewhat smaller.
+ */
+export const EQUAL_BOXES_LOSS = 0.05;
+
+/**
+ * The Mermaid configuration of a diagram; classic and smart draw with the same one. `css` is
+ * added to the theme CSS (the sizes of boxes of one size).
+ */
 export function mermaidConfig(
   theme: MermaidTheme,
   font: TextFont,
   fontPx: number,
   wrap: number | undefined,
   themeVariables: Record<string, string | boolean> = {},
+  css = "",
 ) {
   const fontFamily = fontStack(font);
   return {
@@ -176,7 +198,7 @@ export function mermaidConfig(
     themeVariables: { ...themeVariables, fontFamily, fontSize: `${fontPx}px` },
     htmlLabels: true,
     // Rounded corners, bold subgraph titles, see-through fills (render/mermaid-style.ts).
-    themeCSS: MERMAID_THEME_CSS,
+    themeCSS: MERMAID_THEME_CSS + css,
     // Actors only at the top of sequence diagrams: repeating them below costs height.
     sequence: { mirrorActors: false },
     flowchart: {
@@ -209,7 +231,7 @@ export async function renderMermaid(
 
   const page = await openMermaidPage(session, { font, widthPx, smart: options.layout === "smart" });
   try {
-    const render = (source: string, id: string, wrap: number | undefined) =>
+    const render = (source: string, id: string, wrap: number | undefined, css = "") =>
       page
         .evaluate(
           async (source: string, id: string, config: Record<string, unknown>) => {
@@ -226,7 +248,7 @@ export async function renderMermaid(
           },
           source,
           id,
-          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables),
+          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
         )
         .then((result: { svg: string } | { error: string }) =>
           // The finish keeps each diagram's size, so autofit measures it the same.
@@ -258,44 +280,111 @@ export async function renderMermaid(
       const forced = hints.layout === "smart" || hints.archetype !== undefined;
       if (authorConfigured(block.source) && !forced) return keep("configured by the author");
       const measure = (svg: string) => measureDrawing(page, svg, fit);
+      const turnedTo = flippedDirection(header.direction);
+      const cap = wrap ?? DEFAULT_WRAP;
 
       type Entry = Contender & { result: DiagramResult };
+      let drawings = 0;
+      /** A classic drawing with extra CSS: undefined when Mermaid fails. */
+      const redraw = (source: string, css: string) =>
+        render(source, `${id}-even-${++drawings}`, wrap, css).then((r) =>
+          "svg" in r ? r.svg : undefined,
+        );
+      /**
+       * The drawing with boxes of one size (render/mermaid-equal.ts), when it prints at most
+       * EQUAL_BOXES_LOSS smaller and fails no more hard conditions; else the drawing as it was.
+       */
+      const evenly = async (
+        entry: Entry,
+        source: string,
+        cap: number,
+        draw: (source: string, css: string) => Promise<string | undefined>,
+      ): Promise<Entry> => {
+        // A drawing printed too small does not compete: no need to even it.
+        if (hints.boxes === "natural" || entry.measures.scale < MIN_SCALE) return entry;
+        const boxes = await readBoxes(page, entry.svg);
+        let equal: { svg: string; measures: Measures } | undefined;
+        for (const scope of WIDTH_SCOPES) {
+          const drawn = await equalizeBoxes(page, source, entry.svg, cap, draw, scope, boxes);
+          if (!drawn) continue;
+          const measures = await measure(drawn.svg);
+          if (
+            failures(measures).length <= failures(entry.measures).length &&
+            measures.scale >= entry.measures.scale - EQUAL_BOXES_LOSS
+          ) {
+            equal = { svg: drawn.svg, measures };
+            break;
+          }
+        }
+        if (!equal) return entry;
+        const { measures } = equal;
+        const result = entry.result as Extract<DiagramResult, { svg: string }>;
+        return {
+          label: `${entry.label}, equal boxes`,
+          svg: equal.svg,
+          measures,
+          result: {
+            ...result,
+            svg: equal.svg,
+            scale: measures.scale,
+            ...(result.layout && {
+              layout: {
+                ...result.layout,
+                scale: measures.scale,
+                height: measures.printedHeight,
+              },
+            }),
+          },
+        };
+      };
+
+      const classicSource = classic.layout?.turned
+        ? withDirection(block.source, header, turnedTo)
+        : block.source;
       const entries: Entry[] = [
-        {
-          label: classic.layout?.turned ? `classic turned ${classic.layout.turned}` : "classic",
-          svg: classic.svg,
-          measures: await measure(classic.svg),
-          result: classic,
-        },
+        await evenly(
+          {
+            label: classic.layout?.turned ? `classic turned ${classic.layout.turned}` : "classic",
+            svg: classic.svg,
+            measures: await measure(classic.svg),
+            result: classic,
+          },
+          classicSource,
+          cap,
+          redraw,
+        ),
       ];
       if (autofit && flip === "auto" && !classic.layout?.turned) {
-        const turnedTo = flippedDirection(header.direction);
-        const turned = await render(
-          withDirection(block.source, header, turnedTo),
-          `${id}-turned`,
-          wrap,
-        );
+        const turnedSource = withDirection(block.source, header, turnedTo);
+        const turned = await render(turnedSource, `${id}-turned`, wrap);
         if ("svg" in turned) {
           const measures = await measure(turned.svg);
           const layout = classic.layout;
-          entries.push({
-            label: `classic turned ${header.direction}→${turnedTo}`,
-            svg: turned.svg,
-            measures,
-            result: {
-              svg: turned.svg,
-              scale: measures.scale,
-              layout: {
-                wrap,
-                turned: `${header.direction}→${turnedTo}`,
-                baseScale: layout?.baseScale ?? entries[0]!.measures.scale,
-                scale: measures.scale,
-                baseHeight: layout?.baseHeight ?? entries[0]!.measures.printedHeight,
-                height: measures.printedHeight,
-                tried: (layout?.tried ?? 1) + 1,
+          entries.push(
+            await evenly(
+              {
+                label: `classic turned ${header.direction}→${turnedTo}`,
+                svg: turned.svg,
+                measures,
+                result: {
+                  svg: turned.svg,
+                  scale: measures.scale,
+                  layout: {
+                    wrap,
+                    turned: `${header.direction}→${turnedTo}`,
+                    baseScale: layout?.baseScale ?? entries[0]!.measures.scale,
+                    scale: measures.scale,
+                    baseHeight: layout?.baseHeight ?? entries[0]!.measures.printedHeight,
+                    height: measures.printedHeight,
+                    tried: (layout?.tried ?? 1) + 1,
+                  },
+                },
               },
-            },
-          });
+              turnedSource,
+              cap,
+              redraw,
+            ),
+          );
         }
       }
       const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
@@ -313,12 +402,35 @@ export async function renderMermaid(
       let smart: Entry | undefined;
       if (!("fallback" in composed)) {
         const measures = await measure(composed.svg);
-        smart = {
-          label: composed.engine,
-          svg: composed.svg,
-          measures,
-          result: { svg: composed.svg, scale: measures.scale },
-        };
+        let engine = composed.engine;
+        // The ring may draw its labels at Mermaid's own wrapping width (mermaid-compose).
+        const ringCap = engine.startsWith("flywheel") ? Math.min(cap, DEFAULT_WRAP) : cap;
+        smart = await evenly(
+          {
+            label: engine,
+            svg: composed.svg,
+            measures,
+            result: { svg: composed.svg, scale: measures.scale },
+          },
+          block.source,
+          ringCap,
+          async (source, css) => {
+            const again = await composeDiagram(
+              page,
+              source,
+              `${id}-smart-even-${++drawings}`,
+              mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+              fit,
+              labelShift,
+              hints,
+              flip,
+            );
+            if ("fallback" in again) return undefined;
+            engine = again.engine;
+            return again.svg;
+          },
+        );
+        if (smart.svg !== composed.svg) smart.label = `${engine}, equal boxes`;
         entries.push(smart);
       }
       options.onContenders?.(

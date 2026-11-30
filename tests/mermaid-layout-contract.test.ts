@@ -326,7 +326,8 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
       const smart = ok(result).smart!;
       expect(smart.used).toBe(true);
       if (smart.used) {
-        expect(smart.engine).toBe("flywheel 6");
+        // The ring with boxes of one size (render/mermaid-equal.ts).
+        expect(smart.engine).toBe("flywheel 6, equal boxes");
         expect(smart.height).toBeLessThan(smart.baseHeight);
         // A tall ring with labels in two or three lines: about 0.69 here, where a wide ring
         // with one-line labels printed at about 0.5.
