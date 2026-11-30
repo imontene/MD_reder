@@ -284,6 +284,33 @@ posiciones, no solo el motor. Con un optimizador de restricciones, eso sale casi
 Son restricciones adicionales del mismo problema. Además, son justo lo que la vía A podría
 escribir.
 
+### 3.4 El boceto: formato de las descripciones y primer realizador (30-nov-2026)
+
+Para que las descripciones del autor se puedan dibujar, se traducen a un **boceto**: dónde va
+cada caja en una cuadrícula y cómo corren algunas flechas.
+
+- **`nodos`:** `{ id: [fila, columna] }`. Filas de arriba abajo y columnas de izquierda a
+  derecha, desde 1. Una mitad centra una caja entre dos, como `[1, 1.5]`. Una fila o columna
+  vacía separa más a sus vecinas.
+- **`rutas`:** `{ "A>B": { sale, entra, por } }`.
+  - `sale` y `entra` son el lado de cada caja: `arriba`, `abajo`, `izquierda` o `derecha`.
+  - `por` lleva la flecha por un pasillo exterior de ese lado del dibujo.
+- **`mismo_ancho`:** `[[ids]]`. Cajas que el autor quiere del mismo ancho. Se registra, pero
+  todavía no se aplica, porque el tamaño de las cajas lo da Mermaid.
+- **Marcos:** los subgrafos se dibujan alrededor de sus cajas, con la banda del título arriba.
+
+**Primer realizador** (`docs/prototipos/techo/boceto.mts`):
+
+- **Cuadrícula.** Cada fila y columna tiene el tamaño de su caja mayor. Los huecos dejan lugar
+  para los rótulos que los cruzan.
+- **Flechas.** Cada flecha tiene su propio punto en cada lado. El trazado es ortogonal, por el
+  lado que dice el boceto o, si no lo dice, por el que mira a la otra caja. Los pasillos corren
+  por fuera del dibujo, y el final de cada flecha llega al borde real de la forma.
+
+`dibujar.mts` arma una página de revisión. En ella, el boceto de cada diagrama aparece junto a
+la descripción del autor y al dibujo `smart` actual, para comprobar que la traducción dice lo
+mismo que la descripción.
+
 ## 4. Cómo se combinan
 
 ```mermaid
