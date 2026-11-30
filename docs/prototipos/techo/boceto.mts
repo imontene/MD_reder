@@ -9,6 +9,8 @@
 //                `por` sends the edge along an outer corridor on that side of the drawing
 //   mismo_ancho: [[ids]] boxes the author wants equally wide (recorded; Mermaid sizes the boxes)
 // Subgraphs are drawn around their nodes; an edge to a subgraph starts or ends on its frame.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { toBorder } from "../../../src/render/mermaid-compose/engines/layered.ts";
 import type {
   LayoutPlan,
@@ -20,11 +22,24 @@ import type {
 export type Side = "arriba" | "abajo" | "izquierda" | "derecha";
 export interface Sketch {
   nodos: Record<string, [number, number]>;
-  rutas?: Record<string, { sale?: Side; entra?: Side; por?: Side }>;
+  rutas?: Record<string, { sale?: Side; entra?: Side; por?: Side; forma?: "recta" }>;
   mismo_ancho?: string[][];
+  /** Groups of boxes as tall as the tallest of them. */
+  mismo_alto?: string[][];
+  /** Boxes that span several columns: { id: [first column, last column] }. */
+  abarca?: Record<string, [number, number]>;
 }
 
 const COL_GAP = 48;
+/** Shapes Mermaid draws at the width the plan gives. */
+const RECT = new Set(["squareRect", "rect", "round", "rounded", "roundedRect"]);
+/** Round shapes; one holding a short sign ("+") is drawn small. */
+const ROUND = new Set(["circle", "circ", "doublecircle", "dbl-circ"]);
+/** Size asked of Mermaid for a small round sign, and the size it then draws (about). */
+const SMALL_ROUND_ASKED = 40;
+const SMALL_ROUND_DRAWN = 86;
+/** Width added to a group asked to be equally wide (see mismo_ancho). */
+const EQUAL_MARGIN = 32;
 const ROW_GAP = 56;
 const FRAME_PAD = 16;
 const STUB = 24;
@@ -35,11 +50,45 @@ interface Box extends Point {
   h: number;
 }
 
-export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number): LayoutPlan {
+/**
+ * The plan of a sketch. `drawn`: the sizes in `g` are those Mermaid drew in a first pass, so
+ * an equal-width group needs no extra margin and small round signs keep their drawn size.
+ */
+export function planSketch(
+  g: MeasuredGraph,
+  sketch: Sketch,
+  labelShift: number,
+  drawn = false,
+): LayoutPlan {
   const node = new Map(g.nodes.map((n) => [n.id, n]));
   const missing = g.nodes.filter((n) => !sketch.nodos[n.id]).map((n) => n.id);
   if (missing.length) throw new Error(`sketch misses ${missing.join(", ")}`);
   const framed = g.clusters.length > 0;
+
+  // Sizes: as measured, except equal widths asked for and small round signs (a "+" in a
+  // circle); Mermaid draws its rectangles at the width the plan gives (plan.sizes).
+  const dims = new Map(g.nodes.map((n) => [n.id, { w: n.width, h: n.height }]));
+  const sizes: NonNullable<LayoutPlan["sizes"]> = {};
+  for (const n of g.nodes)
+    if (ROUND.has(n.shape) && n.label.replace(/<[^>]*>/g, "").trim().length <= 3) {
+      if (!drawn) dims.set(n.id, { w: SMALL_ROUND_DRAWN, h: SMALL_ROUND_DRAWN });
+      sizes[n.id] = { width: SMALL_ROUND_ASKED, height: SMALL_ROUND_ASKED };
+    }
+  // Mermaid may draw a rectangle wider than measured once it is given a width (it wraps the
+  // label again): asking a margin more keeps the group really equal.
+  for (const group of sketch.mismo_ancho ?? []) {
+    const ids = group.filter((id) => RECT.has(node.get(id)?.shape ?? ""));
+    const w = Math.max(...ids.map((id) => dims.get(id)!.w)) + (drawn ? 0 : EQUAL_MARGIN);
+    for (const id of ids) dims.get(id)!.w = w;
+  }
+  for (const group of sketch.mismo_alto ?? []) {
+    const ids = group.filter((id) => RECT.has(node.get(id)?.shape ?? ""));
+    const h = Math.max(...ids.map((id) => dims.get(id)!.h));
+    for (const id of ids) dims.get(id)!.h = h;
+  }
+  for (const id of new Set([...(sketch.mismo_ancho ?? []), ...(sketch.mismo_alto ?? [])].flat()))
+    if (RECT.has(node.get(id)?.shape ?? ""))
+      sizes[id] = { width: dims.get(id)!.w, height: dims.get(id)!.h };
 
   // Grid: integer rows and columns get the size of their largest node; halves sit between.
   const cells = Object.entries(sketch.nodos).filter(([id]) => node.has(id));
@@ -47,12 +96,26 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     const v = cells.map(([, p]) => p[k]);
     return [Math.floor(Math.min(...v)), Math.ceil(Math.max(...v))] as const;
   };
+  // A frame whose nodes all sit in one column makes the column as wide as its title.
+  const titleOfColumn = new Map<number, number>();
+  for (const c of g.clusters) {
+    const cols = new Set(
+      g.nodes
+        .filter((n) => n.parentId === c.id && sketch.nodos[n.id])
+        .map((n) => sketch.nodos[n.id]![1]),
+    );
+    if (cols.size === 1) {
+      const col = [...cols][0]!;
+      titleOfColumn.set(col, Math.max(titleOfColumn.get(col) ?? 0, c.titleWidth));
+    }
+  }
   const size = (k: 0 | 1, i: number) =>
     Math.max(
       0,
+      k === 1 ? (titleOfColumn.get(i) ?? 0) : 0,
       ...cells
         .filter(([, p]) => p[k] === i)
-        .map(([id]) => (k === 0 ? node.get(id)!.height : node.get(id)!.width)),
+        .map(([id]) => (k === 0 ? dims.get(id)!.h : dims.get(id)!.w)),
     );
   /** Gap after row/column i: room for the labels of the edges that cross it. */
   const gapAfter = (k: 0 | 1, i: number) => {
@@ -88,8 +151,18 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
   const xOf = axis(1);
   const boxes = new Map<string, Box>();
   for (const [id, [r, c]] of cells) {
-    const n = node.get(id)!;
-    boxes.set(id, { x: xOf(c), y: yOf(r), w: n.width, h: n.height });
+    const d = dims.get(id)!;
+    boxes.set(id, { x: xOf(c), y: yOf(r), w: d.w, h: d.h });
+  }
+  // Boxes that span columns: from the left edge of the first to the right edge of the last.
+  for (const [id, [c1, c2]] of Object.entries(sketch.abarca ?? {})) {
+    const b = boxes.get(id);
+    if (!b || !RECT.has(node.get(id)!.shape)) continue;
+    const left = xOf(c1) - size(1, c1) / 2;
+    const right = xOf(c2) + size(1, c2) / 2;
+    b.x = (left + right) / 2;
+    b.w = Math.max(b.w, right - left);
+    sizes[id] = { width: b.w, height: b.h };
   }
 
   // Frames around their nodes (nested ones too), with the title band on top.
@@ -119,7 +192,79 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     const w = Math.max(x1 - x0, c.titleWidth + 2 * FRAME_PAD);
     const box = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w, h: y1 - y0 };
     boxes.set(c.id, box);
-    clusters[c.id] = { x: box.x, y: box.y, width: box.w, height: box.h };
+  }
+  // Top-level frames read as one block: side by side they share top and bottom, stacked they
+  // share left and right (the author, on the first sample of sketches).
+  const tops = g.clusters.filter((c) => !c.parentId && boxes.has(c.id)).map((c) => c.id);
+  const edgesOf = (b: Box) => ({
+    x0: b.x - b.w / 2,
+    x1: b.x + b.w / 2,
+    y0: b.y - b.h / 2,
+    y1: b.y + b.h / 2,
+  });
+  for (let changed = true, guard = 0; changed && guard < 10; guard++) {
+    changed = false;
+    for (const [i, a] of tops.entries())
+      for (const b of tops.slice(i + 1)) {
+        const [p, q] = [edgesOf(boxes.get(a)!), edgesOf(boxes.get(b)!)];
+        // Neighbours only: overlapping over more than half of the smaller frame.
+        const shareY =
+          (Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0)) / Math.min(p.y1 - p.y0, q.y1 - q.y0);
+        const shareX =
+          (Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) / Math.min(p.x1 - p.x0, q.x1 - q.x0);
+        const overlapY = shareY > 0.5;
+        const overlapX = shareX > 0.5;
+        const apartX = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) <= 1;
+        const apartY = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) <= 1;
+        let next: [typeof p, typeof q] | undefined;
+        if (overlapY && apartX && (Math.abs(p.y0 - q.y0) > 0.5 || Math.abs(p.y1 - q.y1) > 0.5)) {
+          const [y0, y1] = [Math.min(p.y0, q.y0), Math.max(p.y1, q.y1)];
+          next = [
+            { ...p, y0, y1 },
+            { ...q, y0, y1 },
+          ];
+        } else if (
+          overlapX &&
+          apartY &&
+          (Math.abs(p.x0 - q.x0) > 0.5 || Math.abs(p.x1 - q.x1) > 0.5)
+        ) {
+          const [x0, x1] = [Math.min(p.x0, q.x0), Math.max(p.x1, q.x1)];
+          next = [
+            { ...p, x0, x1 },
+            { ...q, x0, x1 },
+          ];
+        }
+        // Never at the cost of running into another frame.
+        if (
+          next &&
+          tops.some((o) => {
+            if (o === a || o === b) return false;
+            const r = edgesOf(boxes.get(o)!);
+            return next!.some(
+              (e) =>
+                Math.min(e.x1, r.x1) - Math.max(e.x0, r.x0) > 1 &&
+                Math.min(e.y1, r.y1) - Math.max(e.y0, r.y0) > 1,
+            );
+          })
+        )
+          next = undefined;
+        if (!next) continue;
+        changed = true;
+        for (const [id, e] of [
+          [a, next[0]],
+          [b, next[1]],
+        ] as const)
+          boxes.set(id, {
+            x: (e.x0 + e.x1) / 2,
+            y: (e.y0 + e.y1) / 2,
+            w: e.x1 - e.x0,
+            h: e.y1 - e.y0,
+          });
+      }
+  }
+  for (const c of g.clusters) {
+    const box = boxes.get(c.id);
+    if (box) clusters[c.id] = { x: box.x, y: box.y, width: box.w, height: box.h };
   }
 
   // Sides of each edge: as the sketch says, else from where the other end is.
@@ -147,8 +292,28 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     const p = boxes.get(e.from)!;
     const q = boxes.get(e.to)!;
     const rule = sketch.rutas?.[`${e.from}>${e.to}`] ?? {};
-    const [s1, s2] = facing(p, q);
-    return { e, p, q, sale: rule.sale ?? s1, entra: rule.entra ?? s2, por: rule.por };
+    // Different rows of the sketch: down and in from the top; the same row: sideways.
+    const [ra, rb] = [sketch.nodos[e.from], sketch.nodos[e.to]];
+    const [s1, s2]: [Side, Side] =
+      ra && rb && Math.abs(ra[0] - rb[0]) >= 1
+        ? ra[0] < rb[0]
+          ? ["abajo", "arriba"]
+          : ["arriba", "abajo"]
+        : ra && rb && Math.abs(ra[0] - rb[0]) < 1e-9
+          ? ra[1] < rb[1]
+            ? ["derecha", "izquierda"]
+            : ["izquierda", "derecha"]
+          : facing(p, q);
+    return {
+      e,
+      p,
+      q,
+      sale: rule.sale ?? s1,
+      entra: rule.entra ?? s2,
+      por: rule.por,
+      forma: rule.forma,
+      explicit: rule.sale !== undefined || rule.entra !== undefined,
+    };
   });
   // One point per edge end on each side, spread along it in the order of the other ends.
   const ends: End[] = routes.flatMap((r) => [
@@ -156,6 +321,8 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     { edge: r.e.id, id: r.e.to, side: r.entra, toward: r.p },
   ]);
   const portOf = new Map<string, Point>();
+  const endsOn = new Map<string, number>();
+  for (const x of ends) endsOn.set(`${x.id}|${x.side}`, (endsOn.get(`${x.id}|${x.side}`) ?? 0) + 1);
   for (const [key, group] of groupBy(ends, (x) => `${x.id}|${x.side}`)) {
     const id = key.split("|")[0]!;
     const b = boxes.get(id)!;
@@ -186,7 +353,22 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     const a = portOf.get(`${r.e.id}|${r.e.from}|${r.sale}`)!;
     const b = portOf.get(`${r.e.id}|${r.e.to}|${r.entra}`)!;
     let pts: Point[];
-    if (r.por) {
+    // Three or more arrows from one side fan out in straight lines: elbows on a shared level
+    // ran together and were hard to follow (the author, on the first sample).
+    const fan =
+      (endsOn.get(`${r.e.from}|${r.sale}`) ?? 0) >= 3 ||
+      (endsOn.get(`${r.e.to}|${r.entra}`) ?? 0) >= 3;
+    const straight = r.forma === "recta" || (fan && !r.por && !r.explicit);
+    if (straight) {
+      // A straight line from a diamond or a circle starts on its real border, towards the
+      // other end (a fan out of a decision).
+      const from = node.get(r.e.from);
+      const to = node.get(r.e.to);
+      pts = [
+        from && !RECT.has(from.shape) ? rayToBorder(r.p, b, from.shape) : a,
+        to && !RECT.has(to.shape) ? rayToBorder(r.q, a, to.shape) : b,
+      ];
+    } else if (r.por) {
       const k = corridors.get(r.por) ?? 0;
       corridors.set(r.por, k + 1);
       // Far enough out that the edge's label, centred on the corridor, clears the drawing.
@@ -253,7 +435,7 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     edges[r.e.id] = {
       points: pts,
       exact: true,
-      curve: "rounded",
+      curve: straight ? "linear" : "rounded",
       ...(r.e.label ? { label } : {}),
     };
   }
@@ -268,6 +450,7 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
     clusters,
     edges,
     labelShift,
+    ...(Object.keys(sizes).length ? { sizes } : {}),
     width: Math.max(...xs) - Math.min(...xs),
     height: Math.max(...ys) - Math.min(...ys),
   };
@@ -275,8 +458,39 @@ export function planSketch(g: MeasuredGraph, sketch: Sketch, labelShift: number)
 
 const dist = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);
 
+/** Where a ray from a box's centre towards `toward` leaves a diamond or an ellipse. */
+function rayToBorder(b: Box, toward: Point, shape: string): Point {
+  const dx = toward.x - b.x;
+  const dy = toward.y - b.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const [ux, uy] = [dx / len, dy / len];
+  const [hw, hh] = [b.w / 2, b.h / 2];
+  const diamond = /diamond|question|decision|diam/.test(shape);
+  const round = /circle|circ|ellipse/.test(shape);
+  const t = diamond
+    ? 1 / (Math.abs(ux) / hw + Math.abs(uy) / hh)
+    : round
+      ? 1 / Math.sqrt((ux / hw) ** 2 + (uy / hh) ** 2)
+      : Math.min(
+          Math.abs(ux) > 1e-9 ? hw / Math.abs(ux) : Infinity,
+          Math.abs(uy) > 1e-9 ? hh / Math.abs(uy) : Infinity,
+        );
+  return { x: b.x + ux * t, y: b.y + uy * t };
+}
+
 function groupBy<T>(items: T[], key: (x: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const x of items) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
   return m;
+}
+
+/** Every sketch of the folder: bocetos.json and bocetos-*.json, merged (later files win). */
+export function loadSketches(folder: string): Record<string, Sketch> {
+  return Object.assign(
+    {},
+    ...readdirSync(folder)
+      .filter((f) => /^bocetos(-.+)?\.json$/.test(f))
+      .sort()
+      .map((f) => JSON.parse(readFileSync(join(folder, f), "utf8")) as Record<string, Sketch>),
+  );
 }

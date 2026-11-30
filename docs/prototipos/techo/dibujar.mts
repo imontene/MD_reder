@@ -13,9 +13,10 @@ import { BrowserSession } from "../../../src/render/browser.ts";
 import { fontFaceCss } from "../../../src/render/fonts.ts";
 import { mermaidConfig, openMermaidPage, renderMermaid } from "../../../src/render/mermaid.ts";
 import { finishDiagram, SUBGRAPH_TITLE_MARGIN } from "../../../src/render/mermaid-style.ts";
+import { failures, measureDrawing } from "../../../src/render/mermaid-score.ts";
 import { measure, place, wellFormed } from "../../../src/render/mermaid-compose/index.ts";
 import type { MermaidBlock } from "../../../src/markdown/env.ts";
-import { planSketch, type Sketch } from "./boceto.mts";
+import { loadSketches, planSketch } from "./boceto.mts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FIT = { width: 642, height: Math.round(((297 - 40 - 6) * 96) / 25.4) };
@@ -25,10 +26,7 @@ const STRUCTURE = /^\s*%%\s*@(archetype|spine|sidecar|nota)\s*:/i;
 const labelsFile = process.argv[2] ?? join(here, "etiquetas-autor.md");
 const only = new Set(process.argv.slice(3));
 const text = readFileSync(labelsFile, "utf8").replace(/\r\n/g, "\n");
-const sketches = JSON.parse(readFileSync(join(here, "bocetos.json"), "utf8")) as Record<
-  string,
-  Sketch
->;
+const sketches = loadSketches(here);
 
 interface Entry {
   id: string;
@@ -54,15 +52,38 @@ const themeVariables = mermaidThemeVariables("antigravity");
 const config = mermaidConfig("base", "manrope", FONT_PX, undefined, themeVariables);
 const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
 const sections: string[] = [];
+const report: string[] = [];
 for (const e of entries) {
   let sketchSvg: string;
   try {
     const g = await measure(page, e.source, `${e.id}-m`, config);
     if ("error" in g || !wellFormed(g)) throw new Error("error" in g ? g.error : "bad graph");
-    const plan = planSketch(g, sketches[e.id]!, labelShift);
-    const drawn = await place(page, e.source, `${e.id}-b`, config, plan);
+    // Two passes: Mermaid may draw a box it is given a width for larger than measured (it
+    // wraps the label again), so the second plan uses the sizes it drew the first time.
+    const first = await place(
+      page,
+      e.source,
+      `${e.id}-b1`,
+      config,
+      planSketch(g, sketches[e.id]!, labelShift),
+    );
+    if ("error" in first) throw new Error(first.error);
+    const drawnSizes = {
+      ...g,
+      nodes: g.nodes.map((n) => ({ ...n, ...(first.placed.nodes[n.id] ?? {}) })),
+    };
+    const drawn = await place(
+      page,
+      e.source,
+      `${e.id}-b`,
+      config,
+      planSketch(drawnSizes, sketches[e.id]!, labelShift, true),
+    );
     if ("error" in drawn) throw new Error(drawn.error);
     sketchSvg = finishDiagram(drawn.svg);
+    const m = await measureDrawing(page, sketchSvg, FIT);
+    const bad = failures(m);
+    report.push(`${e.id}\t${m.scale.toFixed(2)}\t${bad.join("; ") || "ok"}`);
   } catch (error) {
     sketchSvg = `<p class="error">${escapeHtml(String((error as Error).message ?? error))}</p>`;
   }
@@ -112,4 +133,5 @@ foreignObject p { margin: 0; }
 ${sections.join("\n")}
 </body></html>`,
 );
-console.log(`${sections.length} diagramas en revision.html`);
+writeFileSync(join(here, "revision.tsv"), "id\tescala\tcondiciones\n" + report.join("\n") + "\n");
+console.log(`${sections.length} diagramas en revision.html; condiciones en revision.tsv`);

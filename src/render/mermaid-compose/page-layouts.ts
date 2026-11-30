@@ -60,6 +60,8 @@ const PLACE = `{ name: "${PLACE_LAYOUT_NAME}", loader: async () => ({ render: as
   for (const n of data.nodes.filter((n) => !n.isGroup)) {
     const p = plan.nodes[n.id];
     if (!p) throw new Error("mdr-place: no position for node " + n.id);
+    const size = plan.sizes && plan.sizes[n.id];
+    if (size) { n.width = size.width; n.height = size.height; }
     const el = await h.insertNode(nodesG, n, { config: data.config, dir: data.direction });
     n.x = p.x;
     n.y = p.y;

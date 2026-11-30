@@ -307,6 +307,44 @@ cada caja en una cuadrícula y cómo corren algunas flechas.
   lado que dice el boceto o, si no lo dice, por el que mira a la otra caja. Los pasillos corren
   por fuera del dibujo, y el final de cada flecha llega al borde real de la forma.
 
+**Primera muestra revisada por el autor (10 bocetos, 30-nov-2026).** El autor dio por fieles 7 de
+los 10 bocetos. Sus otros comentarios piden mejoras del realizador, no de la traducción, y ya
+están incorporadas:
+
+- **Marcos como un solo bloque.** Marcos vecinos lado a lado comparten arriba y abajo, y
+  apilados comparten izquierda y derecha. Se igualan solo si se solapan en más de la mitad del
+  menor, y nunca si eso los hace chocar con otro marco.
+- **Anchos de bloque.** Se agregan `abarca: { id: [columna inicial, columna final] }`, para una
+  caja que cubre varias columnas, y `mismo_alto`.
+  - Mermaid dibuja sus rectángulos al tamaño que pide el plan (`plan.sizes`).
+  - Como al recibir un ancho vuelve a partir el texto, el boceto se dibuja dos veces: la
+    segunda planifica con los tamaños que Mermaid dibujó en la primera.
+- **Abanicos.** Tres o más flechas por un mismo lado de una caja salen en línea recta; con
+  codos al mismo nivel se juntaban y costaba seguirlas. `forma: "recta"` pide lo mismo para una
+  flecha suelta. Desde un rombo o un círculo, la línea arranca en su borde real.
+- **Círculos de un signo** (un «+»): se dibujan pequeños.
+- **Lados según la cuadrícula.** Entre filas distintas, la flecha sale por abajo y entra por
+  arriba; en la misma fila, de lado.
+
+**Traducción de los 92 (30-nov-2026).** Los otros 82 los tradujeron cuatro agentes en
+paralelo, con las convenciones de la muestra. `validar.mts` comprueba que cada boceto ubica todas
+las cajas, una vez cada una, y que sus rutas nombran aristas que existen: 92 de 92.
+
+**Medido con las condiciones obligatorias del criterio:**
+
+- 84 de 92 bocetos las cumplen todas.
+- 6 imprimen con letra por debajo de 0,5, porque la descripción pide filas muy anchas.
+- 2 tienen una arista que atraviesa una caja.
+
+**Lo que el formato todavía no expresa** (según los agentes que tradujeron):
+
+1. **Posición de los rótulos.** Encima o debajo de su flecha, o junto a su salida. Es lo más
+   frecuente: aparece en cerca de la mitad de las descripciones.
+2. **Ancho de un marco.**
+3. **Alineación del texto dentro de las cajas** (a la izquierda).
+4. **Separaciones regulares.** Un mismo hueco entre cajas de altura distinta.
+5. **Cuál de dos flechas opuestas va arriba,** en las idas y vueltas paralelas.
+
 `dibujar.mts` arma una página de revisión. En ella, el boceto de cada diagrama aparece junto a
 la descripción del autor y al dibujo `smart` actual, para comprobar que la traducción dice lo
 mismo que la descripción.

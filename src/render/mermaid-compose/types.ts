@@ -86,6 +86,11 @@ export interface LayoutPlan {
   edges: Record<string, PlannedEdge>;
   /** Mermaid adds half the subgraph title margin to every edge label's y (rule 2). */
   labelShift: number;
+  /**
+   * Boxes to draw larger than measured (width and height), e.g. to give siblings one width.
+   * Mermaid's rectangles grow to it; shapes that size themselves from their label may not.
+   */
+  sizes?: Record<string, { width: number; height: number }>;
   /** Size of the drawing, to score the plan before drawing it. */
   width: number;
   height: number;
