@@ -26,11 +26,16 @@ export interface Sketch {
   mismo_ancho?: string[][];
   /** Groups of boxes as tall as the tallest of them. */
   mismo_alto?: string[][];
-  /** Boxes that span several columns: { id: [first column, last column] }. */
-  abarca?: Record<string, [number, number]>;
+  /**
+   * Boxes that span several columns, { id: [first column, last column] }, or as wide as a
+   * frame, { id: "frame id" }.
+   */
+  abarca?: Record<string, [number, number] | string>;
 }
 
 const COL_GAP = 48;
+/** Least distance between consecutive columns, so that an empty column still spaces. */
+const COL_STEP_MIN = 40;
 /** Shapes Mermaid draws at the width the plan gives. */
 const RECT = new Set(["squareRect", "rect", "round", "rounded", "roundedRect"]);
 /** Round shapes; one holding a short sign ("+") is drawn small. */
@@ -44,6 +49,8 @@ const ROW_GAP = 56;
 const FRAME_PAD = 16;
 const STUB = 24;
 const CORRIDOR = 28;
+/** Distance between the levels of elbows into the same side of a box. */
+const LEVEL_GAP = 10;
 
 interface Box extends Point {
   w: number;
@@ -59,6 +66,8 @@ export function planSketch(
   sketch: Sketch,
   labelShift: number,
   drawn = false,
+  /** How much wider than asked Mermaid drew each box last time (it pads long labels). */
+  bias: Record<string, number> = {},
 ): LayoutPlan {
   const node = new Map(g.nodes.map((n) => [n.id, n]));
   const missing = g.nodes.filter((n) => !sketch.nodos[n.id]).map((n) => n.id);
@@ -86,9 +95,15 @@ export function planSketch(
     const h = Math.max(...ids.map((id) => dims.get(id)!.h));
     for (const id of ids) dims.get(id)!.h = h;
   }
+  // Only the height asked for is fixed; otherwise Mermaid sets it from the label at the new
+  // width (a box made wider needs fewer lines).
+  const tall = new Set((sketch.mismo_alto ?? []).flat());
   for (const id of new Set([...(sketch.mismo_ancho ?? []), ...(sketch.mismo_alto ?? [])].flat()))
     if (RECT.has(node.get(id)?.shape ?? ""))
-      sizes[id] = { width: dims.get(id)!.w, height: dims.get(id)!.h };
+      sizes[id] = {
+        width: dims.get(id)!.w - (bias[id] ?? 0),
+        height: tall.has(id) ? dims.get(id)!.h : 0,
+      };
 
   // Grid: integer rows and columns get the size of their largest node; halves sit between.
   const cells = Object.entries(sketch.nodos).filter(([id]) => node.has(id));
@@ -120,7 +135,24 @@ export function planSketch(
   /** Gap after row/column i: room for the labels of the edges that cross it. */
   const gapAfter = (k: 0 | 1, i: number) => {
     let gap = k === 0 ? ROW_GAP : COL_GAP;
-    if (framed) gap += 2 * FRAME_PAD + 24;
+    // Room for frame borders and titles only between boxes of different frames.
+    const frameOf = (id: string) => {
+      let p = node.get(id)?.parentId;
+      while (p && g.clusters.find((c) => c.id === p)?.parentId)
+        p = g.clusters.find((c) => c.id === p)!.parentId;
+      return p ?? "";
+    };
+    const on = (j: number) =>
+      new Set(
+        cells
+          .filter(([, p]) => Math.floor(p[k]) === j || Math.ceil(p[k]) === j)
+          .map(([id]) => frameOf(id)),
+      );
+    if (framed) {
+      const [here, next] = [on(i), on(i + 1)];
+      const same = here.size === 1 && next.size === 1 && [...here][0] === [...next][0];
+      if (!same) gap += 2 * FRAME_PAD + 24;
+    }
     for (const e of g.edges.filter((e) => e.label)) {
       const [a, b] = [sketch.nodos[e.from], sketch.nodos[e.to]];
       if (!a || !b) continue;
@@ -148,21 +180,104 @@ export function planSketch(
     };
   };
   const yOf = axis(0);
-  const xOf = axis(1);
+  const xOf = columns();
+
+  /**
+   * Column centres from constraints between boxes that share a row band (rows less than one
+   * apart): each pair as far apart as their half widths, the gap and the label of an edge
+   * between them need. A wide box does not push columns it shares no row with (the author, on
+   * d30), and boxes two columns apart in one row still keep clear (d73). Halves sit midway.
+   */
+  function columns(): (v: number) => number {
+    const [lo, hi] = span(1);
+    const x = new Map<number, number>();
+    for (let c = lo; c <= hi; c++) x.set(c, (c - lo) * COL_STEP_MIN);
+    const at = (v: number) => {
+      const f = Math.floor(v);
+      const c = Math.ceil(v);
+      return f === c ? x.get(f)! : x.get(f)! + (x.get(c)! - x.get(f)!) * (v - f);
+    };
+    const frameOf = (id: string) => {
+      let p = node.get(id)?.parentId;
+      while (p && g.clusters.find((k) => k.id === p)?.parentId)
+        p = g.clusters.find((k) => k.id === p)!.parentId;
+      return p ?? "";
+    };
+    const widthOf = (id: string, c: number) =>
+      Math.max(dims.get(id)!.w, Number.isInteger(c) ? (titleOfColumn.get(c) ?? 0) : 0);
+    const free = cells.filter(([id]) => !Array.isArray(sketch.abarca?.[id]));
+    const pairs: { ci: number; cj: number; need: number }[] = [];
+    for (const [i, [a, pa]] of free.entries())
+      for (const [b, pb] of free.slice(i + 1)) {
+        if (Math.abs(pa[0] - pb[0]) >= 1 || Math.abs(pa[1] - pb[1]) < 1e-9) continue;
+        const [l, r] =
+          pa[1] < pb[1]
+            ? ([
+                [a, pa],
+                [b, pb],
+              ] as const)
+            : ([
+                [b, pb],
+                [a, pa],
+              ] as const);
+        let gap = COL_GAP;
+        if (framed && frameOf(l[0]) !== frameOf(r[0])) gap += 2 * FRAME_PAD + 24;
+        for (const e of g.edges)
+          if (e.label && ((e.from === a && e.to === b) || (e.from === b && e.to === a)))
+            gap = Math.max(gap, e.labelWidth + 2 * STUB);
+        pairs.push({
+          ci: l[1][1],
+          cj: r[1][1],
+          need: (widthOf(l[0], l[1][1]) + widthOf(r[0], r[1][1])) / 2 + gap,
+        });
+      }
+    // A box spanning columns keeps clear of the boxes beside its first and last columns.
+    for (const [id, spanCols] of Object.entries(sketch.abarca ?? {})) {
+      const p = sketch.nodos[id];
+      if (!Array.isArray(spanCols) || !p) continue;
+      const [c1, c2] = spanCols;
+      for (const [o, po] of free) {
+        if (o === id || Math.abs(po[0] - p[0]) >= 1) continue;
+        const gap = COL_GAP + (framed && frameOf(o) !== frameOf(id) ? 2 * FRAME_PAD + 24 : 0);
+        if (po[1] > c2)
+          pairs.push({ ci: c2, cj: po[1], need: size(1, c2) / 2 + widthOf(o, po[1]) / 2 + gap });
+        else if (po[1] < c1)
+          pairs.push({ ci: po[1], cj: c1, need: widthOf(o, po[1]) / 2 + size(1, c1) / 2 + gap });
+      }
+    }
+    // Columns only ever move right, so a few sweeps settle every constraint.
+    for (let sweep = 0; sweep < 200; sweep++) {
+      let moved = false;
+      for (const { ci, cj, need } of pairs) {
+        const have = at(cj) - at(ci);
+        if (have >= need - 0.01) continue;
+        // Shifting every column right of ci moves cj by 1 (or 1/2 for a half whose left
+        // column is not shifted) and ci by 1/2 when ci is a half.
+        const dj = Math.floor(cj) > ci ? 1 : 0.5;
+        const di = Number.isInteger(ci) ? 0 : 0.5;
+        const shift = (need - have) / (dj - di);
+        for (const c of x.keys()) if (c > ci) x.set(c, x.get(c)! + shift);
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return at;
+  }
   const boxes = new Map<string, Box>();
   for (const [id, [r, c]] of cells) {
     const d = dims.get(id)!;
     boxes.set(id, { x: xOf(c), y: yOf(r), w: d.w, h: d.h });
   }
   // Boxes that span columns: from the left edge of the first to the right edge of the last.
-  for (const [id, [c1, c2]] of Object.entries(sketch.abarca ?? {})) {
+  for (const [id, span] of Object.entries(sketch.abarca ?? {})) {
     const b = boxes.get(id);
-    if (!b || !RECT.has(node.get(id)!.shape)) continue;
+    if (!b || !RECT.has(node.get(id)!.shape) || !Array.isArray(span)) continue;
+    const [c1, c2] = span;
     const left = xOf(c1) - size(1, c1) / 2;
     const right = xOf(c2) + size(1, c2) / 2;
     b.x = (left + right) / 2;
     b.w = Math.max(b.w, right - left);
-    sizes[id] = { width: b.w, height: b.h };
+    sizes[id] = { width: b.w - (bias[id] ?? 0), height: 0 };
   }
 
   // Frames around their nodes (nested ones too), with the title band on top.
@@ -266,6 +381,15 @@ export function planSketch(
     const box = boxes.get(c.id);
     if (box) clusters[c.id] = { x: box.x, y: box.y, width: box.w, height: box.h };
   }
+  // Boxes as wide as a frame: { id: "frame" } (the author, on d57).
+  for (const [id, span] of Object.entries(sketch.abarca ?? {})) {
+    const b = boxes.get(id);
+    const f = typeof span === "string" ? boxes.get(span) : undefined;
+    if (!b || !f || !RECT.has(node.get(id)!.shape)) continue;
+    b.x = f.x;
+    b.w = Math.max(b.w, f.w);
+    sizes[id] = { width: b.w - (bias[id] ?? 0), height: 0 };
+  }
 
   // Sides of each edge: as the sketch says, else from where the other end is.
   const all = [...boxes.values()];
@@ -299,7 +423,7 @@ export function planSketch(
         ? ra[0] < rb[0]
           ? ["abajo", "arriba"]
           : ["arriba", "abajo"]
-        : ra && rb && Math.abs(ra[0] - rb[0]) < 1e-9
+        : ra && rb && Math.abs(ra[1] - rb[1]) >= 0.5
           ? ra[1] < rb[1]
             ? ["derecha", "izquierda"]
             : ["izquierda", "derecha"]
@@ -345,13 +469,23 @@ export function planSketch(
     });
   }
 
-  const corridors = new Map<Side, number>();
   const isV = (s: Side) => s === "arriba" || s === "abajo";
+  // Elbows into one side of a box, or out of one, each at its own level, so their horizontal
+  // stretches never run together.
+  const levelOf = new Map<string, number>();
+  for (const [, group] of groupBy(
+    routes.filter((r) => isV(r.sale) && isV(r.entra) && r.sale !== r.entra),
+    (r) => `${r.e.to}|${r.entra}`,
+  )) {
+    group.sort((u, v) => u.p.x - v.p.x);
+    group.forEach((r, i) => levelOf.set(r.e.id, i - (group.length - 1) / 2));
+  }
+  const corridors = new Map<Side, number>();
   const edges: Record<string, PlannedEdge> = {};
   const extra: Point[] = [];
   for (const r of routes) {
-    const a = portOf.get(`${r.e.id}|${r.e.from}|${r.sale}`)!;
-    const b = portOf.get(`${r.e.id}|${r.e.to}|${r.entra}`)!;
+    let a = portOf.get(`${r.e.id}|${r.e.from}|${r.sale}`)!;
+    let b = portOf.get(`${r.e.id}|${r.e.to}|${r.entra}`)!;
     let pts: Point[];
     // Three or more arrows from one side fan out in straight lines: elbows on a shared level
     // ran together and were hard to follow (the author, on the first sample).
@@ -390,7 +524,14 @@ export function planSketch(
         const y = r.sale === "arriba" ? Math.min(a.y, b.y) - STUB : Math.max(a.y, b.y) + STUB;
         pts = [a, { x: a.x, y }, { x: b.x, y }, b];
       } else {
-        const m = (a.y + b.y) / 2;
+        // Straight down (or up) when one end lies over the other box: a port under each
+        // source instead of elbows meeting on one level (the author, on d30).
+        const inside = (x: number, box: Box) =>
+          x > box.x - box.w / 2 + 8 && x < box.x + box.w / 2 - 8;
+        if (Math.abs(a.x - b.x) >= 1 && inside(a.x, r.q)) b = { x: a.x, y: b.y };
+        else if (Math.abs(a.x - b.x) >= 1 && inside(b.x, r.p)) a = { x: b.x, y: a.y };
+        const k = levelOf.get(r.e.id) ?? 0;
+        const m = (a.y + b.y) / 2 + k * LEVEL_GAP;
         pts = Math.abs(a.x - b.x) < 1 ? [a, b] : [a, { x: a.x, y: m }, { x: b.x, y: m }, b];
       }
     } else if (!isV(r.sale) && !isV(r.entra)) {
@@ -414,6 +555,11 @@ export function planSketch(
     pts = pts.filter(
       (p, i) => i === 0 || Math.abs(p.x - pts[i - 1]!.x) + Math.abs(p.y - pts[i - 1]!.y) > 0.5,
     );
+    if (pts.length < 2)
+      pts = [
+        portOf.get(`${r.e.id}|${r.e.from}|${r.sale}`)!,
+        portOf.get(`${r.e.id}|${r.e.to}|${r.entra}`)!,
+      ];
     // The label in the middle of the longest stretch (before a middle point is added).
     let best = 0;
     for (let i = 1; i < pts.length - 1; i++)

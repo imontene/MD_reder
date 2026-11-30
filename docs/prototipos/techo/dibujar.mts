@@ -58,27 +58,28 @@ for (const e of entries) {
   try {
     const g = await measure(page, e.source, `${e.id}-m`, config);
     if ("error" in g || !wellFormed(g)) throw new Error("error" in g ? g.error : "bad graph");
-    // Two passes: Mermaid may draw a box it is given a width for larger than measured (it
-    // wraps the label again), so the second plan uses the sizes it drew the first time.
-    const first = await place(
-      page,
-      e.source,
-      `${e.id}-b1`,
-      config,
-      planSketch(g, sketches[e.id]!, labelShift),
-    );
-    if ("error" in first) throw new Error(first.error);
-    const drawnSizes = {
-      ...g,
-      nodes: g.nodes.map((n) => ({ ...n, ...(first.placed.nodes[n.id] ?? {}) })),
-    };
-    const drawn = await place(
-      page,
-      e.source,
-      `${e.id}-b`,
-      config,
-      planSketch(drawnSizes, sketches[e.id]!, labelShift, true),
-    );
+    // Mermaid may draw a box it is given a width for larger than measured (it wraps the label
+    // again): plan again with the sizes it drew, until they settle (five passes at most).
+    let sized = g;
+    let plan = planSketch(sized, sketches[e.id]!, labelShift);
+    let drawn = await place(page, e.source, `${e.id}-b0`, config, plan);
+    const bias: Record<string, number> = {};
+    for (let pass = 1; pass < 5 && !("error" in drawn); pass++) {
+      const placed = drawn.placed.nodes;
+      const changed = sized.nodes.some(
+        (n) =>
+          Math.abs((placed[n.id]?.width ?? n.width) - n.width) > 0.5 ||
+          Math.abs((placed[n.id]?.height ?? n.height) - n.height) > 0.5,
+      );
+      if (!changed) break;
+      // Mermaid pads a long label on top of the width asked: ask that much less next time.
+      for (const [id, asked] of Object.entries(plan.sizes ?? {}))
+        bias[id] =
+          (bias[id] ?? 0) + (placed[id]?.width ?? asked.width) - asked.width - (bias[id] ?? 0);
+      sized = { ...sized, nodes: sized.nodes.map((n) => ({ ...n, ...(placed[n.id] ?? {}) })) };
+      plan = planSketch(sized, sketches[e.id]!, labelShift, true, bias);
+      drawn = await place(page, e.source, `${e.id}-b${pass}`, config, plan);
+    }
     if ("error" in drawn) throw new Error(drawn.error);
     sketchSvg = finishDiagram(drawn.svg);
     const m = await measureDrawing(page, sketchSvg, FIT);

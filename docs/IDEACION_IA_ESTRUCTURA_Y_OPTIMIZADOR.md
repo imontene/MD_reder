@@ -330,11 +330,40 @@ están incorporadas:
 paralelo, con las convenciones de la muestra. `validar.mts` comprueba que cada boceto ubica todas
 las cajas, una vez cada una, y que sus rutas nombran aristas que existen: 92 de 92.
 
-**Medido con las condiciones obligatorias del criterio:**
+**Medido con las condiciones obligatorias del criterio** (primera versión del realizador):
 
 - 84 de 92 bocetos las cumplen todas.
 - 6 imprimen con letra por debajo de 0,5, porque la descripción pide filas muy anchas.
 - 2 tienen una arista que atraviesa una caja.
+
+**Segunda revisión del autor (30-nov-2026).** Todos sus comentarios están incorporados:
+
+- **d21:** las dos flechas del óvalo entran o salen por el costado exterior.
+- **d18 y d19:** las nueve cajas con el mismo ancho.
+- **d57:** la caja de abajo con el ancho del marco de arriba. Para eso, `abarca` acepta también
+  el id de un marco: `{ id: "marco" }`.
+- **d30:** el marco ya no está estirado y las flechas no se juntan.
+
+Lo de d30 cambió el realizador en tres puntos:
+
+1. **Columnas por restricciones.** Las columnas se ubican por restricciones entre las cajas
+   que comparten fila: cada par queda tan lejos como piden sus medios anchos, el hueco y el
+   rótulo de la flecha que las une. Así, una caja ancha no ensancha una columna con la que no
+   comparte fila, y dos cajas de una misma fila nunca se enciman. Es el principio de la vía B,
+   aplicado al eje horizontal.
+2. **Bajadas rectas.** Una flecha baja recta cuando su origen está sobre la caja de destino.
+   Si no, sus codos van a niveles distintos.
+3. **Huecos de marco.** El hueco extra para los marcos va solo entre cajas de marcos
+   distintos.
+
+Además, Mermaid suma un margen al ancho pedido cuando el texto es largo. El realizador mide ese
+desvío y lo descuenta, repitiendo hasta que los tamaños se estabilizan.
+
+**Resultado:** 80 de 92 bocetos cumplen todas las condiciones obligatorias. De los demás:
+
+- 8 imprimen con letra por debajo de 0,5 o muy cerca, por filas largas que piden las
+  descripciones;
+- 6 tienen alguna arista que atraviesa una caja. Esto lo resolverá el enrutado del motor.
 
 **Lo que el formato todavía no expresa** (según los agentes que tradujeron):
 
