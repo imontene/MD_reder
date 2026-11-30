@@ -430,6 +430,57 @@ pena trabajar las dos vías:
 - **Criterio:** hay que darle una medida de forma (alineación, tamaños iguales, simetría). Sin
   ella preferiría `smart` en muchos de los pares que el autor eligió.
 
+### 3.6 Prototipo de B2: búsqueda local sobre el boceto (30-nov-2026)
+
+`docs/prototipos/optimizador/` (`optimizador.mts`, `ejecutar.mts`, `galeria.mts`).
+
+**Cómo funciona.**
+
+1. **Punto de partida.** El dibujo que `smart` elige hoy (2.21.0), leído como boceto: cada caja
+   en la fila y la columna de su centro. Las cajas se miden con el ancho de ajuste que eligió
+   autofit, y en el eje del dibujo (girado, si `classic` se giró).
+2. **Movimientos.**
+   - Alinear una caja con una vecina, a través del eje principal.
+   - Centrar un padre sobre sus hijos.
+   - Mover una caja una columna.
+   - Intercambiar dos cajas de la misma fila.
+   - Partir una fila de cuatro o más en dos.
+   - Mandar por un pasillo lateral una arista que va contra el flujo o salta filas.
+   - Activar o desactivar las cajas iguales.
+
+   Ninguna arista cambia de sentido a lo largo del eje principal, y dos cajas nunca comparten
+   una celda.
+
+3. **Puntuación, en Node, sobre el plan** que hace el realizador de bocetos:
+   - las condiciones obligatorias, incluidos los marcos que se pisan;
+   - la retícula, la economía y el equilibrio del criterio;
+   - la legibilidad, con más peso que en el criterio, porque una letra más chica también hace
+     un dibujo más bajo;
+   - los rótulos que tocan cajas u otros rótulos.
+
+   Se sube por el mejor movimiento de cada paso mientras mejore, con un máximo de 2000 planes.
+
+4. **Elección.** El mejor plan se dibuja con Mermaid y compite con el dibujo actual por el
+   criterio calibrado (2.21.0).
+
+**Primeros resultados en los 92 diagramas del autor:**
+
+- 89 dibujos de B cumplen las condiciones obligatorias. Los bocetos de las descripciones del
+  autor cumplían 80.
+- El criterio prefiere B en 41: en 22 por la retícula, en el resto por más compacto o mejor
+  centrado. En 2 de ellos la letra baja más de 0,05.
+- Tiempo: 1,4 × `classic` de media y 2,3 × como máximo, dentro del límite de 5 ×.
+
+**Ajustes tras la primera pasada.**
+
+- Sin el ancho de ajuste de autofit, el punto de partida ya perdía letra.
+- Con poco peso de la legibilidad, la búsqueda achicaba la letra para ganar «más compacto»:
+  d03 pasaba de 0,97 a 0,60.
+- Sin revisar los marcos, metía un subgrafo dentro de otro (d61).
+
+**Galería ciega, ronda 4:** B frente al dibujo actual, en los 92 diagramas. Decide si B entra al
+producto.
+
 ## 4. Cómo se combinan
 
 ```mermaid
