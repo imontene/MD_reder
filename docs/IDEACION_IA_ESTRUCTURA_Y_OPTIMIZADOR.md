@@ -378,6 +378,58 @@ desvío y lo descuenta, repitiendo hasta que los tamaños se estabilizan.
 la descripción del autor y al dibujo `smart` actual, para comprobar que la traducción dice lo
 mismo que la descripción.
 
+### 3.5 Resultado del techo: galería ciega, ronda 3 (30-nov-2026)
+
+**Qué se votó.** Para cada uno de los 92 diagramas, el boceto (lo que pide la descripción del
+autor, dibujado con `boceto.mts`) frente a lo que dibuja hoy `smart`, en A4 con el tema
+antigravity. El orden y el lado de cada dibujo se sortearon (`docs/prototipos/techo/galeria.mts`).
+No es del todo ciega: el autor escribió las descripciones y puede reconocer el boceto.
+
+**Votos.**
+
+|                           |    Boceto | `smart` actual |   Iguales |
+| ------------------------- | --------: | -------------: | --------: |
+| Los 92 diagramas          | 59 (64 %) |      23 (25 %) | 10 (11 %) |
+| Los 80 bocetos sin fallas | 53 (66 %) |      17 (21 %) | 10 (13 %) |
+
+- Sin contar empates, el boceto gana el **72 %** de los pares (76 % entre los bocetos sin
+  fallas).
+- `smart` dibuja hoy con `classic` en 69 diagramas. Ahí el boceto gana 40, pierde 19 y empata 10.
+- Frente a los motores propios, el boceto gana 19 de 23: anillo 5-0, hub 3-0, capas 7-2,
+  bento 2-1 y serpentina 2-1. La descripción del autor supera también a los arquetipos.
+- **La forma pesa más que el tamaño.** En 24 de los 59 triunfos el boceto imprime con letra más
+  pequeña que `smart` (más de 0,05 de escala). El criterio calibrado (§7.7) no ve la forma, así
+  que habría elegido `smart` en esos casos.
+- **Motivos marcados.** Cuando gana el boceto: forma 38, espacio 28, centrado 7, flechas 4.
+  Cuando gana `smart`: espacio 10, flechas 6, forma 6. Las derrotas del boceto se explican sobre
+  todo por letra pequeña (filas largas) y por flechas mal resueltas; 6 de las 23 son bocetos
+  con fallas.
+
+**Lo que dicen los comentarios** (28):
+
+1. **Cajas del mismo tamaño** (14 comentarios, en ambos dibujos). Es la petición más repetida, y
+   aparece incluso donde el boceto ganó. Una regla barata: igualar el ancho (y el alto) de las
+   cajas hermanas, de la misma fila o de la misma cadena.
+2. **Marcos homogéneos** (6): misma altura, y si se puede el mismo ancho, para subgrafos
+   vecinos; ponerlos lado a lado cuando caben.
+3. **Rótulos que tapan su flecha** (3): el realizador los deja sobre segmentos cortos. Es un
+   defecto del boceto, no del formato.
+4. **Flechas desordenadas o que pasan bajo una caja:** el enrutado del motor B tiene que
+   resolverlas.
+
+**Lectura.** El techo es alto: siguiendo la disposición que el autor tiene en mente, el dibujo
+mejora en dos de cada tres diagramas, y en tres de cada cuatro cuando hay preferencia. Vale la
+pena trabajar las dos vías:
+
+- **Vía A** (estructura): las reglas ampliadas tienen que acercarse a las descripciones. Las
+  más frecuentes son filas y columnas alineadas, centrar una raíz sobre sus ramas, y tamaños
+  iguales.
+- **Vía B** (posiciones): el realizador de bocetos ya es un primer motor de restricciones. Le
+  falta lo que hizo perder pares: rótulos, enrutado sin cruces con cajas, y encoger filas largas
+  antes de bajar la escala.
+- **Criterio:** hay que darle una medida de forma (alineación, tamaños iguales, simetría). Sin
+  ella preferiría `smart` en muchos de los pares que el autor eligió.
+
 ## 4. Cómo se combinan
 
 ```mermaid
@@ -436,9 +488,12 @@ porque:
 
 ## 7. Próximos pasos propuestos
 
-1. Responder las preguntas del §6.
-2. **Experimento del techo de A** (§2.6).
-3. **Prototipo de B2** sobre los 5 diagramas reales, en `docs/prototipos/`, comparado con la
-   galería ciega como en las rondas anteriores.
-4. Con esos dos resultados, escribir la especificación de lo que se implemente y replanificar
-   el 7.9.
+1. ~~Responder las preguntas del §6.~~ Hecho.
+2. ~~**Experimento del techo de A** (§2.6).~~ Hecho: el boceto gana el 72 % de los pares con
+   preferencia (§3.5).
+3. **Tamaños iguales** en los motores actuales: es la petición más repetida y la más barata.
+4. **Prototipo de B** a partir del realizador de bocetos: rótulos, enrutado y filas largas.
+5. **Medida de forma en el criterio,** recalibrada con los votos de la ronda 3.
+6. **Reglas ampliadas de A** para proponer el boceto sin que el autor lo describa.
+7. Con esos resultados, escribir la especificación de lo que se implemente y replanificar el
+   7.9.
