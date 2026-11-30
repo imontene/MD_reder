@@ -47,7 +47,7 @@ for (const { pages, out } of ROUNDS) {
         B: await measureDrawing(page, p.b, FIT),
       };
   }
-  writeFileSync(out, JSON.stringify(all, null, 1) + "\n");
+  writeFileSync(out, JSON.stringify(all, null, 2) + "\n");
   console.log(`${Object.keys(all).length} pares en ${out}`);
 }
 await page.close();
