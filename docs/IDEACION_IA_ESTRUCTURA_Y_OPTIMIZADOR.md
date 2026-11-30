@@ -467,8 +467,8 @@ pena trabajar las dos vías:
 
 - 89 dibujos de B cumplen las condiciones obligatorias. Los bocetos de las descripciones del
   autor cumplían 80.
-- El criterio prefiere B en 41: en 22 por la retícula, en el resto por más compacto o mejor
-  centrado. En 2 de ellos la letra baja más de 0,05.
+- El criterio prefiere B en 41: en 22 por la retícula y en 19 por más compacto.
+  En 2 de ellos la letra baja más de 0,05.
 - Tiempo: 1,4 × `classic` de media y 2,3 × como máximo, dentro del límite de 5 ×.
 
 **Ajustes tras la primera pasada.**
