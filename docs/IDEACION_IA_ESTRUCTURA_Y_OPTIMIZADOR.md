@@ -177,6 +177,66 @@ clases…) quedan en la hoja de ruta.
 **Costo para el autor:** reunir los diagramas, corregir las etiquetas (uno o dos minutos por
 diagrama) y votar la galería.
 
+### 2.7 Lo que dicen las etiquetas del autor (30-nov-2026)
+
+El autor tomó otro camino, y resultó más útil. No corrigió los arquetipos ni las cadenas
+principales: las cadenas le parecieron bien identificadas. En cambio, describió en `@nota`, para
+**cada uno de los 92 diagramas**, cómo quiere disponer sus elementos: filas y columnas,
+alineaciones, simetrías, anchos iguales, por qué lado entra cada flecha, por dónde corre un
+retorno, dónde va cada rótulo. En varios casos, ninguno de los cinco arquetipos encajaba.
+
+**Patrones que aparecen** (clasificación de las 92 descripciones):
+
+| Patrón descrito por el autor                                         | Diagramas | Propuesta del analizador        |
+| :------------------------------------------------------------------- | --------: | :------------------------------ |
+| Paneles o marcos (subgrafos lado a lado, apilados o en cuadrícula)   |        19 | bento 14, capas 4, sin dibujo 1 |
+| Fila: cadena horizontal, con desvíos por arriba o por abajo          |        17 | capas 15, serpentina 2          |
+| Columna: cadena vertical, con desvíos por un pasillo lateral         |        14 | capas 11, serpentina 3          |
+| Árbol por niveles: cada padre centrado sobre sus hijos               |        13 | capas 9, hub 3, serpentina 1    |
+| Bifurcación y reunión simétricas                                     |        12 | capas 12                        |
+| Ciclo: óvalo, rectángulo, triángulo o fila con un retorno por encima |        10 | anillo 7, capas 2, hub 1        |
+| Convergencia: una fila de fuentes hacia un nodo centrado             |         7 | capas 6, serpentina 1           |
+
+**Lo que revela del analizador:**
+
+- **Serpentina: 0 de 7.** En los 7 diagramas en que la propone, el autor describe una sola
+  columna o una sola fila, con desvíos laterales. Por ejemplo, una columna de nueve cajas.
+- **Hub: 0 de 4.** Tres son árboles por niveles, con el padre centrado sobre una fila de
+  hijos. El cuarto es una fila con tres ramas hacia la derecha.
+- **Anillo: 1 de 7 tal cual.** El óvalo funciona con 7 nodos. Pero:
+  - los ciclos de 4 nodos los quiere en las **cuatro esquinas de un rectángulo** (el anillo
+    los pone a las 12, 3, 6 y 9, en rombo);
+  - un ciclo que vuelve al comienzo de una fila lo quiere como **fila con el retorno por
+    encima**.
+- **Capas y bento** aciertan casi siempre con el tipo, pero no con los detalles.
+
+**Reglas finas que se repiten en las descripciones:**
+
+1. **Simetría y centrado.** Padres centrados sobre sus hijos, ramas de igual longitud, parejas
+   equidistantes del eje.
+2. **Tamaños iguales.** Mismo ancho para cajas hermanas o paralelas, bordes superiores
+   alineados, alturas emparejadas entre columnas paralelas.
+3. **Pasillos laterales.** Las conexiones que saltan pasos (residuales, atajos) corren por un
+   margen y entran por el costado de la caja de destino.
+4. **Una entrada por flecha.** Cada flecha llega por su propio punto; ya está en 2.19.0.
+5. **Rótulos junto a su tramo,** con el hueco necesario para ellos.
+6. **Flechas entre marcos,** del centro de un borde al centro del otro.
+7. **Ida y vuelta en paralelo:** dos líneas, una para cada sentido.
+8. **Coherencia entre ediciones:** las versiones en español y en inglés del mismo diagrama, con
+   la misma disposición.
+
+**Consecuencias para la ideación:**
+
+- **El techo ya no se mide con arquetipos.** El techo real es el dibujo que sigue la descripción
+  del autor.
+- **Vía B: las descripciones son su especificación.** Casi todo lo que el autor describe son
+  restricciones: misma fila, misma columna, centrado entre, a la izquierda de, mismo ancho,
+  entra por el costado, va por el margen. La vía B pasa a ser un motor de disposición con
+  restricciones.
+- **Vía A: las descripciones son su conjunto de datos.** La vía A pasa a ser inferir, desde el
+  Mermaid, el patrón y sus restricciones. Las 92 descripciones son el conjunto de prueba, y los
+  ejemplos para un modelo local si llega a hacer falta.
+
 ## 3. Vía B: un motor que controla la posición de todos los elementos
 
 ### 3.1 Idea
