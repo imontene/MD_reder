@@ -16,7 +16,10 @@ const THEMES = ["antigravity", "antigravity-dark", "academic_basic", "tech_magaz
  * draw their boxes with one size where that costs little print (render/mermaid-equal.ts).
  */
 const EXPECTED: [number, RegExp][] = [
-  [9, /^Mermaid smart layout: (serpentine \d×\d(, equal boxes)? \(more compact\)|kept classic \()/],
+  [
+    9,
+    /^Mermaid smart layout: (serpentine \d×\d(, equal boxes)? \((tidier|more compact)\)|kept classic \()/,
+  ],
   [22, /^Mermaid smart layout: flywheel \d+(, equal boxes)? \(asked for\)/],
   [35, /^Mermaid smart layout: hub \d\+\d(, equal boxes)? \(asked for\)/],
   [48, /^Mermaid smart layout: bento \d×\d(, equal boxes)? \(asked for\)/],

@@ -1,5 +1,18 @@
 # Cambios
 
+## 2.21.0 — 2026-11-30
+
+- **El criterio de la disposición inteligente ve la forma.** Entre los dibujos que cumplen las
+  condiciones (letra de al menos 50 %, sin solapes, flechas que tocan su forma), ahora gana
+  primero el que está claramente mejor en retícula, con sus cajas en filas y columnas, aunque
+  sea menos compacto. Después siguen el más compacto y el mejor centrado, como antes.
+  - Calibrado con los 170 votos de las tres rondas de la galería ciega: coincide con el autor
+    en el 67 % de los pares, frente al 61 % de la regla anterior, sin perder en las rondas 1 y 2.
+  - Los anillos redondos quedan fuera de ese paso.
+  - En los 92 diagramas reales del autor cambia el dibujo de 6, sin bajar la letra en ninguno.
+    Dos filas largas, por ejemplo, pasan de letra al 55 % a letra al 100 %.
+  - `-v` dice «tidier» cuando gana por la retícula.
+
 ## 2.20.0 — 2026-11-30
 
 - **Cajas de un mismo tamaño** en la disposición inteligente (`--mermaid-layout smart`). Era el

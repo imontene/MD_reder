@@ -470,6 +470,11 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       los 92 diagramas. Los rectángulos salen del mismo ancho, y los de cada fila, del mismo
       alto, en classic y en los motores. Si la letra baja más de 0,05, se iguala menos. 66 de
       los 92 salen igualados, con un 14 % más de tiempo (§5.5).
+- [x] **Medida de forma en el criterio (2.21.0).** Retícula, aristas rectas y cajas iguales,
+      medidas en los 177 dibujos votados de las tres rondas. El paso «mejor en retícula
+      (> 0,15)» va antes de la economía, sin aplicarse a los anillos redondos. Coincide con el
+      autor en el 67 % (antes, 61 %). En los 92 diagramas cambia 6, sin bajar la letra en
+      ninguno (§5.6).
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo

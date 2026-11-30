@@ -502,16 +502,22 @@ Cada una se normaliza para que 0 sea lo ideal y los valores negativos, peores:
 | Salidas limpias   | −(pares de aristas que salen del mismo punto o comparten el primer tramo + etiquetas que tocan otra etiqueta o una arista ajena) | R2: flechas del rombo          |
 | Retornos          | −suma de la longitud de las aristas que van contra el sentido principal / diagonal del dibujo                                    | R3: ciclos cerrados            |
 | Cruces y quiebres | −(cruces de aristas + 0,25 × codos por arista)                                                                                   | Literatura de dibujo de grafos |
+| Cajas iguales     | −(variación de los anchos de los rectángulos + variación media de los altos en cada fila), como coeficientes de variación        | Ronda 3 (§5.6)                 |
+| Retícula          | −(columnas + filas de centros distintas − 2) / (2 × (nodos − 1))                                                                 | Ronda 3 (§5.6)                 |
+| Aristas rectas    | −proporción de aristas cuyos extremos no están alineados en ningún eje                                                           | Ronda 3 (§5.6)                 |
 
 Q(c) = Σ wᵢ·mᵢ(c).
 
-**Decisión: regla escalonada (adoptada tras la primera calibración, §5.4).** Entre los
-candidatos que cumplen las condiciones obligatorias:
+**Decisión: regla escalonada (adoptada tras la primera calibración, §5.4; con el paso de forma
+desde 2.21.0, §5.6).** Entre los candidatos que cumplen las condiciones obligatorias:
 
-1. gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02 del alto
-   útil de la página (unos 19 px en A4);
-2. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
-3. si no, empatan, y en el empate gana `classic`, que es lo conocido.
+1. gana el que está claramente mejor en retícula, si su medida de retícula es mejor por más de
+   `GRID_MARGIN` = 0,15, aunque sea menos compacto. Un anillo redondo queda fuera de este
+   paso: sus cajas nunca están en filas y columnas, y el autor lo prefirió igual (§5.4);
+2. si no, gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02
+   del alto útil de la página (unos 19 px en A4);
+3. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
+4. si no, empatan, y en el empate gana `classic`, que es lo conocido.
 
 Con más de dos candidatos se aplica por pares hasta quedar uno. El mejor `classic` (escrito o
 transpuesto) también sale de esta regla.
@@ -733,6 +739,58 @@ Después compiten como siempre (§5.3). `--verbose` añade «equal boxes» al no
 - El ganador sigue siendo el mismo dibujo, salvo en uno, donde ganó `classic` igualado en
   lugar de `layered`.
 - El tiempo por diagrama sube un 14 %: tres dibujos más como máximo por cada candidato.
+
+### 5.6 Medida de forma: la retícula (2.21.0)
+
+**Por qué.** En la ronda 3 (el boceto de la descripción del autor frente a `smart`) el boceto
+ganó el 72 % de los pares con preferencia, a menudo con letra más chica. El motivo que más
+marcó el autor fue la forma, y la regla escalonada no la veía: con ella, la ronda 3 coincidía
+solo en el 51 %.
+
+**Tres medidas nuevas** (tabla del §5.3), en `MEASURE_DRAWING`:
+
+- cajas iguales;
+- retícula: pocas columnas y filas de centros distintas;
+- aristas rectas.
+
+**Qué dijeron los votos** (`docs/prototipos/galeria_ciega/forma.mts` remide los 177 dibujos
+votados de las tres rondas, tal como se votaron):
+
+| Medida         | Coincide con el voto, rondas 1 y 2 | Coincide con el voto, ronda 3 |
+| :------------- | :--------------------------------- | :---------------------------- |
+| Retícula       | 22 de 30                           | 34 de 48                      |
+| Aristas rectas | 9 de 17                            | 22 de 28                      |
+| Cajas iguales  | 6 de 25                            | 31 de 58                      |
+| Economía       | 36 de 47                           | 35 de 65                      |
+
+(Pares con preferencia, sin condiciones obligatorias que decidan y con una diferencia mayor que
+0,01 en la medida.) La retícula es la única que coincide en las tres rondas. Las cajas iguales
+no coinciden en las rondas 1 y 2: el autor eligió allí por espacio. Desde 2.20.0, además, se
+igualan en todos los candidatos (§5.5), así que ya no distinguen.
+
+**Calibración** (`calibrar.mts`, 170 votos, umbrales elegidos dejando cada par fuera):
+
+| Regla                                       | Dejando cada par fuera | Ronda 1 | Ronda 2 | Ronda 3 |
+| :------------------------------------------ | :--------------------- | :------ | :------ | :------ |
+| Compacto → centrado (la de 2.19)            | 61 %                   | —       | —       | 51 %    |
+| **Retícula (> 0,15) → compacto → centrado** | **67 %**               | 71 %    | 72 %    | 63 %    |
+| Retícula → aristas rectas → compacto        | 65 %                   |         |         |         |
+| Compacto → retícula → centrado              | 60 %                   |         |         |         |
+| Aristas rectas → compacto → centrado        | 61 %                   |         |         |         |
+
+En las rondas 1 y 2 la regla nueva acierta lo mismo que la anterior. Cambia 15 respuestas: 13
+pasan a coincidir con el autor y 2 dejan de coincidir. Con un umbral de economía como tope
+(«la retícula gana si no es más de X menos compacta») no mejora: el autor eligió la forma aun
+con el dibujo bastante más alto.
+
+**En los 92 diagramas reales** el ganador cambia en 6, y en ninguno baja la letra:
+
+- dos filas largas de letra al 55 % pasan a `classic` al 100 %;
+- dos subgrafos pasan a `bento`;
+- dos ciclos de cuatro pasan al rectángulo.
+
+La escala media pasa de 0,866 a 0,883. Sin la excepción del anillo, un ciclo de siete pasaba de
+anillo a columna; esa excepción mantiene lo que el autor votó en la ronda 2.
 
 ## 6. Contrato con el resto del pipeline
 
