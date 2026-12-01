@@ -237,6 +237,62 @@ retorno, dónde va cada rótulo. En varios casos, ninguno de los cinco arquetipo
   Mermaid, el patrón y sus restricciones. Las 92 descripciones son el conjunto de prueba, y los
   ejemplos para un modelo local si llega a hacer falta.
 
+### 2.8 Prototipo de reglas ampliadas (1-dic-2026)
+
+`docs/prototipos/reglas/`: `reglas.mts` propone el boceto, `evaluar.mts` lo mide y
+`galeria.mts` arma la ronda 5. A partir del grafo medido, las reglas proponen el boceto que pide
+su estructura, siguiendo los patrones del §2.7:
+
+- **Ciclo de todos los nodos:**
+  - 3 nodos: un triángulo;
+  - 4 nodos: las esquinas de un rectángulo;
+  - más: un óvalo sobre la cuadrícula (el primero arriba, baja por la derecha y sube por la
+    izquierda).
+- **Lo demás, por rangos en la dirección escrita, como un árbol ordenado:**
+  - una cadena en una columna o una fila;
+  - cada padre centrado sobre sus hijos;
+  - el nodo donde se reúnen ramas, centrado entre ellas.
+- **Pasillos.** Los retornos corren por un lado, y las aristas que saltan por encima de otros
+  nodos, por el otro.
+- **Transversales** (bases de datos, registros): en un carril propio, a la altura de quien los
+  usa.
+- **Subgrafos:** bloques, uno tras otro en el sentido del flujo, o lado a lado cuando el flujo
+  no corre entre ellos.
+
+El boceto lo dibuja el realizador. **Cuando no cabe,** con letra por debajo de 0,75 (el mismo
+umbral que usa `smart` para «cabe como está escrito»), lo repara la búsqueda de B2 (§3.6):
+primero en el eje escrito y, si aun así no cabe, girado.
+
+**Ajuste al realizador.** El espacio para los bordes de los marcos va solo donde un marco
+termina o empieza. Antes iba entre cualquier par de filas con cajas de marcos distintos, lo que
+separaba de más las filas de los subgrafos lado a lado. Los bocetos del autor siguen igual: 80
+de 92 sin fallas.
+
+**Parecido con los bocetos del autor** (por cada par de nodos: si uno está arriba, a la misma
+altura o abajo del otro, y a la izquierda, en línea o a la derecha, como en el boceto del autor):
+
+| Dibujo                                      | Parecido medio |
+| :------------------------------------------ | -------------: |
+| `smart` actual (2.22.0)                     |           0,62 |
+| Reglas A, tal como las propone              |           0,85 |
+| A con la reparación de B (lo que se dibuja) |           0,70 |
+| Ídem, sin contar si está girado             |           0,84 |
+
+**Lo que se dibuja, en los 92 diagramas:**
+
+- **40 tal cual.** Parecido 0,89.
+- **32 reparados.** Parecido 0,75.
+- **20 girados.** Son filas o árboles anchos que no caben a lo ancho. Por eso el parecido con el
+  boceto, que conserva la orientación, baja.
+
+**Resultados:**
+
+- 90 de 92 cumplen las condiciones obligatorias.
+- El criterio prefiere A en 52; en 20 de ellos la letra baja más de 0,05.
+- Tiempo: 0,17 s de media por diagrama para proponer, reparar y dibujar.
+
+**Galería ciega, ronda 5:** A (con la reparación) frente a `smart`, en los 92 diagramas.
+
 ## 3. Vía B: un motor que controla la posición de todos los elementos
 
 ### 3.1 Idea

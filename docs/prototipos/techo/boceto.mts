@@ -135,24 +135,9 @@ export function planSketch(
   /** Gap after row/column i: room for the labels of the edges that cross it. */
   const gapAfter = (k: 0 | 1, i: number) => {
     let gap = k === 0 ? ROW_GAP : COL_GAP;
-    // Room for frame borders and titles only between boxes of different frames.
-    const frameOf = (id: string) => {
-      let p = node.get(id)?.parentId;
-      while (p && g.clusters.find((c) => c.id === p)?.parentId)
-        p = g.clusters.find((c) => c.id === p)!.parentId;
-      return p ?? "";
-    };
-    const on = (j: number) =>
-      new Set(
-        cells
-          .filter(([, p]) => Math.floor(p[k]) === j || Math.ceil(p[k]) === j)
-          .map(([id]) => frameOf(id)),
-      );
-    if (framed) {
-      const [here, next] = [on(i), on(i + 1)];
-      const same = here.size === 1 && next.size === 1 && [...here][0] === [...next][0];
-      if (!same) gap += 2 * FRAME_PAD + 24;
-    }
+    // Room for a frame's border (and the next one's title) only where a frame ends or begins:
+    // rows inside frames that sit side by side need none.
+    if (framed && boundaries(k).has(i)) gap += 2 * FRAME_PAD + 24;
     for (const e of g.edges.filter((e) => e.label)) {
       const [a, b] = [sketch.nodos[e.from], sketch.nodos[e.to]];
       if (!a || !b) continue;
@@ -164,6 +149,29 @@ export function planSketch(
     }
     return gap;
   };
+  /** Rows (or columns) after which some frame ends or before which some frame begins. */
+  function boundaries(k: 0 | 1): Set<number> {
+    const out = new Set<number>();
+    for (const c of g.clusters) {
+      const vs = cells
+        .filter(([id]) => {
+          for (let p = node.get(id)?.parentId; p; p = g.clusters.find((x) => x.id === p)?.parentId)
+            if (p === c.id) return true;
+          return false;
+        })
+        .map(([, p]) => p[k]);
+      if (!vs.length) continue;
+      out.add(Math.ceil(Math.max(...vs)));
+      out.add(Math.floor(Math.min(...vs)) - 1);
+    }
+    // Nodes outside every frame next to framed ones count as a boundary too.
+    for (const [id, p] of cells)
+      if (!node.get(id)?.parentId) {
+        out.add(Math.ceil(p[k]));
+        out.add(Math.floor(p[k]) - 1);
+      }
+    return out;
+  }
   const axis = (k: 0 | 1) => {
     const [lo, hi] = span(k);
     const at = new Map<number, number>();
