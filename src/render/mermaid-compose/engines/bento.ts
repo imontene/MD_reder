@@ -12,7 +12,8 @@
  * - Edges between cells run through the gaps between rows (or columns); Mermaid clips an edge
  *   that ends on a subgraph against its border.
  *
- * Subgraphs nested in others are left to classic for now.
+ * A subgraph nested in another is laid out inside it as one more box among its nodes, its own
+ * content laid out the same way (at any depth); an edge to a nested subgraph ends on its border.
  */
 import { SUBGRAPH_TITLE_MARGIN } from "../../mermaid-style.js";
 import type {
@@ -23,6 +24,7 @@ import type {
   PlannedEdge,
   Point,
 } from "../types.js";
+import { toBorder } from "./layered.js";
 import { backEdges, direction, horizontal, layered, type Box, type Room } from "./provisional.js";
 
 /** Space between a subgraph's border and its nodes. */
@@ -32,11 +34,26 @@ export const BENTO_GAP = 32;
 /** Gap between cells along the flow (edges and their labels go through it). */
 export const BENTO_GAP_ALONG = 56;
 
+/** A subgraph laid out inside: its size, and where everything in it goes. */
+interface Content {
+  w: number;
+  h: number;
+  contentW: number;
+  contentH: number;
+  order: number;
+  /** Centres of every node and nested subgraph inside, relative to the content's centre. */
+  at: Map<string, Point>;
+  /** Sizes of the nested subgraphs inside. */
+  sizes: Map<string, { w: number; h: number }>;
+}
+
 interface Cell {
   id: string;
   cluster?: MeasuredCluster;
-  /** Members' centres relative to the centre of the subgraph's content. */
+  /** Centres of every node and nested subgraph inside, relative to the content's centre. */
   members: Map<string, Point>;
+  /** Sizes of the nested subgraphs inside. */
+  sizes: Map<string, { w: number; h: number }>;
   contentW: number;
   contentH: number;
   w: number;
@@ -57,20 +74,48 @@ export function planBento(
   labelShift: number,
 ): LayoutPlan | { fallback: string } {
   if (!g.clusters.length) return { fallback: "no subgraphs" };
-  if (g.clusters.some((c) => c.parentId)) return { fallback: "nested subgraphs (later)" };
   const root = direction(g.direction);
   const visible = g.edges.filter((e) => e.pattern !== "invisible");
   const node = new Map(g.nodes.map((n) => [n.id, n]));
+  const clusterById = new Map(g.clusters.map((c) => [c.id, c]));
+  const parentOf = (id: string) => node.get(id)?.parentId ?? clusterById.get(id)?.parentId;
+  /** What `cid` holds of `id`: itself, or the subgraph inside `cid` it is in. */
+  const memberOf = (id: string, cid: string): string | undefined => {
+    let cur = id;
+    for (let p = parentOf(cur), guard = 0; p && guard < 64; cur = p, p = parentOf(cur), guard++)
+      if (p === cid) return cur;
+    return undefined;
+  };
+  /** Where a subgraph's content is centred, below its title band, in a box of height h. */
+  const contentCentre = (c: MeasuredCluster, top: number, h: number) => {
+    const band = titleBlock(c) + BENTO_PAD;
+    return top + band + (h - band - BENTO_PAD) / 2;
+  };
 
-  // Cells: each subgraph with its nodes laid out inside it, and each node outside any subgraph.
-  const cells: Cell[] = [];
-  const cellOf = new Map<string, Cell>();
-  for (const c of g.clusters) {
-    const boxes: Box[] = g.nodes
-      .filter((n) => n.parentId === c.id)
-      .map((n) => ({ id: n.id, x: 0, y: 0, w: n.width, h: n.height, order: n.order }));
+  /** A subgraph laid out inside, its nested subgraphs first. */
+  const layOut = (c: MeasuredCluster): Content => {
+    const children = g.clusters
+      .filter((k) => k.parentId === c.id)
+      .map((k) => ({ k, in: layOut(k) }));
+    const boxes: Box[] = [
+      ...g.nodes
+        .filter((n) => n.parentId === c.id)
+        .map((n) => ({ id: n.id, x: 0, y: 0, w: n.width, h: n.height, order: n.order })),
+      ...children.map(({ k, in: inner }) => ({
+        id: k.id,
+        x: 0,
+        y: 0,
+        w: inner.w,
+        h: inner.h,
+        order: inner.order,
+      })),
+    ];
+    // Mermaid lists subgraphs last to first: in the order of their first node instead.
+    boxes.sort((x, y) => x.order - y.order);
     const ids = new Set(boxes.map((b) => b.id));
-    const inner = visible.filter((e) => ids.has(e.from) && ids.has(e.to));
+    const inner = visible
+      .map((e) => ({ ...e, from: memberOf(e.from, c.id) ?? "", to: memberOf(e.to, c.id) ?? "" }))
+      .filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
     const back = backEdges(boxes, inner);
     layered(
       boxes,
@@ -86,16 +131,45 @@ export function planBento(
     const [cx, cy] = [(left + right) / 2, (top + bottom) / 2];
     const contentW = boxes.length ? right - left : 0;
     const contentH = boxes.length ? bottom - top : 0;
+    const at = new Map<string, Point>();
+    const sizes = new Map<string, { w: number; h: number }>();
+    for (const b of boxes) {
+      const rel = { x: b.x - cx, y: b.y - cy };
+      at.set(b.id, rel);
+      const child = children.find((x) => x.k.id === b.id);
+      if (!child) continue;
+      sizes.set(b.id, { w: b.w, h: b.h });
+      const y = contentCentre(child.k, rel.y - b.h / 2, b.h);
+      for (const [id, p] of child.in.at) at.set(id, { x: rel.x + p.x, y: y + p.y });
+      for (const [id, size] of child.in.sizes) sizes.set(id, size);
+    }
+    return {
+      w: Math.max(contentW, c.titleWidth) + 2 * BENTO_PAD,
+      h: titleBlock(c) + contentH + 2 * BENTO_PAD,
+      contentW,
+      contentH,
+      // Mermaid lists subgraphs last to first: order them by their first node instead.
+      order: boxes.length ? Math.min(...boxes.map((b) => b.order)) : c.order,
+      at,
+      sizes,
+    };
+  };
+
+  // Cells: each subgraph with its nodes laid out inside it, and each node outside any subgraph.
+  const cells: Cell[] = [];
+  const cellOf = new Map<string, Cell>();
+  for (const c of g.clusters.filter((k) => !k.parentId)) {
+    const content = layOut(c);
     const cell: Cell = {
       id: c.id,
       cluster: c,
-      members: new Map(boxes.map((b) => [b.id, { x: b.x - cx, y: b.y - cy }])),
-      contentW,
-      contentH,
-      w: Math.max(contentW, c.titleWidth) + 2 * BENTO_PAD,
-      h: titleBlock(c) + contentH + 2 * BENTO_PAD,
-      // Mermaid lists subgraphs last to first: order them by their first node instead.
-      order: boxes.length ? Math.min(...boxes.map((b) => b.order)) : c.order,
+      members: content.at,
+      sizes: content.sizes,
+      contentW: content.contentW,
+      contentH: content.contentH,
+      w: content.w,
+      h: content.h,
+      order: content.order,
       row: 0,
       col: 0,
       x: 0,
@@ -103,12 +177,13 @@ export function planBento(
     };
     cells.push(cell);
     cellOf.set(c.id, cell);
-    for (const b of boxes) cellOf.set(b.id, cell);
+    for (const id of content.at.keys()) cellOf.set(id, cell);
   }
   for (const n of g.nodes.filter((n) => !n.parentId)) {
     const cell: Cell = {
       id: n.id,
       members: new Map(),
+      sizes: new Map(),
       contentW: n.width,
       contentH: n.height,
       w: n.width,
@@ -215,9 +290,22 @@ export function planBento(
     if (c.cluster) {
       clusters[c.id] = { x: c.x, y: c.y, width: c.w, height: c.h };
       boxOf.set(c.id, { id: c.id, x: c.x, y: c.y, w: c.w, h: c.h, order: c.order });
-      const band = titleBlock(c.cluster) + BENTO_PAD;
-      const contentY = c.y - c.h / 2 + band + (c.h - band - BENTO_PAD) / 2;
+      const contentY = contentCentre(c.cluster, c.y - c.h / 2, c.h);
       for (const [id, rel] of c.members) {
+        const size = c.sizes.get(id);
+        if (size) {
+          // A nested subgraph
+          clusters[id] = { x: c.x + rel.x, y: contentY + rel.y, width: size.w, height: size.h };
+          boxOf.set(id, {
+            id,
+            x: c.x + rel.x,
+            y: contentY + rel.y,
+            w: size.w,
+            h: size.h,
+            order: clusterById.get(id)!.order,
+          });
+          continue;
+        }
         const n = node.get(id)!;
         nodes[id] = { x: c.x + rel.x, y: contentY + rel.y };
         boxOf.set(id, {
@@ -238,6 +326,7 @@ export function planBento(
   // Routes: straight when aligned, else an elbow through the gap between the two cells.
   const edges: Record<string, PlannedEdge> = {};
   const extra: Point[] = [];
+  const all0 = [...boxOf.values()];
   for (const e of g.edges) {
     const a = boxOf.get(e.from)!;
     const b = boxOf.get(e.to)!;
@@ -265,14 +354,99 @@ export function planBento(
           : (pa.x - pa.w / 2 + pb.x + pb.w / 2) / 2;
       points = [a, { x: m, y: a.y }, { x: m, y: b.y }, b];
     }
-    const label =
-      points.length === 3
+    // A route that runs through a box it does not join goes round the boxes it would cross
+    // instead, on the side where that is shorter, when the way round is clear: it leaves the
+    // outermost frame each end is in (but not the other) through the gap beside it.
+    {
+      // Between cells, the gaps of the grid; inside one, a margin round the two ends.
+      const [gx, gy] = ca !== cb ? [gapX / 2, gapY / 2] : [BENTO_GAP / 2, BENTO_GAP / 2];
+      const foreign = all0.filter(
+        (x) => !holds(x, a) && !holds(x, b) && !holds(a, x) && !holds(b, x),
+      );
+      const blocked = (pts: Point[]) => foreign.some((x) => crosses(pts, x));
+      const hit = foreign.filter((x) => crosses(points, x));
+      const outer = (end: Box, other: Box) =>
+        all0
+          .filter((x) => holds(x, end) && !holds(x, other))
+          .reduce((o, x) => (x.w * x.h > o.w * o.h ? x : o), end);
+      const [oa, ob] = [outer(a, b), outer(b, a)];
+      const ways: Point[][] = [];
+      for (const side of [1, -1]) {
+        if (!hit.length) break;
+        if (vertical) {
+          const lane =
+            side > 0
+              ? Math.max(...hit.map((x) => x.x + x.w / 2)) + gx
+              : Math.min(...hit.map((x) => x.x - x.w / 2)) - gx;
+          const [ya, yb] =
+            oa.y < ob.y
+              ? [oa.y + oa.h / 2 + gy, ob.y - ob.h / 2 - gy]
+              : [oa.y - oa.h / 2 - gy, ob.y + ob.h / 2 + gy];
+          // Its ends move a little towards the side it goes round, off the middle that the
+          // straight edges of the same boxes use.
+          const [xa, xb] = [a.x + side * Math.min(a.w / 4, 24), b.x + side * Math.min(b.w / 4, 24)];
+          ways.push([
+            { x: xa, y: a.y },
+            { x: xa, y: ya },
+            { x: lane, y: ya },
+            { x: lane, y: yb },
+            { x: xb, y: yb },
+            { x: xb, y: b.y },
+          ]);
+        } else {
+          const lane =
+            side > 0
+              ? Math.max(...hit.map((x) => x.y + x.h / 2)) + gy
+              : Math.min(...hit.map((x) => x.y - x.h / 2)) - gy;
+          const [xa, xb] =
+            oa.x < ob.x
+              ? [oa.x + oa.w / 2 + gx, ob.x - ob.w / 2 - gx]
+              : [oa.x - oa.w / 2 - gx, ob.x + ob.w / 2 + gx];
+          const [ya, yb] = [a.y + side * Math.min(a.h / 4, 12), b.y + side * Math.min(b.h / 4, 12)];
+          ways.push([
+            { x: a.x, y: ya },
+            { x: xa, y: ya },
+            { x: xa, y: lane },
+            { x: xb, y: lane },
+            { x: xb, y: yb },
+            { x: b.x, y: yb },
+          ]);
+        }
+      }
+      const length = (pts: Point[]) =>
+        pts
+          .slice(1)
+          .reduce((sum, q, i) => sum + Math.abs(q.x - pts[i]!.x) + Math.abs(q.y - pts[i]!.y), 0);
+      const way = ways.filter((w) => !blocked(w)).sort((x, y) => length(x) - length(y))[0];
+      if (way) points = way;
+    }
+    // An edge to a subgraph starts or ends on its border, not at its centre (Mermaid draws
+    // the route as given): then both its ends are put on their borders here.
+    const toCluster = clusters[e.from] !== undefined || clusters[e.to] !== undefined;
+    if (toCluster) {
+      points = leave(points, a);
+      points = leave([...points].reverse(), b).reverse();
+      const shape = (id: string) => node.get(id) ?? { shape: "rect" };
+      points[0] = toBorder(points[0]!, points[1]!, a, shape(e.from));
+      points[points.length - 1] = toBorder(points.at(-1)!, points.at(-2)!, b, shape(e.to));
+    }
+    const k = Math.floor((points.length - 1) / 2);
+    let label =
+      points.length === 3 && !toCluster
         ? points[1]!
-        : { x: (points[1]!.x + points[2]!.x) / 2, y: (points[1]!.y + points[2]!.y) / 2 };
+        : { x: (points[k]!.x + points[k + 1]!.x) / 2, y: (points[k]!.y + points[k + 1]!.y) / 2 };
+    // A label on the frame of a subgraph only one end is in (over its title, say) moves to the
+    // middle of the longest stretch of the route outside such frames.
+    const frames = all0.filter((x) => holds(x, a) !== holds(x, b));
+    if (e.label && frames.some((x) => within(label, x))) {
+      const free = clearStretch(points, (q) => !frames.some((x) => within(q, x)));
+      if (free) label = free;
+    }
     extra.push(...points);
     edges[e.id] = {
       points: points.map((p) => ({ x: p.x, y: p.y })),
       curve: "rounded",
+      ...(toCluster ? { exact: true } : {}),
       ...(e.label ? { label: { x: label.x, y: label.y } } : {}),
     };
   }
@@ -289,6 +463,89 @@ export function planBento(
     width: Math.max(...xs) - Math.min(...xs),
     height: Math.max(...ys) - Math.min(...ys),
   };
+}
+
+/** True when box `o` holds box `i` (or is it). */
+function holds(o: Box, i: Box): boolean {
+  return (
+    i.x - i.w / 2 >= o.x - o.w / 2 - 0.5 &&
+    i.x + i.w / 2 <= o.x + o.w / 2 + 0.5 &&
+    i.y - i.h / 2 >= o.y - o.h / 2 - 0.5 &&
+    i.y + i.h / 2 <= o.y + o.h / 2 + 0.5
+  );
+}
+
+/** True when the point is inside the box or on its border. */
+function within(p: Point, box: Box): boolean {
+  return Math.abs(p.x - box.x) <= box.w / 2 + 1 && Math.abs(p.y - box.y) <= box.h / 2 + 1;
+}
+
+/** The middle of the longest stretch of the route whose points are all `ok`, if any. */
+function clearStretch(points: Point[], ok: (p: Point) => boolean): Point | undefined {
+  const along: Point[] = [];
+  points.slice(1).forEach((q, i) => {
+    const p = points[i]!;
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 2));
+    for (let j = i ? 1 : 0; j <= n; j++)
+      along.push({ x: p.x + ((q.x - p.x) * j) / n, y: p.y + ((q.y - p.y) * j) / n });
+  });
+  let best: [number, number] | undefined;
+  for (let i = 0; i < along.length;) {
+    if (!ok(along[i]!)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < along.length && ok(along[j + 1]!)) j++;
+    if (!best || j - i > best[1] - best[0]) best = [i, j];
+    i = j + 1;
+  }
+  return best && best[1] > best[0] ? along[Math.round((best[0] + best[1]) / 2)] : undefined;
+}
+
+/** True when the route (of level and upright segments) runs through the inside of `box`. */
+function crosses(points: Point[], box: Box): boolean {
+  const [x0, x1, y0, y1] = [
+    box.x - box.w / 2 + 1,
+    box.x + box.w / 2 - 1,
+    box.y - box.h / 2 + 1,
+    box.y + box.h / 2 - 1,
+  ];
+  return points.slice(1).some((q, i) => {
+    const p = points[i]!;
+    return (
+      Math.max(p.x, q.x) > x0 &&
+      Math.min(p.x, q.x) < x1 &&
+      Math.max(p.y, q.y) > y0 &&
+      Math.min(p.y, q.y) < y1
+    );
+  });
+}
+
+/**
+ * A route from the centre of `box` that starts where it leaves the box instead (the box's
+ * border); a route that never leaves it is returned as it is.
+ */
+function leave(points: Point[], box: Box): Point[] {
+  const [x0, x1, y0, y1] = [
+    box.x - box.w / 2,
+    box.x + box.w / 2,
+    box.y - box.h / 2,
+    box.y + box.h / 2,
+  ];
+  const inside = (p: Point) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [p, q] = [points[i]!, points[i + 1]!];
+    if (!inside(p) || inside(q)) continue;
+    const [dx, dy] = [q.x - p.x, q.y - p.y];
+    const ts = [
+      dx > 0 ? (x1 - p.x) / dx : dx < 0 ? (x0 - p.x) / dx : Infinity,
+      dy > 0 ? (y1 - p.y) / dy : dy < 0 ? (y0 - p.y) / dy : Infinity,
+    ];
+    const t = Math.min(...ts);
+    return [{ x: p.x + dx * t, y: p.y + dy * t }, ...points.slice(i + 1)];
+  }
+  return points;
 }
 
 /** Size of the grid the cells' rows and columns make. */

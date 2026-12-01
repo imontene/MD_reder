@@ -249,10 +249,57 @@ describe("planBento", () => {
     expect(box(q, "P").height).toBe(box(q, "Q").height);
   });
 
-  it("leaves nested subgraphs to classic for now", () => {
-    const g = withClusters(["S/A", "T/B"], []);
-    g.clusters[0]!.parentId = "S";
-    expect(planBento(g, ROOM, 4.5)).toEqual({ fallback: "nested subgraphs (later)" });
+  it("lays nested subgraphs out inside their parent, and edges to them on their border", () => {
+    // S holds A and the subgraph T, which holds B and C; X, outside, points at T.
+    const g = withClusters(["S/A", "T/B", "T/C", "X"], ["A>T", "B>C", "X>T"]);
+    g.clusters.find((c) => c.id === "T")!.parentId = "S";
+    const p = planBento(g, ROOM, 4.5);
+    if ("fallback" in p) throw new Error(p.fallback);
+    const [s, t] = [box(p, "S"), box(p, "T")];
+    const inside = (o: typeof s, i: typeof s) =>
+      i.x - i.width / 2 >= o.x - o.width / 2 - 0.5 &&
+      i.x + i.width / 2 <= o.x + o.width / 2 + 0.5 &&
+      i.y - i.height / 2 >= o.y - o.height / 2 - 0.5 &&
+      i.y + i.height / 2 <= o.y + o.height / 2 + 0.5;
+    expect(inside(s, t)).toBe(true);
+    const nodeBox = (id: string) => {
+      const n = g.nodes.find((x) => x.id === id)!;
+      return { ...p.nodes[id]!, width: n.width, height: n.height };
+    };
+    for (const id of ["B", "C"]) expect(inside(t, nodeBox(id))).toBe(true);
+    expect(inside(s, nodeBox("A"))).toBe(true);
+    expect(inside(t, nodeBox("A"))).toBe(false);
+    // Every edge has a route; the ones to T end on its border, not at its centre.
+    for (const e of g.edges) expect(p.edges[e.id]?.points.length).toBeGreaterThanOrEqual(2);
+    for (const e of g.edges.filter((x) => x.to === "T")) {
+      const end = p.edges[e.id]!.points.at(-1)!;
+      const onX = Math.abs(Math.abs(end.x - t.x) - t.width / 2) < 1;
+      const onY = Math.abs(Math.abs(end.y - t.y) - t.height / 2) < 1;
+      expect(p.edges[e.id]!.exact).toBe(true);
+      expect(onX || onY).toBe(true);
+    }
+  });
+
+  it("takes an edge round a subgraph it does not join, inside a subgraph", () => {
+    // P holds X, Y and Z, one over another; the edge back from C to A goes round Y.
+    const g = withClusters(["X/A", "Y/B", "Z/C"], ["A>B", "B>C", "C>A"]);
+    g.clusters.push({ id: "P", title: "P", titleWidth: 80, titleHeight: 20, dir: "TB", order: 3 });
+    for (const c of g.clusters) if (c.id !== "P") c.parentId = "P";
+    const p = planBento(g, ROOM, 4.5);
+    if ("fallback" in p) throw new Error(p.fallback);
+    const y = box(p, "Y");
+    const back = g.edges.find((e) => e.from === "C" && e.to === "A")!;
+    const route = p.edges[back.id]!.points;
+    const through = route.slice(1).some((q, i) => {
+      const r = route[i]!;
+      return (
+        Math.max(r.x, q.x) > y.x - y.width / 2 &&
+        Math.min(r.x, q.x) < y.x + y.width / 2 &&
+        Math.max(r.y, q.y) > y.y - y.height / 2 &&
+        Math.min(r.y, q.y) < y.y + y.height / 2
+      );
+    });
+    expect(through).toBe(false);
   });
 });
 

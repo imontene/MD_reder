@@ -44,13 +44,12 @@ export function unsupported(g: MeasuredGraph): string | undefined {
   const clusters = new Map(g.clusters.map((c) => [c.id, c]));
   const depth = (id: string | undefined, seen = 0): number =>
     id && seen < 32 ? 1 + depth(clusters.get(id)?.parentId, seen + 1) : 0;
-  if (g.clusters.some((c) => depth(c.id) > 2)) return "subgraphs nested more than two levels";
+  // The bento engine lays out nested subgraphs at any depth; past this, a cycle or a mistake.
+  if (g.clusters.some((c) => depth(c.id) >= 32)) return "subgraphs nested too deep";
   const ids = new Set([...g.nodes.map((n) => n.id), ...g.clusters.map((c) => c.id)]);
   for (const e of g.edges) {
     if (!ids.has(e.from) || !ids.has(e.to)) return `edge ${e.id} to an unknown node`;
     if (e.from === e.to) return "an edge from a node to itself";
-    if (clusters.get(e.from)?.parentId || clusters.get(e.to)?.parentId)
-      return "an edge to a nested subgraph";
   }
   return undefined;
 }
