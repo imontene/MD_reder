@@ -533,6 +533,8 @@ punto de salida.
   - `%% @sidecar: DB, LOG` marca los nodos transversales;
   - `%% @spine: A -> B -> C` fija la cadena principal;
   - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+- **Subgrafos como un solo bloque.** Los subgrafos vecinos lado a lado salen de la misma altura,
+  y los apilados, del mismo ancho, cuando hay espacio libre para crecer.
 - **Cajas de un mismo tamaño.** Las cajas rectangulares salen todas del mismo ancho, y las de una
   misma fila, del mismo alto. Si eso achica la letra más de un 5 %, se iguala menos: las que
   están en línea, luego solo las de cada fila.
