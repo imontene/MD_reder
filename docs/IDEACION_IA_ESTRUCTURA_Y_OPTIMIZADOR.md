@@ -293,6 +293,56 @@ altura o abajo del otro, y a la izquierda, en línea o a la derecha, como en el 
 
 **Galería ciega, ronda 5:** A (con la reparación) frente a `smart`, en los 92 diagramas.
 
+### 2.9 Resultado de la ronda 5: reglas A frente a `smart` (1-dic-2026)
+
+**Votos** (92 pares):
+
+| Lo que se dibujó de A    |   A | `smart` actual (2.22.0) | Iguales |
+| :----------------------- | --: | ----------------------: | ------: |
+| Tal cual (parecido 0,89) |  12 |                      27 |       1 |
+| Reparado por B           |  12 |                      16 |       4 |
+| Girado                   |   7 |                      13 |       0 |
+| **Total**                |  31 |                      56 |       5 |
+
+- **El autor prefiere el dibujo actual en el 64 % de los pares con preferencia.** Es menos que
+  frente a B2 (71 %), pero A tampoco gana.
+- **Parecerse al boceto del autor ya no basta.** Donde A se parece a su boceto en 0,9 o más,
+  ganó el actual 23 a 11. En la ronda 3, los bocetos ganaron el 72 % frente a `smart` 2.19, pero
+  2.20, 2.21 y 2.22 incorporaron las cajas iguales, la retícula y los subgrafos como bloque. El
+  dibujo actual ya recoge buena parte de lo que el autor describía, y el realizador de bocetos
+  dibuja peor los detalles: rótulos que tapan flechas (d04, d06, d33), flechas bajo cajas (d32),
+  el tamaño del «+» (d16).
+- **Por patrón:**
+  - árbol: 14 A frente a 21 del actual;
+  - bloques: 7 frente a 16;
+  - fila: 4 frente a 11;
+  - columna: 3 frente a 5;
+  - rectángulo de cuatro: 0 frente a 3. `smart` ya lo dibuja desde 2.19.2.
+- **Otro hallazgo, el orden de lectura** (cinco comentarios, «Orden»): el autor elige el
+  dibujo cuyos subgrafos y cajas siguen el orden en que se leen. Ese es un pendiente
+  concreto para el producto.
+
+**El criterio en las cinco rondas** (354 votos, umbrales elegidos dejando cada par fuera):
+
+- La regla de 2.21.0 empata como la mejor: 55 %, frente al 51 % de la de 2.19.
+- Por ronda: 71 %, 72 % y 63 % en las rondas 1 a 3, pero 51 % en la 4 y 38 % en la 5.
+- Entre los dibujos que compiten en el producto (`classic`, girado y los motores) sigue
+  acertando. Para juzgar dibujos de los prototipos no sirve: favorece retículas que el autor
+  no prefiere.
+
+**Lectura.**
+
+1. **Ni A ni B, tal como están, mejoran el `smart` actual.** No entran al producto.
+2. **Lo que pidió el autor en las rondas 3 a 5 ya está en el producto:** cajas iguales,
+   retícula, subgrafos como bloque y el rectángulo de cuatro.
+3. **Pendientes concretos:**
+   - el orden de lectura de los subgrafos;
+   - los rótulos que no tapen su flecha;
+   - el «+» proporcionado a las cajas.
+4. **El modo `ai` no se justifica por ahora.** La estructura que propondría un modelo es la
+   que las reglas ya aciertan (0,85 de parecido) y no ganó; lo que falta está en la ejecución
+   del dibujo, no en entender el diagrama.
+
 ## 3. Vía B: un motor que controla la posición de todos los elementos
 
 ### 3.1 Idea

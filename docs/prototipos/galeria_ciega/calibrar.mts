@@ -2,8 +2,8 @@
 // in the three rounds of the blind gallery:
 // - round 1: clave.json and votos/;
 // - round 2: ronda2/clave.json and ronda2/votos/;
-// - round 4, the B2 prototype against smart: docs/prototipos/optimizador/salida/ronda4/, also
-//   kept out;
+// - round 4, the B2 prototype against smart: docs/prototipos/optimizador/salida/ronda4/, and
+//   round 5, path A's rules against smart: docs/prototipos/reglas/salida/ronda5/, also kept out;
 // - round 3, the ceiling experiment (the sketch of the author's description against smart), on
 //   the author's real diagrams: docs/prototipos/techo/ronda3/ (clave.json, votos/votos/,
 //   medidas.json), kept out of the repository; it counts when it is on this machine.
@@ -92,7 +92,18 @@ const round4 = existsSync(join(here, FOURTH, "medidas.json"))
       tipo: "optimizador-smart",
     }))
   : [];
-const key: KeyEntry[] = [...round1, ...round2, ...round3, ...round4];
+const FIFTH = "../reglas/salida/ronda5";
+const round5 = existsSync(join(here, FIFTH, "medidas.json"))
+  ? readJson<KeyEntry[]>(FIFTH, "clave.json").map(({ id, diagrama, A, B }) => ({
+      id,
+      diagrama,
+      A,
+      B,
+      ronda: 5,
+      tipo: "reglas-smart",
+    }))
+  : [];
+const key: KeyEntry[] = [...round1, ...round2, ...round3, ...round4, ...round5];
 const measures: Record<string, { A: Measures; B: Measures }> = {
   ...measures1,
   ...Object.fromEntries(round2.map((k) => [k.id, { A: k.A.medidas!, B: k.B.medidas! }])),
@@ -105,12 +116,16 @@ const measures: Record<string, { A: Measures; B: Measures }> = {
   ...(round4.length
     ? readJson<Record<string, { A: Measures; B: Measures }>>(FOURTH, "medidas.json")
     : {}),
+  ...(round5.length
+    ? readJson<Record<string, { A: Measures; B: Measures }>>(FIFTH, "medidas.json")
+    : {}),
 };
 const votes: Record<string, { voto: string | null; motivos?: string[] }> = {
   ...readVotes("votos"),
   ...(round2.length ? readVotes("ronda2/votos") : {}),
   ...(round3.length ? readVotes(`${THIRD}/votos/votos`) : {}),
   ...(round4.length ? readVotes(`${FOURTH}/votos/votos`) : {}),
+  ...(round5.length ? readVotes(`${FIFTH}/votos/votos`) : {}),
 };
 /** Pairs whose two drawings came out the same (a generator slip): they say nothing. */
 const sameDrawing = (k: KeyEntry) =>
@@ -303,7 +318,7 @@ const stepped = steppedBy(steppedBest.steps, steppedBest.t);
 const steppedLoo = steppedBest.loo;
 const steppedMisses = pairs.filter((p) => stepped(p) !== p.y);
 const byRound = (rule: (p: Pair) => number) =>
-  [1, 2, 3, 4].map((r) => {
+  [1, 2, 3, 4, 5].map((r) => {
     const set = pairs.filter((p) => p.ronda === r);
     return `ronda ${r}: ${set.length ? pct(accuracyOf(rule, set)) : "—"} de ${set.length}`;
   });

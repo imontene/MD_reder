@@ -1,6 +1,6 @@
 {
   "fecha": "2026-12-01",
-  "votos": 262,
+  "votos": 354,
   "regla": "escalonada",
   "escala_minima": 0.5,
   "pasos": [
@@ -17,26 +17,26 @@
       "umbral": 0.02
     }
   ],
-  "coincidencia_dejando_fuera": 0.615,
-  "coincidencia_con_todos": 0.615,
+  "coincidencia_dejando_fuera": 0.554,
+  "coincidencia_con_todos": 0.554,
   "pares_omitidos_por_mismo_dibujo": ["q07", "q09", "q15", "q28", "q30", "q31", "q34"],
   "modelo_de_pesos": {
     "variante": "todas las medidas",
-    "lambda": 0.03,
+    "lambda": 1,
     "margen": 0,
-    "coincidencia_dejando_fuera": 0.611,
+    "coincidencia_dejando_fuera": 0.593,
     "pesos": {
-      "legibility": 0.9899,
-      "economy": 2.4599,
-      "proportion": -0.1812,
-      "balance": 4.6157,
+      "legibility": 0.9644,
+      "economy": 1.7438,
+      "proportion": -0.3293,
+      "balance": 4.0809,
       "contact": 0,
-      "exits": -0.1983,
-      "returns": 0.1478,
-      "crossings": 1.0912,
-      "sizes": 2.5984,
-      "grid": 3.446,
-      "straight": 0.0307
+      "exits": 2.3117,
+      "returns": 0.2484,
+      "crossings": 0.3312,
+      "sizes": 1.5583,
+      "grid": 2.2698,
+      "straight": -0.8842
     }
   }
 }
