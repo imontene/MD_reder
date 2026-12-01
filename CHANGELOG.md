@@ -1,5 +1,20 @@
 # Cambios
 
+## 2.23.0 — 2026-12-01
+
+Retoques de la disposición inteligente (`--mermaid-layout smart`), pedidos por el autor en las
+galerías ciegas:
+
+- **Orden de lectura.** Las cajas sin flechas y los subgrafos que ninguna flecha cruza salen en
+  el orden en que se escribieron, de arriba abajo y de izquierda a derecha. Antes, Mermaid los
+  colocaba en un orden propio: por ejemplo, el segundo subgrafo arriba, o los planos de una
+  lista mezclados.
+- **Signos pequeños.** Un «+» u otro signo corto en un círculo sale del tamaño de una caja.
+  Antes, Mermaid 12 le daba un círculo de unos 186 px. Las flechas siguen llegando a su borde.
+- **Rótulos libres.** El rótulo de una flecha que pisaría una caja, otro rótulo o la punta de
+  una flecha se mueve a un lugar libre de su propia flecha.
+- En los 92 diagramas reales del autor no cambia el dibujo elegido ni la escala de ninguno.
+
 ## 2.22.0 — 2026-12-01
 
 - **Subgrafos como un solo bloque** en la disposición inteligente (`--mermaid-layout smart`).
