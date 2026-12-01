@@ -3,8 +3,9 @@
 // (src/render/mermaid-score.ts), which now include the form measures (§5.6 of
 // docs/ESPECIFICACION_MERMAID_LAYOUT.md):
 // - rounds 1 and 2: writes medidas-forma.json next to this file;
-// - round 3 (the author's real diagrams, kept out of the repository): writes
-//   docs/prototipos/techo/ronda3/medidas.json, when that round is on this machine.
+// - rounds 3 and 4 (the author's real diagrams, kept out of the repository): write
+//   docs/prototipos/techo/ronda3/medidas.json and
+//   docs/prototipos/optimizador/salida/ronda4/medidas.json, when they are on this machine.
 //   npx tsx docs/prototipos/galeria_ciega/forma.mts
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,6 +27,10 @@ const ROUNDS = [
   {
     pages: [join(here, "../techo/ronda3/pagina")],
     out: join(here, "../techo/ronda3/medidas.json"),
+  },
+  {
+    pages: [join(here, "../optimizador/salida/ronda4/pagina")],
+    out: join(here, "../optimizador/salida/ronda4/medidas.json"),
   },
 ];
 

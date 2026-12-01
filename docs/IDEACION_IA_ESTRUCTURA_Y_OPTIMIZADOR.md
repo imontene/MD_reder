@@ -481,6 +481,49 @@ pena trabajar las dos vías:
 **Galería ciega, ronda 4:** B frente al dibujo actual, en los 92 diagramas. Decide si B entra al
 producto.
 
+### 3.7 Resultado de la ronda 4: B2 frente a `smart` (1-dic-2026)
+
+**Votos** (92 pares):
+
+|                                           |  B2 | `smart` actual | Iguales |
+| ----------------------------------------- | --: | -------------: | ------: |
+| Todos                                     |  24 |             59 |       9 |
+| Donde el criterio prefería B2 (41)        |  16 |             22 |       3 |
+| Donde el criterio prefería el actual (51) |   8 |             37 |       6 |
+
+- **El autor prefiere el dibujo actual en el 71 % de los pares con preferencia.** Incluso
+  donde B2 imprime la letra claramente más grande (19 pares), ganó el actual en 12.
+- Motivos marcados: con el actual, forma 42, centrado 14, espacio 9, flechas 5; con B2,
+  forma 17, espacio 6, flechas 2.
+- B2 gana sobre todo donde rescata la letra o rehace un ciclo o un árbol: d10 (de 0,67 a 1,00),
+  d21 (de 0,66 a 0,95), d33 (de 0,61 a 0,74).
+- **Comentarios:**
+  - rótulos de B2 que pisan otras flechas o cajas (d21, d28, d47);
+  - subgrafos vecinos que deberían tener la misma altura (d48, d56, d72; ya lo había pedido
+    en la ronda 3);
+  - subgrafos que se encimen (d69).
+
+**El criterio en las cuatro rondas** (`calibrar.mts`, 262 votos, umbrales elegidos dejando cada
+par fuera):
+
+- La regla de 2.21.0 (retícula → compacto → centrado) sigue siendo la mejor: 61 %, frente al
+  56 % de la anterior.
+- En la ronda 4 acierta solo el 51 %. Las medidas no distinguen lo que el autor ve en la forma
+  de B2 frente al actual.
+
+**Lectura.**
+
+1. **B2, tal como está, no entra al producto.** Optimizar el criterio no basta: el criterio
+   coincide con el autor en unos dos de cada tres pares, y la búsqueda explota justo lo que no
+   ve.
+2. **La diferencia está en la estructura.** El boceto del autor ganó el 72 % (ronda 3). B2, que
+   solo optimiza medidas desde el dibujo actual, pierde el 71 %. Lo que hace bueno al boceto es
+   saber qué es el diagrama (un ciclo, un árbol, dos bloques paralelos), y eso es la **vía A**.
+3. **De B2 queda útil:**
+   - el realizador de bocetos, como motor para la estructura que proponga la vía A;
+   - la búsqueda, para casos acotados donde rescata la letra (escala < 0,7);
+   - un pendiente para el producto: subgrafos vecinos de la misma altura.
+
 ## 4. Cómo se combinan
 
 ```mermaid
