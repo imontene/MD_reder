@@ -936,7 +936,8 @@ Los pasos, con su tamaño y dependencias, están en la **Fase 7** de
 
 ## 10. Trabajo aplazado
 
-Se registra para decidirlo al cerrar la Fase 7 (paso 7.9):
+Se registró para decidirlo al cerrar la Fase 7 (paso 7.9). Las decisiones están en el
+§10 bis.
 
 1. **Modo `ai` (antigua Fase 3).** La especificación recibida proponía un planificador con un
    modelo de texto ligero que devolviera roles y arquetipo en JSON, cacheado por SHA-256 en la
@@ -959,6 +960,93 @@ Se registra para decidirlo al cerrar la Fase 7 (paso 7.9):
    hará aparte, para los dos modos a la vez.
 6. **Enfoque 1 de la ideación** (Skill que genera Mermaid ya compuesto): está fuera de mdrender.
    Si se hace, que deje sus pistas en comentarios `%% @…` y no en `config:`.
+
+## 10 bis. Cierre de la Fase 7 (paso 7.9, 1-dic-2026)
+
+### Qué quedó en el producto
+
+| Versión | Qué añadió al modo `smart`                                                           |
+| :------ | :----------------------------------------------------------------------------------- |
+| 2.19.0  | Medir, colocar y dibujar con Mermaid; analizador; cinco motores; criterio calibrado. |
+| 2.19.1  | Anillo más alto, con etiquetas en varios renglones.                                  |
+| 2.19.2  | Serpentina y hub solo si el diagrama no cabe; ciclos de cuatro en rectángulo.        |
+| 2.20.0  | Cajas de un mismo tamaño (§5.5).                                                     |
+| 2.21.0  | Paso de forma en el criterio: la retícula (§5.6).                                    |
+| 2.22.0  | Subgrafos vecinos como un solo bloque (§5.7).                                        |
+| 2.23.0  | Orden de lectura, signos pequeños y rótulos libres (§5.8).                           |
+
+### Cómo se evaluó: cinco rondas de galería ciega
+
+| Ronda | Pares | Qué se comparó                                                | Resultado                                           |
+| :---: | ----: | :------------------------------------------------------------ | :-------------------------------------------------- |
+|   1   |    49 | `classic`, girado y `smart` (banco de pruebas y casos reales) | Base de la regla escalonada (§5.4)                  |
+|   2   |    36 | Los motores de 7.5 y 7.6 frente a `classic`                   | Recalibración (§5.4)                                |
+|   3   |    92 | Boceto de la descripción del autor frente a `smart` 2.19      | El boceto gana el 72 % de los pares con preferencia |
+|   4   |    92 | Optimizador B2 frente a `smart` 2.22                          | Gana el actual: 59 a 24 (9 iguales)                 |
+|   5   |    92 | Reglas de la vía A, reparadas por B2, frente a `smart` 2.22   | Gana el actual: 56 a 31 (5 iguales)                 |
+
+Las rondas 3 a 5 usaron los 92 diagramas reales del autor, con sus descripciones de cómo
+quería cada uno (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
+
+- **La ronda 3 marcó el techo.** El boceto del autor ganaba por la forma: cajas iguales,
+  filas y columnas, bloques y orden.
+- **Lo que pidió el autor entró al producto,** de 2.20 a 2.23.
+- **Las rondas 4 y 5 compararon los prototipos con ese producto,** y el producto ganó.
+
+### Criterios de aceptación (§7.2)
+
+| Criterio                                                        | Estado                                                                                                                                                                       |
+| :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. `npm run check` sin `--mermaid-layout`, con su cobertura     | Cumple                                                                                                                                                                       |
+| 2. El criterio coincide en ≥ 75 % de los pares reservados       | **No se alcanza.** Entre los dibujos que compiten en el producto (rondas 1 y 2), 71–72 %. Con las cinco rondas, 55 %: el criterio no sirve para juzgar los prototipos (§5.6) |
+| 2. Ningún diagrama bajo `MIN_SCALE` salvo que `classic` lo esté | Cumple: es una condición obligatoria                                                                                                                                         |
+| 2. Cadenas de 6 o más pasos en serpentina                       | Redefinido en 2.19.2: el autor quiere la cadena como está escrita mientras quepa (letra ≥ 0,75); la serpentina solo cuando no cabe                                           |
+| 2. Subgrafos apilados en `bento` del mismo ancho                | Cumple, y desde 2.22.0 también en `classic`                                                                                                                                  |
+| 2. Transversales en su zócalo                                   | Cumple (`tests/mermaid-smart.test.ts`)                                                                                                                                       |
+| 3. 50 diagramas en `smart` ≤ 2 × `classic`                      | **Cumple en el banco (1,87 ×), no en el corpus del autor (2,57 ×).** En 2.19 eran 1,55 ×; lo que más sube es redibujar cada candidato con cajas iguales (2.20)               |
+| 4. Ejecutable en Windows y Linux                                | Cumple (CI)                                                                                                                                                                  |
+
+### Decisiones
+
+1. **Interpretación determinista; el modo `ai` se aparca.**
+   - Las reglas de la vía A ya proponen la estructura que el autor describe (0,85 de parecido
+     con sus bocetos), y aun así no ganan al `smart` actual (ronda 5). Lo que falta está en la
+     ejecución del dibujo, no en entender el diagrama.
+   - Por eso un modelo, externo o local, no tiene hoy qué aportar. Además, el modo `ai`
+     obligaba a resolver la red, el proveedor y la privacidad (§10, punto 1).
+   - **Se reabre si** aparece un tipo de diagrama, o un corpus, donde las reglas no acierten la
+     estructura. La introducción a modelos locales pequeños queda en la ideación (§2.5).
+2. **Los prototipos A y B2 no entran al producto.** Quedan en `docs/prototipos/` (`reglas/`,
+   `optimizador/`, `techo/`). El realizador de bocetos es la pieza reutilizable si se retoman.
+3. **El criterio se mantiene** (retícula → compacto → centrado). Solo decide entre los
+   candidatos del producto (`classic`, girado y motores), donde se calibró. No debe usarse
+   para elegir dibujos de motores nuevos sin una galería que lo valide.
+
+### Pendiente de decisión del autor
+
+1. **El tiempo en documentos reales.** En el corpus del autor `smart` tarda 2,57 veces lo que
+   `classic`, por encima del límite de 2. Hay dos opciones:
+   - **acelerarlo:** igualar cajas solo en los candidatos que pueden ganar, y hacer los
+     retoques con una sola lectura del SVG;
+   - **subir el límite a 3 ×:** el autor ya aceptó 5 × para explorar el optimizador.
+
+   Recomendación: acelerarlo.
+
+2. **`smart` por omisión en algún tema.** Hoy es opcional en todos (`mermaidLayout: classic`
+   por omisión).
+
+   Recomendación: activarlo en `antigravity`, el tema que usa el autor, una vez resuelto el
+   tiempo. En el corpus, la letra de `smart` es de 0,88 de media, y ninguno baja de 0,51 (la
+   condición obligatoria pide 0,5).
+
+3. **El orden del trabajo aplazado** (§10). Recomendación:
+   1. **El tiempo** (punto 1).
+   2. **El marco de `tech_magazine`**, en los dos modos: afecta a todos los diagramas de ese
+      tema.
+   3. **Aristas a subgrafos anidados:** el único diagrama del corpus que se queda sin
+      `smart`.
+   4. **Puentes en los cruces.**
+   5. **Diagramas de estados:** necesitan su propio corpus.
 
 ## 11. Registro de revisión
 
