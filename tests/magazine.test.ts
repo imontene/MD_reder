@@ -3,11 +3,13 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { mergeOptions, normalizeOptions, resolveMargins } from "../src/options.js";
+import { DEFAULT_OPTIONS, mergeOptions, normalizeOptions, resolveMargins } from "../src/options.js";
+import { diagramRoom } from "../src/convert.js";
 import type { Diagnostic } from "../src/diagnostics.js";
 import {
   coverNumber,
   cssString,
+  DIAGRAM_CARD_EM,
   findMagazine,
   magazinePage,
   type MagazineInput,
@@ -233,4 +235,29 @@ describe("bundled magazines", () => {
     expect(readFileSync("LICENSE", "utf8")).toContain("tech_magazine/LICENSE.md");
     expect(readFileSync("tech_magazine/LICENSE.md", "utf8")).toContain("CC BY-NC-ND 4.0");
   }, 60_000);
+});
+
+describe("diagramRoom", () => {
+  const plain = { ...DEFAULT_OPTIONS, theme: "antigravity" };
+  const magazine = { ...DEFAULT_OPTIONS, theme: "tech_magazine" };
+  const margin = resolveMargins(plain);
+  const em = 14; // the default 10.5 pt
+
+  it("lays a magazine theme's diagrams out for the inside of their card", () => {
+    const [a, b] = [diagramRoom(plain, margin, true), diagramRoom(magazine, margin, true)];
+    expect(a.width - b.width).toBeCloseTo(DIAGRAM_CARD_EM.across * em);
+    expect(a.height - b.height).toBeCloseTo(DIAGRAM_CARD_EM.along * em);
+    expect(diagramRoom(magazine, margin, false).height).toBe(Infinity);
+  });
+
+  it("matches the card of the theme's stylesheet", () => {
+    const css = readFileSync(
+      path.join(import.meta.dirname, "../src/assets/theme-tech-magazine.css"),
+      "utf8",
+    );
+    const card = /\.mermaid-diagram \{[^}]*\}/.exec(css)![0];
+    const padding = Number(/padding: ([\d.]+)em;/.exec(card)![1]);
+    const frame = Number(/--diagram-frame: ([\d.]+)em;/.exec(card)![1]);
+    expect(DIAGRAM_CARD_EM).toEqual({ across: 2 * padding, along: frame });
+  });
 });

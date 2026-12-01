@@ -91,8 +91,8 @@ describe("unsupported", () => {
       { id: "S1", title: "", titleWidth: 0, titleHeight: 0, order: 3 },
       { id: "S2", title: "", titleWidth: 0, titleHeight: 0, parentId: "S1", order: 4 },
     ];
-    expect(unsupported(nested)).toMatch(/nested subgraph/);
-    nested.edges = [];
+    // Nested subgraphs, and edges to them, go to the bento engine (2.24.0).
+    expect(unsupported(nested)).toBeUndefined();
     nested.clusters.push({
       id: "S3",
       title: "",
@@ -101,7 +101,10 @@ describe("unsupported", () => {
       parentId: "S2",
       order: 5,
     });
-    expect(unsupported(nested)).toMatch(/two levels/);
+    expect(unsupported(nested)).toBeUndefined();
+    // A chain of parents that never ends is a mistake.
+    nested.clusters[0]!.parentId = "S3";
+    expect(unsupported(nested)).toMatch(/too deep/);
   });
 });
 

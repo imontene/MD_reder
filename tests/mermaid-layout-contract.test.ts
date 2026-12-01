@@ -271,14 +271,14 @@ describe.skipIf(!browser && !browserRequired)("smart layout contract with Mermai
     it("keeps classic, with the reason, for what it cannot place or was told", async () => {
       const results = (
         await render([
-          "flowchart TD\n  subgraph S\n    subgraph T\n      A --> B\n    end\n  end",
+          "flowchart TD\n  A --> A\n  A --> B --> C",
           "%% @layout: classic\n" + chain(8),
           `%%{init: {"flowchart": {"wrappingWidth": 150}}}%%\n${chain(8)}`,
         ])
       ).map((r) => ok(r).smart);
       expect(results[0]).toMatchObject({ used: false });
       // The engines cannot place it; classic turned may still be weighed against classic.
-      expect(results[0]!.used || results[0]!.reason).toMatch(/nested subgraphs \(later\)/);
+      expect(results[0]!.used || results[0]!.reason).toMatch(/an edge from a node to itself/);
       expect(results.slice(1)).toEqual([
         { used: false, reason: "%% @layout: classic" },
         { used: false, reason: "configured by the author" },

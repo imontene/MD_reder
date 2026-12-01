@@ -5,6 +5,7 @@ import {
   ECONOMY_MARGIN,
   failures,
   GRID_MARGIN,
+  LEGIBILITY_MARGIN,
   MIN_SCALE,
   type Measures,
 } from "../src/render/mermaid-score.js";
@@ -67,6 +68,14 @@ describe("compare (the stepped rule, §5.3)", () => {
     expect(compare(drawing({ ...bad, scale: 0.4 }), drawing(bad), PAGE).challenger).toBe(true);
   });
 
+  it("first takes the one that prints much larger, even when it is less compact", () => {
+    const small = drawing({ scale: 1 - LEGIBILITY_MARGIN - 0.05, printedHeight: 200 });
+    expect(compare(drawing(), small, PAGE)).toEqual({ challenger: false, why: "prints smaller" });
+    expect(compare(small, drawing(), PAGE)).toEqual({ challenger: true, why: "prints larger" });
+    // Not for a round ring, which the author chose even when it printed smaller.
+    expect(compare(drawing(), small, PAGE, { grid: false }).why).toBe("more compact");
+  });
+
   it("then takes the one on a clearly tidier grid, even when it is less compact", () => {
     const tidy = drawing({ grid: -0.5 + GRID_MARGIN + 0.01, printedHeight: 700 });
     expect(compare(drawing(), tidy, PAGE)).toEqual({ challenger: true, why: "tidier" });
@@ -89,8 +98,8 @@ describe("compare (the stepped rule, §5.3)", () => {
     expect(compare(drawing(), drawing({ printedHeight: 400 + saving + 1 }), PAGE).why).toBe(
       "less compact",
     );
-    // Smaller text does not matter above MIN_SCALE: the author chose such drawings.
-    expect(compare(drawing(), drawing({ scale: 0.55, printedHeight: 200 }), PAGE).challenger).toBe(
+    // Somewhat smaller text does not matter: the author chose such drawings.
+    expect(compare(drawing(), drawing({ scale: 0.75, printedHeight: 200 }), PAGE).challenger).toBe(
       true,
     );
   });

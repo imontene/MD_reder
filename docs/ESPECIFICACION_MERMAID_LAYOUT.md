@@ -47,6 +47,8 @@ cambian.
 1. **Retrocompatibilidad estricta.** Sin `--mermaid-layout`, o con `classic`, todas las salidas
    HTML y PDF y todas las pruebas actuales (`mermaid.test.ts`, `mermaid-autofit.test.ts`,
    `mermaid-style.test.ts`, `pdf.test.ts`…) dan exactamente el mismo resultado que hoy.
+   Excepción decidida por el autor (2.24.0): en los temas con tarjeta (`tech_magazine`), el
+   diagrama se dibuja para el interior de la tarjeta en los dos modos (§10, punto 5).
 2. **Sin opciones a medio implementar.** `--mermaid-layout` acepta solo `classic` y `smart`. No
    aparece ninguna opción del modo `ai` en `--help`, en `VALIDATORS` ni en la documentación.
 3. **PDF vectorial y tipografía incrustada.** Un diagrama dibujado en `smart` no introduce
@@ -74,7 +76,7 @@ cambian.
 | `stateDiagram-v2`, `stateDiagram`                                                | `classic` (por ahora) | Sin corpus para calibrarlo; queda como trabajo posterior (§10).                         |
 | `sequenceDiagram`, `classDiagram`, `erDiagram`, `gantt`, `pie`, `mindmap`, otros | `classic`             | Tienen una gramática visual posicional propia.                                          |
 | Diagrama con `%%{init: …}%%` o `config:` del autor                               | `classic`             | Se respeta `authorConfigured()`, como hace hoy el autofit. Excepción: `%% @archetype:`. |
-| Diagrama con elementos que el modo `smart` no sabe colocar                       | `classic`             | P. ej. aristas a un subgrafo anidado (§4.2); la medición lo detecta y delega.           |
+| Diagrama con elementos que el modo `smart` no sabe colocar                       | `classic`             | P. ej. subgrafos anidados a 32 niveles o más (§4.2); la medición lo detecta y delega.   |
 
 ## 2. Interfaz de línea de comandos, configuración y diagnósticos
 
@@ -272,13 +274,9 @@ subgrafo; los puntos de cada arista, con su interpolación; la dirección efecti
 
 La medición devuelve `fallback` (y el diagrama se dibuja con `classic`) si encuentra:
 
-- aristas que salen de un subgrafo anidado o llegan a él. Las aristas entre subgrafos de primer
-  nivel, o entre un nodo y uno de ellos (como `Entrada --> Salida` en el caso 8 de
-  `mermaid-autofit.md`), sí se admiten: el motor `bento` las une por el borde de los
-  subgrafos, y `insertEdge` las recorta contra ese borde, porque `insertCluster` le da al
-  subgrafo su función de intersección (confirmado en la prueba de concepto, §12; no hace falta
-  `clusterDb`);
-- subgrafos anidados a más de dos niveles;
+- subgrafos anidados a 32 niveles o más (o una cadena de padres que no termina), señal de datos
+  inesperados. Hasta 2.23 también se delegaban las aristas a un subgrafo anidado y el
+  anidamiento a más de dos niveles; desde 2.24.0 los coloca `bento` (§5.1);
 - más de 60 nodos (límite inicial, ajustable con `bench:mermaid`);
 - cualquier dato que no tenga la forma esperada (señal de un cambio en Mermaid).
 
@@ -413,6 +411,17 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
    alto de su título más `SUBGRAPH_TITLE_MARGIN`, para la banda de `addClusterHeads()`. Los
    subgrafos sin aristas entre sí (caso 7 de `mermaid-autofit.md`) se reparten en una
    retícula según la proporción disponible; ponerlos todos en una fila los encoge (§12).
+
+   _Subgrafos anidados (2.24.0)._ Cada subgrafo se compone con lo que contiene, a cualquier
+   profundidad: sus nodos y las cajas de sus subgrafos hijos, en capas, con las aristas de
+   dentro llevadas al hijo que contiene cada extremo. Los subgrafos hermanos siguen el orden
+   del texto. Una arista que sale de un subgrafo o llega a él empieza y termina en su borde, no
+   en su centro: `mdr-place` no le da a Mermaid el `clusterDb` con que recortaría, así que el
+   plan la entrega ya recortada (`exact`). Una ruta que atravesaría una caja que no une la
+   rodea por el hueco de al lado, por el lado más corto, saliendo del marco exterior de cada
+   extremo; y un rótulo que caería sobre el marco de un subgrafo en el que solo está un
+   extremo (sobre su título, por ejemplo) pasa al tramo libre más largo.
+
 5. **`layered`.** `elkjs` en Node sobre el grafo sin los `sidecar`, con
    `elk.portConstraints: FIXED_SIDE`. En `TB`, el flujo principal entra por el norte y sale por
    el sur. Las ramas `negative` salen por el este. Las aristas `feedback` salen por el oeste y
@@ -458,8 +467,8 @@ centros de nodo; los tamaños vienen medidos y no se cambian.
   calcula. El router la pone en un tramo recto libre de la ruta y, si choca con un nodo,
   desplaza el tramo.
 - **Pulido.** Centros alineados a múltiplos de 8 px y centrado del conjunto.
-- **Fuera de esta fase:** puentes en los cruces inevitables (_line hops_), que se pueden hacer
-  después como retoque del SVG, igual que `finishDiagram`. Igualar el tamaño de las cajas se
+- **Puentes en los cruces** (_line hops_): hechos en 2.24.0 como retoque del SVG (§5.8,
+  punto 4). Igualar el tamaño de las cajas se
   descartó aquí porque Mermaid no respeta un tamaño dado (§12.3). Desde 2.20.0 se hace por
   otra vía: el tamaño mínimo de la etiqueta (§5.5).
 
@@ -509,15 +518,21 @@ Cada una se normaliza para que 0 sea lo ideal y los valores negativos, peores:
 Q(c) = Σ wᵢ·mᵢ(c).
 
 **Decisión: regla escalonada (adoptada tras la primera calibración, §5.4; con el paso de forma
-desde 2.21.0, §5.6).** Entre los candidatos que cumplen las condiciones obligatorias:
+desde 2.21.0, §5.6, y el de letra desde 2.24.0).** Entre los candidatos que cumplen las
+condiciones obligatorias:
 
-1. gana el que está claramente mejor en retícula, si su medida de retícula es mejor por más de
-   `GRID_MARGIN` = 0,15, aunque sea menos compacto. Un anillo redondo queda fuera de este
-   paso: sus cajas nunca están en filas y columnas, y el autor lo prefirió igual (§5.4);
-2. si no, gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02
+1. gana el que imprime la letra claramente más grande, si su escala impresa supera a la del
+   otro por más de `LEGIBILITY_MARGIN` = 0,3 (2.24.0, decisión del autor: «que prefiera la
+   letra grande»). En el corpus cambia 9 ganadores, todos a una letra de 0,91–1,00, y la media
+   sube de 0,88 a 0,92. Los anillos redondos quedan fuera de este paso, como del siguiente:
+   el autor los prefirió aunque imprimieran más pequeño (§5.4);
+2. si no, gana el que está claramente mejor en retícula, si su medida de retícula es mejor por
+   más de `GRID_MARGIN` = 0,15, aunque sea menos compacto. Un anillo redondo queda fuera de
+   este paso: sus cajas nunca están en filas y columnas, y el autor lo prefirió igual (§5.4);
+3. si no, gana el más compacto si su alto impreso es menor por más de `UMBRAL_ECONOMIA` = 0,02
    del alto útil de la página (unos 19 px en A4);
-3. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
-4. si no, empatan, y en el empate gana `classic`, que es lo conocido.
+4. si no, gana el mejor centrado si su equilibrio es mejor por más de `UMBRAL_EQUILIBRIO` = 0,02;
+5. si no, empatan, y en el empate gana `classic`, que es lo conocido.
 
 Con más de dos candidatos se aplica por pares hasta quedar uno. El mejor `classic` (escrito o
 transpuesto) también sale de esta regla.
@@ -826,9 +841,9 @@ Ningún diagrama cambia de ganador ni de escala.
 
 ### 5.8 Retoques del dibujo (`mermaid-retouch.ts`, 2.23.0)
 
-Tres retoques que el autor pidió en las rondas 4 y 5 de la galería. Corren en `smart`, en la
-página, sobre el dibujo de Mermaid de cada candidato, antes de los marcos (§5.7) y de los
-degradados.
+Tres retoques que el autor pidió en las rondas 4 y 5 de la galería, y un cuarto del trabajo
+aplazado (2.24.0). Corren en `smart`, en la página, sobre el dibujo de Mermaid de cada
+candidato, antes de los marcos (§5.7) y de los degradados.
 
 1. **Orden de lectura** (`READING_ORDER`). Las islas no siguen el orden en que se escribieron.
    Son las cajas a las que no llega ninguna arista y los subgrafos que ninguna arista cruza, y
@@ -863,8 +878,20 @@ degradados.
    ella o justo al lado, dentro del dibujo. En el corpus solo pasaba en d47, donde el motor de
    capas dejaba el rótulo de tres renglones de un retorno sobre una caja.
 
-**En los 92 diagramas** cambia el dibujo de unos diez (orden, signos y un rótulo), sin cambiar
-el ganador ni la escala en ninguno. El tiempo no cambia de forma medible.
+4. **Puentes** (`BRIDGES`, 2.24.0). Donde dos aristas se cruzan, la más horizontal salta sobre
+   la otra con un arco de `BRIDGE_RADIUS` = 6 px; si las dos lo son tanto, salta la que se
+   dibuja después. El arco sube en un tramo horizontal y va a la izquierda en uno vertical.
+
+   **Solo donde se lee como cruce:** en un tramo recto de la arista que salta (si ahí es curva,
+   salta la otra, y si las dos son curvas no hay puente), con un ángulo de al menos 30°, lejos
+   de los extremos de ambas aristas y fuera de los nodos. Las aristas que solo se juntan en un
+   nodo no saltan. El patrón de trazo se recalcula, como en los signos pequeños, para que la
+   punta conserve su hueco.
+
+**En los 92 diagramas** los tres primeros cambian el dibujo de unos diez (orden, signos y un
+rótulo), sin cambiar el ganador ni la escala en ninguno. Los puentes aparecen en dos (d17 y
+d32): los cruces de los ganadores casi siempre caen en curvas de `classic`. Ninguno cambia el
+ganador, y el tiempo queda en 1,82 × `classic` en el banco.
 
 ## 6. Contrato con el resto del pipeline
 
@@ -951,13 +978,16 @@ Se registró para decidirlo al cerrar la Fase 7 (paso 7.9). Las decisiones está
      diagramas (contenido del documento) a un tercero es otro permiso y debería pedirse aparte;
    - privacidad: qué se envía y cómo se informa al usuario.
 2. **Diagramas de estados** (`stateDiagram-v2`), con su propio corpus.
-3. **Aristas a subgrafos anidados** y anidamiento profundo (§4.2).
-4. **Puentes en los cruces** (§5.2). (Igualar el tamaño de las cajas se hizo en 2.20.0 por
-   otra vía, §5.5.)
-5. **Marco de los temas con tarjeta.** En `tech_magazine` el diagrama se dibuja al ancho de la
-   columna, pero se imprime dentro de una tarjeta con relleno (`padding: 1.4em`), así que se
-   reduce un poco. Pasa ya en `classic`. Corregirlo cambia la salida de `classic`, así que se
-   hará aparte, para los dos modos a la vez.
+3. ~~**Aristas a subgrafos anidados** y anidamiento profundo (§4.2).~~ Hecho en 2.24.0
+   (§5.1, `bento`). En el corpus, d69 pasa de `classic` a `bento`; d48 y d61 (listas sin
+   aristas en subgrafos anidados) siguen en `classic`, porque `bento` las tiende en una fila.
+4. ~~**Puentes en los cruces** (§5.2).~~ Hecho en 2.24.0 (§5.8, punto 4).
+5. ~~**Marco de los temas con tarjeta.**~~ Hecho en 2.24.0, en los dos modos. En
+   `tech_magazine` el diagrama se dibujaba al ancho de la columna, pero se imprime dentro de
+   una tarjeta con relleno (`padding: 1.4em`) y su marco (`--diagram-frame`), así que se reducía. Ahora
+   se dibuja para el interior de la tarjeta (`DIAGRAM_CARD_EM` en `magazine.ts`, reflejo del
+   CSS del tema), y la escala que informa `-v` es la real. Cambia la salida de `classic` en ese
+   tema (excepción al invariante 1, decidida por el autor).
 6. **Enfoque 1 de la ideación** (Skill que genera Mermaid ya compuesto): está fuera de mdrender.
    Si se hace, que deje sus pistas en comentarios `%% @…` y no en `config:`.
 
@@ -1018,7 +1048,8 @@ quería cada uno (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
      estructura. La introducción a modelos locales pequeños queda en la ideación (§2.5).
 2. **Los prototipos A y B2 no entran al producto.** Quedan en `docs/prototipos/` (`reglas/`,
    `optimizador/`, `techo/`). El realizador de bocetos es la pieza reutilizable si se retoman.
-3. **El criterio se mantiene** (retícula → compacto → centrado). Solo decide entre los
+3. **El criterio se mantiene** (retícula → compacto → centrado; desde 2.24.0, con la letra
+   claramente mayor por delante). Solo decide entre los
    candidatos del producto (`classic`, girado y motores), donde se calibró. No debe usarse
    para elegir dibujos de motores nuevos sin una galería que lo valide.
 
@@ -1059,11 +1090,9 @@ el criterio, no como optimización.
 
 3. **El orden del trabajo aplazado** (§10). Recomendación:
    1. ~~**El tiempo**~~ (hecho en 2.23.1).
-   2. **El marco de `tech_magazine`**, en los dos modos: afecta a todos los diagramas de ese
-      tema.
-   3. **Aristas a subgrafos anidados:** el único diagrama del corpus que se queda sin
-      `smart`.
-   4. **Puentes en los cruces.**
+   2. ~~**El marco de `tech_magazine`**~~ (hecho en 2.24.0).
+   3. ~~**Aristas a subgrafos anidados**~~ (hecho en 2.24.0).
+   4. ~~**Puentes en los cruces**~~ (hecho en 2.24.0).
    5. **Diagramas de estados:** necesitan su propio corpus.
 
 ## 11. Registro de revisión
@@ -1081,7 +1110,7 @@ Cambios respecto de la especificación recibida (commit `de16d9e`):
 | `elkjs`                  | Dependencia directa                                                      | Igual, en Node para `layered`                                                                                                            | La copia de ELK dentro de `mermaid.min.js` no está expuesta.                                                     |
 | Versión de Mermaid       | Sin mención                                                              | Versión exacta y pruebas de contrato                                                                                                     | `^12.1.0` acepta versiones menores que podrían cambiar las funciones de dibujo.                                  |
 | Elección de candidatos   | Se dibuja cada candidato; elección por escala                            | Puntuación en Node; solo se dibujan los mejores; `classic` compite con un criterio de varias medidas calibrado con el autor (§5.3, §5.4) | Más rápido, y «mejor» definido con medidas y no solo con la escala. Decisión del autor.                          |
-| Marco de `tech_magazine` | Descontarlo solo en `smart`                                              | Pendiente aparte, para ambos modos (§10)                                                                                                 | Descontarlo solo en `smart` haría que los dos modos midan distinto; corregir `classic` rompe el invariante 1.    |
+| Marco de `tech_magazine` | Descontarlo solo en `smart`                                              | Hecho en 2.24.0 para ambos modos (§10)                                                                                                   | Descontarlo solo en `smart` haría que los dos modos midan distinto; corregir `classic` rompe el invariante 1.    |
 | Fórmulas                 | LaTeX (`$…$`) en el texto                                                | Texto plano                                                                                                                              | Se lee en GitHub y en cualquier visor; mdrender las dibujaría, pero no hacen falta.                              |
 | Referencias a líneas     | «`mermaid-style.ts` línea 306»                                           | Nombres de funciones                                                                                                                     | Los números de línea cambian con cualquier edición.                                                              |
 | Criterio de tiempo       | —                                                                        | `smart` ≤ 2 × `classic` en 50 diagramas                                                                                                  | La Fase 6 del plan maestro fija un objetivo de rendimiento; el modo nuevo no debe romperlo sin medirlo.          |

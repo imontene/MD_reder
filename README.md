@@ -512,7 +512,7 @@ de cada diagrama de flujo y lo dispone con el motor que le corresponde:
 | Cadena de 8 pasos o más                   | **Serpentina**: filas de izquierda a derecha, unidas por un retorno de carro                                                                |
 | Un ciclo que reúne a casi todos los nodos | **Anillo**: el ciclo en sentido horario, desde las 12                                                                                       |
 | Un nodo del que cuelgan casi todos        | **Hub**: el nodo en el centro y sus ramas en dos alas                                                                                       |
-| Subgrafos                                 | **Bloques**: cada subgrafo en su celda, en una retícula                                                                                     |
+| Subgrafos                                 | **Bloques**: cada subgrafo en su celda, en una retícula, con sus subgrafos anidados dentro                                                  |
 | Cualquier otro                            | **Capas**: los «no» de una decisión hacia el costado, los retornos por un canal lateral, las bases de datos y registros en un carril aparte |
 
 En todos los casos las flechas tocan la forma (también los rombos) y cada arista tiene su propio
@@ -522,9 +522,10 @@ punto de salida.
   calibrado con votos a ciegas del autor:
   - quedan fuera los dibujos con letra por debajo del 50 %, cajas solapadas, aristas que
     atraviesan cajas o flechas que no tocan su forma;
-  - entre los demás, gana el que está claramente mejor en retícula (cajas en filas y columnas),
-    aunque sea menos compacto; si no, el más compacto (si ahorra más del 2 % del alto de la
-    página) y, si no, el mejor centrado;
+  - entre los demás, gana el que imprime la letra claramente más grande (más de 0,3 de escala;
+    los anillos no entran en esta comparación); si no, el que está claramente mejor en retícula
+    (cajas en filas y columnas), aunque sea menos compacto; si no, el más compacto (si ahorra
+    más del 2 % del alto de la página) y, si no, el mejor centrado;
   - en caso de duda, se queda classic.
 - **Directivas.** Se escriben como comentarios en el diagrama:
   - `%% @layout: smart` usa el dibujo inteligente;
@@ -535,7 +536,8 @@ punto de salida.
   - `%% @boxes: natural` deja cada caja del tamaño de su texto.
 - **Orden de lectura y retoques.** Las cajas y subgrafos sin flechas entre sí salen en el orden en
   que se escribieron. Un «+» u otro signo corto va en un círculo proporcionado a las cajas. Un
-  rótulo de flecha que pisaría una caja se mueve a un lugar libre de su flecha.
+  rótulo de flecha que pisaría una caja se mueve a un lugar libre de su flecha. Donde dos
+  flechas se cruzan en un tramo recto, una salta sobre la otra con un pequeño arco.
 - **Subgrafos como un solo bloque.** Los subgrafos vecinos lado a lado salen de la misma altura,
   y los apilados, del mismo ancho, cuando hay espacio libre para crecer.
 - **Cajas de un mismo tamaño.** Las cajas rectangulares salen todas del mismo ancho, y las de una
@@ -545,7 +547,7 @@ punto de salida.
   ejemplo, `Mermaid smart layout: serpentine 2×4, equal boxes (tidier), scale 1.00 → 1.00, height
 656 → 364 px`.
 - **Lo que queda en classic.** Los diagramas con configuración propia (`%%{init: …}%%`), los
-  de más de 60 nodos, los subgrafos anidados y los diagramas que no son de flujo.
+  de más de 60 nodos y los diagramas que no son de flujo.
 
 Ejemplo: [`examples/diagramas-inteligentes.md`](examples/diagramas-inteligentes.md) y su
 [PDF](examples/diagramas-inteligentes.pdf).

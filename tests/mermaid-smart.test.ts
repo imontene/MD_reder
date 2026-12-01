@@ -29,7 +29,8 @@ const EXPECTED: [number, RegExp][] = [
   ],
   [79, /^Mermaid smart layout: kept classic \(%% @layout: classic\)/],
   [87, /^Mermaid smart layout: kept classic \(configured by the author\)/],
-  [95, /^Mermaid smart layout: kept classic \(.*nested subgraphs \(later\)/],
+  // Nested subgraphs go to the bento engine; the criterion may still keep classic.
+  [95, /^Mermaid smart layout: (bento \d×\d(, equal boxes)? \(|kept classic \((?!.*nested))/],
 ];
 
 describe.skipIf(!browser && !browserRequired)("smart layout in the themes", () => {

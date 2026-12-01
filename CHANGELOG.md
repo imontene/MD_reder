@@ -1,5 +1,21 @@
 # Cambios
 
+## 2.24.0 — 2026-12-01
+
+- **La disposición inteligente prefiere la letra grande.** Entre dos dibujos válidos gana el que
+  imprime la letra claramente más grande (más de 0,3 de escala) antes de mirar la retícula o lo
+  compacto. Los anillos no entran en esta comparación. En los 92 diagramas reales del autor
+  cambian 9, todos a una letra de 0,91 a 1,00; la media pasa de 0,88 a 0,92.
+- **Subgrafos anidados en la disposición inteligente.** El motor de bloques coloca cada subgrafo
+  con los que contiene, a cualquier profundidad. Las flechas que salen de un subgrafo o llegan a
+  él empiezan y terminan en su borde, y las que atravesarían una caja ajena la rodean. Antes,
+  estos diagramas se quedaban en classic.
+- **Puentes en los cruces.** En la disposición inteligente, donde dos flechas se cruzan en un
+  tramo recto, la más horizontal salta sobre la otra con un pequeño arco.
+- **`tech_magazine`: los diagramas se dibujan para el interior de su tarjeta**, en los dos modos.
+  Antes se dibujaban al ancho de la columna y la tarjeta los reducía al imprimirlos; ahora la
+  escala que informa `-v` es la que se imprime. Cambia la salida de classic en ese tema.
+
 ## 2.23.1 — 2026-12-01
 
 - **La disposición inteligente es más rápida.** En los 92 diagramas reales del autor tardaba 2,57

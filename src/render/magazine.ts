@@ -23,6 +23,14 @@ import { paperSizeMm } from "./page.js";
  */
 
 export const MAGAZINE_DIR = "tech_magazine";
+
+/**
+ * The card a magazine theme prints each diagram in (`.mermaid-diagram` in
+ * theme-tech-magazine.css), in the document's em: its padding on both sides, and the room it
+ * takes above and below (its `--diagram-frame`). Diagrams are laid out for the card's inside,
+ * so they print at the size they were laid out for.
+ */
+export const DIAGRAM_CARD_EM = { across: 2 * 1.4, along: 4.6 };
 export const DEFAULT_MAGAZINE = "AlphaZeroChess";
 
 const IMAGE_TYPES: Record<string, string> = {

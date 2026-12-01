@@ -1,12 +1,12 @@
 /**
  * Touches to the drawings of the smart layout (render/mermaid-retouch.ts): islands in reading
- * order, small signs in small circles, edge labels that clear nodes.
+ * order, small signs in small circles, edge labels that clear nodes, bridges where edges cross.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Page } from "puppeteer-core";
 import { BrowserPool } from "../src/convert.js";
 import type { BrowserSession } from "../src/render/browser.js";
-import { CLEAR_LABELS } from "../src/render/mermaid-retouch.js";
+import { BRIDGES, CLEAR_LABELS } from "../src/render/mermaid-retouch.js";
 import { openMermaidPage, renderMermaid } from "../src/render/mermaid.js";
 import type { MermaidBlock } from "../src/markdown/env.js";
 import { browserRequired, testBrowser } from "./helpers.js";
@@ -131,5 +131,60 @@ describe.skipIf(!browser && !browserRequired)("touches to the smart layout's dra
     // Clear of the node (x 50–150, y 80–120) and still on or beside its edge.
     expect(x - 30 >= 152 || x + 30 <= 48 || y - 10 >= 122 || y + 10 <= 78).toBe(true);
     expect(Math.abs(y - 110)).toBeLessThan(30);
+  });
+
+  /** A level and an upright edge that cross at (200, 150), and two that meet at a node. */
+  const crossing = (
+    level: string,
+    upright: string,
+  ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" aria-roledescription="flowchart-v2">
+      <g class="nodes"><g class="node" id="t-flowchart-N-0" transform="translate(350, 250)"><rect x="-20" y="-20" width="40" height="40"></rect></g></g>
+      <g class="edgePaths">
+        <path class="flowchart-link" data-id="L_level" d="${level}" style="stroke-dasharray: 0 0 352 8"></path>
+        <path class="flowchart-link" data-id="L_upright" d="${upright}"></path>
+        <path class="flowchart-link" data-id="L_in1" d="M300,250L330,250"></path>
+        <path class="flowchart-link" data-id="L_in2" d="M350,200L350,230"></path>
+      </g></svg>`;
+  const bridge = (svg: string) =>
+    page.evaluate(
+      (fn: string, text: string) => {
+        const host = document.createElement("div");
+        host.innerHTML = (0, eval)(fn)(text) as string;
+        document.body.appendChild(host);
+        try {
+          const out: Record<string, { d: string; style: string; len: number }> = {};
+          for (const p of host.querySelectorAll("path"))
+            out[p.getAttribute("data-id")!] = {
+              d: p.getAttribute("d")!,
+              style: p.getAttribute("style") ?? "",
+              len: (p as SVGPathElement).getTotalLength(),
+            };
+          return out;
+        } finally {
+          host.remove();
+        }
+      },
+      BRIDGES,
+      svg,
+    );
+
+  it("makes the level edge leap over the upright one where they cross", async () => {
+    const out = await bridge(crossing("M20,150L380,150", "M200,20L200,280"));
+    expect(out.L_level!.d).toMatch(/A6,6 0 0 1 206,150/);
+    expect(out.L_upright!.d).toBe("M200,20L200,280");
+    // The arrowhead's room stays at the end of the longer path.
+    const dash = /0 0 ([\d.]+) 8/.exec(out.L_level!.style)!;
+    expect(Number(dash[1])).toBeCloseTo(out.L_level!.len - 8, 1);
+    // Edges that only meet at a node are left alone.
+    expect(out.L_in1!.d).toBe("M300,250L330,250");
+  });
+
+  it("leaves curves and shallow crossings alone", async () => {
+    // The level edge curves where they cross: the upright one leaps instead, to the left.
+    const curved = await bridge(crossing("M20,150C120,100 280,200 380,150", "M200,20L200,280"));
+    expect(curved.L_level!.d).not.toMatch(/A/);
+    expect(curved.L_upright!.d).toMatch(/A6,6 0 0 0 200,156/);
+    const shallow = await bridge(crossing("M20,150L380,150", "M20,140L380,160"));
+    expect(Object.values(shallow).some((p) => /A/.test(p.d))).toBe(false);
   });
 });
