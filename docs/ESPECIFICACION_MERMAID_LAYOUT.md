@@ -1003,7 +1003,7 @@ quería cada uno (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
 | 2. Cadenas de 6 o más pasos en serpentina                       | Redefinido en 2.19.2: el autor quiere la cadena como está escrita mientras quepa (letra ≥ 0,75); la serpentina solo cuando no cabe                                           |
 | 2. Subgrafos apilados en `bento` del mismo ancho                | Cumple, y desde 2.22.0 también en `classic`                                                                                                                                  |
 | 2. Transversales en su zócalo                                   | Cumple (`tests/mermaid-smart.test.ts`)                                                                                                                                       |
-| 3. 50 diagramas en `smart` ≤ 2 × `classic`                      | **Cumple en el banco (1,87 ×), no en el corpus del autor (2,57 ×).** En 2.19 eran 1,55 ×; lo que más sube es redibujar cada candidato con cajas iguales (2.20)               |
+| 3. 50 diagramas en `smart` ≤ 2 × `classic`                      | Cumple desde 2.23.1: 1,62 × en el banco y 1,61–1,74 × en el corpus del autor (antes, 1,87 × y 2,57 ×). Ver «Tiempo», abajo                                                   |
 | 4. Ejecutable en Windows y Linux                                | Cumple (CI)                                                                                                                                                                  |
 
 ### Decisiones
@@ -1022,15 +1022,33 @@ quería cada uno (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
    candidatos del producto (`classic`, girado y motores), donde se calibró. No debe usarse
    para elegir dibujos de motores nuevos sin una galería que lo valide.
 
+### Tiempo (2.23.1)
+
+En el corpus del autor, `smart` tardaba 2,57 veces lo que `classic`. Se aceleró sin cambiar
+ninguna elección ni ninguna escala en los 92 diagramas:
+
+1. **Igualar solo lo que puede ganar** (`EVEN_REACH` = 0,1). `classic` se iguala siempre. El
+   girado y el del motor solo se igualan si, sin igualar, ya ganan o pierden por poco. Si
+   pierden por una condición obligatoria, si quedan menos compactos o menos en retícula por
+   más de `EVEN_REACH`, o si empatan (el vigente gana un empate), se quedan como están.
+2. **Retocar solo lo que se usa.** Los intentos de autofit se dibujan sin retoques, porque no
+   cambian ni el tamaño ni la escala con que autofit elige. Se retoca solo el que conserva.
+3. **Una sola lectura del SVG.** Los retoques, los marcos y `FILL_PROBE` corren sobre el mismo
+   SVG leído una vez (`onSvg`), en lugar de cinco.
+4. **El motor en otra pestaña.** El motor `smart` mide, planea y dibuja en una segunda página
+   del navegador, mientras en la primera se igualan `classic` y el girado.
+5. **Mediciones más rápidas.** Antes de comparar dos aristas punto a punto, o una arista con las
+   cajas, se descartan los pares cuyos rectángulos ni se tocan. Los resultados son idénticos.
+
+**Resultado:** 1,61–1,74 × en el corpus (tres corridas) y 1,62 × en el banco. Un recorte se
+descartó porque cambiaba la elección: no dibujar el girado cuando `classic` imprime al 100 %
+cambiaba 5 diagramas, de un girado al 51–60 % a `classic` al 100 %. Queda como pregunta para
+el criterio, no como optimización.
+
 ### Pendiente de decisión del autor
 
-1. **El tiempo en documentos reales.** En el corpus del autor `smart` tarda 2,57 veces lo que
-   `classic`, por encima del límite de 2. Hay dos opciones:
-   - **acelerarlo:** igualar cajas solo en los candidatos que pueden ganar, y hacer los
-     retoques con una sola lectura del SVG;
-   - **subir el límite a 3 ×:** el autor ya aceptó 5 × para explorar el optimizador.
-
-   Recomendación: acelerarlo.
+1. ~~**El tiempo en documentos reales.**~~ Resuelto en 2.23.1: el autor eligió acelerarlo (ver
+   «Tiempo», arriba).
 
 2. **`smart` por omisión en algún tema.** Hoy es opcional en todos (`mermaidLayout: classic`
    por omisión).
@@ -1040,7 +1058,7 @@ quería cada uno (docs/IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md).
    condición obligatoria pide 0,5).
 
 3. **El orden del trabajo aplazado** (§10). Recomendación:
-   1. **El tiempo** (punto 1).
+   1. ~~**El tiempo**~~ (hecho en 2.23.1).
    2. **El marco de `tech_magazine`**, en los dos modos: afecta a todos los diagramas de ese
       tema.
    3. **Aristas a subgrafos anidados:** el único diagrama del corpus que se queda sin

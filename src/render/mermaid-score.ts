@@ -110,7 +110,9 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
       const n = Math.max(2, Math.ceil(len / 5));
       const pts = [];
       for (let i = 0; i <= n; i++) { const q = p.getPointAtLength((len * i) / n); pts.push(map(m, q.x, q.y)); }
-      edges.push({ ends, pts, len: len * Math.hypot(m.a, m.b), arrow: !!p.getAttribute("marker-end") });
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      edges.push({ ends, pts, len: len * Math.hypot(m.a, m.b), arrow: !!p.getAttribute("marker-end"),
+        box: { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) } });
     }
     const labels = [...svg.querySelectorAll("g.edgeLabel")].filter((g) => g.textContent.trim()).map(boxOf);
 
@@ -201,6 +203,8 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
     for (let i = 0; i < edges.length; i++)
       for (let j = i + 1; j < edges.length; j++) {
         const a = edges[i], b = edges[j];
+        // Edges whose extents do not meet cannot cross (a shortcut, the same result).
+        if (!overlap(a.box, b.box, -1)) continue;
         let hit = false;
         for (let k = 0; k < a.pts.length - 1 && !hit; k++)
           for (let l = 0; l < b.pts.length - 1 && !hit; l++)
@@ -255,7 +259,7 @@ export const MEASURE_DRAWING = `(svgText, fitW, fitH) => {
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (overlap(boxes[i], boxes[j], 1)) nodeOverlaps++;
     let edgesThroughBoxes = 0;
     for (const e of edges) {
-      const others = [...nodes.entries()].filter(([id]) => !e.ends || (id !== e.ends[0] && id !== e.ends[1])).map(([, n]) => n.box);
+      const others = [...nodes.entries()].filter(([id]) => !e.ends || (id !== e.ends[0] && id !== e.ends[1])).map(([, n]) => n.box).filter((b) => overlap(e.box, b, -1));
       if (e.pts.some((p) => others.some((b) => inside(p, b, 4)))) edgesThroughBoxes++;
     }
     const printedHeight = Math.round(H * scale);

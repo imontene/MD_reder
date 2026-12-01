@@ -483,9 +483,9 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       cambio de ganador ni de escala en los 92 diagramas (§5.8).
 - [ ] **7.9 Evaluación de cierre (S).** _Cierre redactado (1-dic-2026) en el §10 bis de la
       especificación:_ interpretación determinista; el modo `ai` y los prototipos A y B2
-      quedan aparcados; el criterio se mantiene. Faltan tres decisiones del autor: el tiempo en
-      documentos reales (2,57 × `classic`), `smart` por omisión en algún tema y el orden del
-      trabajo aplazado.
+      quedan aparcados; el criterio se mantiene. El tiempo en documentos reales se resolvió en 2.23.1
+      (de 2,57 × a 1,6–1,7 × `classic`, sin cambiar ninguna elección). Faltan dos decisiones del
+      autor: `smart` por omisión en algún tema y el orden del trabajo aplazado.
       _Planteamiento original:_ Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo

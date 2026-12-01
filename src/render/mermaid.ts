@@ -8,18 +8,25 @@ import type { BrowserSession } from "./browser.js";
 import { FONT_FAMILIES, fontFaceCss, fontStack } from "./fonts.js";
 import {
   FILL_PROBE,
+  FILL_PROBE_STEP,
   finishDiagram,
   MERMAID_THEME_CSS,
   SUBGRAPH_TITLE_MARGIN,
 } from "./mermaid-style.js";
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
-import { EQUAL_FRAMES } from "./mermaid-frames.js";
-import { CLEAR_LABELS, READING_ORDER, SMALL_SIGNS } from "./mermaid-retouch.js";
+import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
+import {
+  CLEAR_LABELS_STEP,
+  onSvg,
+  READING_ORDER_STEP,
+  SMALL_SIGNS_STEP,
+} from "./mermaid-retouch.js";
 import { equalizeBoxes, READ_BOXES, readBoxes, WIDTH_SCOPES } from "./mermaid-equal.js";
 import {
   compare,
   failures,
+  GRID_MARGIN,
   MEASURE_DRAWING,
   MIN_SCALE,
   measureDrawing,
@@ -144,9 +151,13 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       await page.evaluate(REGISTER_LAYOUTS);
       await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
       await page.evaluate(`globalThis.mdrReadBoxes = ${READ_BOXES};`);
-      await page.evaluate(`globalThis.mdrEqualFrames = ${EQUAL_FRAMES};`);
+      // Reading order, small signs, clear labels and frames as one block, in one reading of the
+      // SVG (mermaid-retouch.ts, mermaid-frames.ts).
+      const touches = [READING_ORDER_STEP, SMALL_SIGNS_STEP, CLEAR_LABELS_STEP, EQUAL_FRAMES_STEP];
+      await page.evaluate(`globalThis.mdrTouch = ${onSvg(touches)};`);
+      // The touches and FILL_PROBE in one reading; FILL_PROBE alone for what is no flowchart.
       await page.evaluate(
-        `globalThis.mdrRetouch = (svg) => (${CLEAR_LABELS})((${SMALL_SIGNS})((${READING_ORDER})(svg)));`,
+        `globalThis.mdrTouchProbe = (s) => { const t = (${onSvg([...touches, FILL_PROBE_STEP])})(s); return t === s ? mdrFillProbe(s) : t; };`,
       );
     }
     await page.evaluate(async (family: string) => {
@@ -180,6 +191,13 @@ export const DEFAULT_WRAP = 200;
  * author chose the drawing with even boxes even when it printed somewhat smaller.
  */
 export const EQUAL_BOXES_LOSS = 0.05;
+
+/**
+ * How far behind the best drawing so far a candidate may be (in page height, or in the grid
+ * measure beyond its margin) and still be drawn again with boxes of one size: evening changes
+ * a drawing's height a little and its grid hardly, so one further behind cannot win.
+ */
+export const EVEN_REACH = 0.1;
 
 /**
  * The Mermaid configuration of a diagram; classic and smart draw with the same one. `css` is
@@ -235,26 +253,56 @@ export async function renderMermaid(
     font = "manrope",
   } = options;
 
-  const page = await openMermaidPage(session, { font, widthPx, smart: options.layout === "smart" });
+  const smartLayout = options.layout === "smart";
+  const page = await openMermaidPage(session, { font, widthPx, smart: smartLayout });
+  /** A second page for the smart engines, opened when a flowchart first needs it. */
+  let engines: Page | undefined;
+  const enginePage = async () =>
+    (engines ??= await openMermaidPage(session, { font, widthPx, smart: true }));
   try {
-    const render = (source: string, id: string, wrap: number | undefined, css = "") =>
+    /**
+     * Drawings already made for this diagram, by source, wrapping width and extra CSS: the smart
+     * layout's turned candidate is often one autofit drew already. An SVG keeps the id it was
+     * drawn with, which stays unique in the document.
+     */
+    let drawn = new Map<string, Promise<{ svg: string } | { error: string }>>();
+    /** Each finished drawing's SVG before the finish, to touch it later (smart layout). */
+    let unfinished = new Map<string, string>();
+    /**
+     * A drawing of a flowchart. With `touched` in the smart layout, Mermaid's drawing gets the
+     * touches of mermaid-retouch.ts and mermaid-frames.ts (reading order, small signs, clear
+     * labels, frames as one block); autofit's tries go without them, which change neither a
+     * drawing's size nor its print, and the one it keeps is touched after (touch).
+     */
+    const render = (
+      source: string,
+      id: string,
+      wrap: number | undefined,
+      css = "",
+      touched = true,
+    ) => {
+      const key = JSON.stringify([source, wrap ?? null, css, touched]);
+      let made = drawn.get(key);
+      if (!made) drawn.set(key, (made = draw(source, id, wrap, css, touched)));
+      return made;
+    };
+    const draw = (
+      source: string,
+      id: string,
+      wrap: number | undefined,
+      css: string,
+      touched: boolean,
+    ) =>
       page
         .evaluate(
-          async (source: string, id: string, config: Record<string, unknown>, smart: boolean) => {
-            const { mermaid, mdrFillProbe } = globalThis as unknown as PageGlobals;
+          async (source: string, id: string, config: Record<string, unknown>, touch: boolean) => {
+            const { mermaid, mdrFillProbe, mdrTouchProbe } = globalThis as unknown as PageGlobals;
             // Each render sets the whole configuration, so one layout never leaks into the next.
             mermaid.initialize(config);
             try {
               const { svg } = await mermaid.render(id, source);
-              // In the smart layout: islands in reading order and small signs in small circles
-              // (mermaid-retouch.ts), sibling subgraphs as one block (mermaid-frames.ts). Then
-              // each shape's computed colour is noted for finishDiagram (mermaid-style.ts).
-              const g = globalThis as unknown as PageGlobals;
-              const touched =
-                smart && g.mdrRetouch && g.mdrEqualFrames
-                  ? g.mdrEqualFrames(g.mdrRetouch(svg))
-                  : svg;
-              return { svg: mdrFillProbe(touched) };
+              // Each shape's computed colour is noted for finishDiagram (mermaid-style.ts).
+              return { svg: touch && mdrTouchProbe ? mdrTouchProbe(svg) : mdrFillProbe(svg) };
             } catch (error) {
               return { error: String((error as Error)?.message ?? error) };
             }
@@ -262,12 +310,25 @@ export async function renderMermaid(
           source,
           id,
           mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
-          options.layout === "smart",
+          smartLayout && touched,
         )
-        .then((result: { svg: string } | { error: string }) =>
+        .then((result: { svg: string } | { error: string }) => {
+          if (!("svg" in result)) return result;
           // The finish keeps each diagram's size, so autofit measures it the same.
-          "svg" in result ? { svg: finishDiagram(result.svg) } : result,
-        );
+          const svg = finishDiagram(result.svg);
+          if (smartLayout && !touched) unfinished.set(svg, result.svg);
+          return { svg };
+        });
+    /** A drawing autofit kept, with the touches of the smart layout. */
+    const touch = async (svg: string): Promise<string> => {
+      const before = unfinished.get(svg);
+      if (!before) return svg;
+      const after = await page.evaluate(
+        (svg: string) => (globalThis as unknown as PageGlobals).mdrTouch?.(svg) ?? svg,
+        before,
+      );
+      return after === before ? svg : finishDiagram(after);
+    };
 
     /**
      * The best drawing of a flowchart in the smart layout (§5.3): classic as autofit chose it,
@@ -294,10 +355,42 @@ export async function renderMermaid(
       const forced = hints.layout === "smart" || hints.archetype !== undefined;
       if (authorConfigured(block.source) && !forced) return keep("configured by the author");
       const measure = (svg: string) => measureDrawing(page, svg, fit);
+      // The drawing autofit kept, touched as every smart drawing is.
+      classic = { ...classic, svg: await touch(classic.svg) };
       const turnedTo = flippedDirection(header.direction);
       const cap = wrap ?? DEFAULT_WRAP;
 
       type Entry = Contender & { result: DiagramResult };
+      /** A ring drawn round (not the rectangle of four steps): the grid step leaves it out. */
+      const roundRing = (label: string) =>
+        label.startsWith("flywheel") && !label.includes("rectangle");
+      const versus = (incumbent: Entry, challenger: Entry) =>
+        compare(incumbent.measures, challenger.measures, fit.height, {
+          grid: !roundRing(incumbent.label) && !roundRing(challenger.label),
+        });
+      /**
+       * Whether a drawing could still win once its boxes are evened. Evening changes a drawing's
+       * height a little and its grid hardly: one that loses to the best so far on a hard
+       * condition, is less compact or less tidy by more than EVEN_REACH, or is level with it
+       * (the best keeps a tie) keeps its boxes as they are, which saves drawing it again (and
+       * its engine's plan). On the author's 92 diagrams no choice changes.
+       */
+      const mightWin = (challenger: Entry, against: Entry[]) => {
+        let best = against[0]!;
+        for (const other of against.slice(1)) if (versus(best, other).challenger) best = other;
+        const verdict = versus(best, challenger);
+        if (verdict.challenger) return true;
+        if (failures(challenger.measures).length > failures(best.measures).length) return false;
+        const base = Number.isFinite(fit.height) ? fit.height : best.measures.printedHeight;
+        if (verdict.why === "less compact")
+          return (
+            (challenger.measures.printedHeight - best.measures.printedHeight) / base <= EVEN_REACH
+          );
+        if (verdict.why === "less tidy")
+          return best.measures.grid - challenger.measures.grid <= GRID_MARGIN + EVEN_REACH;
+        // Level with the best ("no clear gain", or only less centred): the best keeps a tie.
+        return false;
+      };
       let drawings = 0;
       /** A classic drawing with extra CSS: undefined when Mermaid fails. */
       const redraw = (source: string, css: string) =>
@@ -352,6 +445,21 @@ export async function renderMermaid(
         };
       };
 
+      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
+      const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
+      // The smart engine measures, plans and draws in a page of its own, while classic and
+      // classic turned are evened in this one: the two run at once.
+      const second = await enginePage();
+      const composing = composeDiagram(
+        second,
+        block.source,
+        `${id}-smart`,
+        config,
+        fit,
+        labelShift,
+        hints,
+        flip,
+      ).catch((error: unknown) => ({ fallback: String((error as Error)?.message ?? error) }));
       const classicSource = classic.layout?.turned
         ? withDirection(block.source, header, turnedTo)
         : block.source;
@@ -374,76 +482,60 @@ export async function renderMermaid(
         if ("svg" in turned) {
           const measures = await measure(turned.svg);
           const layout = classic.layout;
-          entries.push(
-            await evenly(
-              {
-                label: `classic turned ${header.direction}→${turnedTo}`,
-                svg: turned.svg,
-                measures,
-                result: {
-                  svg: turned.svg,
-                  scale: measures.scale,
-                  layout: {
-                    wrap,
-                    turned: `${header.direction}→${turnedTo}`,
-                    baseScale: layout?.baseScale ?? entries[0]!.measures.scale,
-                    scale: measures.scale,
-                    baseHeight: layout?.baseHeight ?? entries[0]!.measures.printedHeight,
-                    height: measures.printedHeight,
-                    tried: (layout?.tried ?? 1) + 1,
-                  },
-                },
+          const entry: Entry = {
+            label: `classic turned ${header.direction}→${turnedTo}`,
+            svg: turned.svg,
+            measures,
+            result: {
+              svg: turned.svg,
+              scale: measures.scale,
+              layout: {
+                wrap,
+                turned: `${header.direction}→${turnedTo}`,
+                baseScale: layout?.baseScale ?? entries[0]!.measures.scale,
+                scale: measures.scale,
+                baseHeight: layout?.baseHeight ?? entries[0]!.measures.printedHeight,
+                height: measures.printedHeight,
+                tried: (layout?.tried ?? 1) + 1,
               },
-              turnedSource,
-              cap,
-              redraw,
-            ),
+            },
+          };
+          entries.push(
+            mightWin(entry, entries) ? await evenly(entry, turnedSource, cap, redraw) : entry,
           );
         }
       }
-      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
-      const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
-      const composed = await composeDiagram(
-        page,
-        block.source,
-        `${id}-smart`,
-        config,
-        fit,
-        labelShift,
-        hints,
-        flip,
-      );
+      const composed = await composing;
       let smart: Entry | undefined;
       if (!("fallback" in composed)) {
         const measures = await measure(composed.svg);
         let engine = composed.engine;
         // The ring may draw its labels at Mermaid's own wrapping width (mermaid-compose).
         const ringCap = engine.startsWith("flywheel") ? Math.min(cap, DEFAULT_WRAP) : cap;
-        smart = await evenly(
-          {
-            label: engine,
-            svg: composed.svg,
-            measures,
-            result: { svg: composed.svg, scale: measures.scale },
-          },
-          block.source,
-          ringCap,
-          async (source, css) => {
-            const again = await composeDiagram(
-              page,
-              source,
-              `${id}-smart-even-${++drawings}`,
-              mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
-              fit,
-              labelShift,
-              hints,
-              flip,
-            );
-            if ("fallback" in again) return undefined;
-            engine = again.engine;
-            return again.svg;
-          },
-        );
+        const entry: Entry = {
+          label: engine,
+          svg: composed.svg,
+          measures,
+          result: { svg: composed.svg, scale: measures.scale },
+        };
+        smart =
+          !forced && !mightWin(entry, entries)
+            ? entry
+            : await evenly(entry, block.source, ringCap, async (source, css) => {
+                const again = await composeDiagram(
+                  second,
+                  source,
+                  `${id}-smart-even-${++drawings}`,
+                  mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+                  fit,
+                  labelShift,
+                  hints,
+                  flip,
+                );
+                if ("fallback" in again) return undefined;
+                engine = again.engine;
+                return again.svg;
+              });
         if (smart.svg !== composed.svg) smart.label = `${engine}, equal boxes`;
         entries.push(smart);
       }
@@ -452,9 +544,6 @@ export async function renderMermaid(
         entries.map(({ label, svg, measures }) => ({ label, svg, measures })),
       );
 
-      /** A ring drawn round (not the rectangle of four steps): the grid step leaves it out. */
-      const roundRing = (label: string) =>
-        label.startsWith("flywheel") && !label.includes("rectangle");
       // The stepped rule, pairwise from classic; the author's request settles it.
       let best = entries[0]!;
       let why = "";
@@ -463,9 +552,7 @@ export async function renderMermaid(
         const verdict =
           challenger === smart && forced
             ? { challenger: true, why: "asked for" }
-            : compare(best.measures, challenger.measures, fit.height, {
-                grid: !roundRing(best.label) && !roundRing(challenger.label),
-              });
+            : versus(best, challenger);
         if (verdict.challenger) {
           if (best !== entries[0]) lost.push(`${best.label}: beaten`);
           best = challenger;
@@ -504,12 +591,14 @@ export async function renderMermaid(
 
     const results: DiagramResult[] = [];
     for (const [i, block] of blocks.entries()) {
+      drawn = new Map();
+      unfinished = new Map();
       const id = `mermaid-${i + 1}`;
       const fit: Fit = {
         width: widthPx,
         height: block.afterHeading ? pageHeightPx - HEADING_ALLOWANCE_EM * fontPx : pageHeightPx,
       };
-      const written = await render(block.source, id, undefined);
+      const written = await render(block.source, id, undefined, "", false);
       if ("error" in written) {
         results.push(written);
         continue;
@@ -529,7 +618,7 @@ export async function renderMermaid(
         let previous = flipped ? undefined : base;
         for (const wrap of WRAPPING_WIDTHS) {
           if (!flipped && wrap === undefined) continue; // that is `base`
-          const rendered = await render(source, `${id}-${tried}`, wrap);
+          const rendered = await render(source, `${id}-${tried}`, wrap, "", false);
           tried++;
           if ("error" in rendered) continue;
           const next = candidate(rendered.svg, wrap, flipped, fit);
@@ -567,6 +656,7 @@ export async function renderMermaid(
     return results;
   } finally {
     await page.close();
+    await engines?.close();
   }
 }
 
@@ -577,8 +667,8 @@ interface PageGlobals {
     render(id: string, text: string): Promise<{ svg: string }>;
   };
   mdrFillProbe(svg: string): string;
-  mdrEqualFrames?: (svg: string) => string;
-  mdrRetouch?: (svg: string) => string;
+  mdrTouch?: (svg: string) => string;
+  mdrTouchProbe?: (svg: string) => string;
 }
 
 /**
