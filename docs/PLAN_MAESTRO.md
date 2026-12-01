@@ -481,7 +481,12 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
 - [x] **Orden de lectura y retoques (2.23.0).** Islas (cajas y subgrafos sin aristas) en el
       orden del texto, signos cortos en círculos pequeños y rótulos que no pisan cajas. Ningún
       cambio de ganador ni de escala en los 92 diagramas (§5.8).
-- [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
+- [ ] **7.9 Evaluación de cierre (S).** _Cierre redactado (1-dic-2026) en el §10 bis de la
+      especificación:_ interpretación determinista; el modo `ai` y los prototipos A y B2
+      quedan aparcados; el criterio se mantiene. Faltan tres decisiones del autor: el tiempo en
+      documentos reales (2,57 × `classic`), `smart` por omisión en algún tema y el orden del
+      trabajo aplazado.
+      _Planteamiento original:_ Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo
     modo `ai`: proveedor, modelo, autorización de red separada de `--allow-remote`,
