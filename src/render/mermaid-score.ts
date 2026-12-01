@@ -5,12 +5,14 @@
  *
  * 1. Hard conditions: print scale at least MIN_SCALE, no overlapping nodes, no edge through a
  *    node that is not one of its ends, every edge touching its two shapes.
- * 2. Among drawings that meet them, the one laid out on a clearly tidier grid wins, when its
- *    grid measure is better by more than GRID_MARGIN (calibrated with the third round, where
- *    the author chose the drawing with the shape they had in mind even when it was less compact);
- * 3. else the more compact one, when it saves more than ECONOMY_MARGIN of the page height;
- * 4. else the better centred one, when its balance is better by more than BALANCE_MARGIN;
- * 5. else the incumbent (classic first), which is the known drawing.
+ * 2. Among drawings that meet them, the one that prints much larger wins, when its scale is
+ *    larger by more than LEGIBILITY_MARGIN (the author's decision, 1-dic-2026);
+ * 3. else the one laid out on a clearly tidier grid, when its grid measure is better by more
+ *    than GRID_MARGIN (calibrated with the third round, where the author chose the drawing
+ *    with the shape they had in mind even when it was less compact);
+ * 4. else the more compact one, when it saves more than ECONOMY_MARGIN of the page height;
+ * 5. else the better centred one, when its balance is better by more than BALANCE_MARGIN;
+ * 6. else the incumbent (classic first), which is the known drawing.
  *
  * The other measures are reported, not used: with the votes so far, weighing them in lowered
  * the agreement with the author.
@@ -20,6 +22,12 @@ import type { Fit } from "./mermaid-fit.js";
 
 /** Smallest print scale a drawing may have (calibrated: the author chose drawings at 0.54). */
 export const MIN_SCALE = 0.5;
+/**
+ * Difference in print scale above which the larger print wins before any other step: a drawing
+ * at 0.55 does not win by being more compact than one at 1.00 (the author, on five of their
+ * diagrams, 1-dic-2026). Below it, the other steps decide, as calibrated.
+ */
+export const LEGIBILITY_MARGIN = 0.3;
 /** Difference in the grid measure (distinct centre columns and rows) that counts. */
 export const GRID_MARGIN = 0.15;
 /** Share of the page height (or of the incumbent's height, without pages) that counts. */
@@ -313,8 +321,9 @@ export interface Verdict {
 /**
  * The stepped rule between the drawing in place (`incumbent`) and another (`challenger`).
  * `pageHeight` is the usable page height; Infinity without pages, where the margin is taken
- * from the incumbent's printed height. Without `grid`, the grid step is left out: for a round
- * ring, whose boxes are never in rows and columns and which the author chose anyway.
+ * from the incumbent's printed height. Without `grid`, the legibility and grid steps are left
+ * out: for a round ring, whose boxes are never in rows and columns and which the author chose
+ * even when it printed smaller.
  */
 export function compare(
   incumbent: Measures,
@@ -332,6 +341,10 @@ export function compare(
       ? { challenger: true, why: "prints larger (neither drawing is clean)" }
       : { challenger: false, why: `${b.join(", ")} (and does not print larger)` };
   }
+  if (grid && challenger.scale > incumbent.scale + LEGIBILITY_MARGIN)
+    return { challenger: true, why: "prints larger" };
+  if (grid && incumbent.scale > challenger.scale + LEGIBILITY_MARGIN)
+    return { challenger: false, why: "prints smaller" };
   if (grid && challenger.grid > incumbent.grid + GRID_MARGIN)
     return { challenger: true, why: "tidier" };
   if (grid && incumbent.grid > challenger.grid + GRID_MARGIN)
