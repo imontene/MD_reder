@@ -17,6 +17,7 @@ import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
 import {
+  BRIDGES_STEP,
   CLEAR_LABELS_STEP,
   onSvg,
   READING_ORDER_STEP,
@@ -151,9 +152,15 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       await page.evaluate(REGISTER_LAYOUTS);
       await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
       await page.evaluate(`globalThis.mdrReadBoxes = ${READ_BOXES};`);
-      // Reading order, small signs, clear labels and frames as one block, in one reading of the
+      // Reading order, small signs, bridges, clear labels and frames as one block, in one reading of the
       // SVG (mermaid-retouch.ts, mermaid-frames.ts).
-      const touches = [READING_ORDER_STEP, SMALL_SIGNS_STEP, CLEAR_LABELS_STEP, EQUAL_FRAMES_STEP];
+      const touches = [
+        READING_ORDER_STEP,
+        SMALL_SIGNS_STEP,
+        BRIDGES_STEP,
+        CLEAR_LABELS_STEP,
+        EQUAL_FRAMES_STEP,
+      ];
       await page.evaluate(`globalThis.mdrTouch = ${onSvg(touches)};`);
       // The touches and FILL_PROBE in one reading; FILL_PROBE alone for what is no flowchart.
       await page.evaluate(

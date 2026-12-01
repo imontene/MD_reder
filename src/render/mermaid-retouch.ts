@@ -12,6 +12,7 @@
  *   reach it are drawn on to its new border.
  * - CLEAR_LABELS: an edge label that covers a node, a label or an arrow's tip slides along its
  *   edge to a free place.
+ * - BRIDGES: where two edges cross, one leaps over the other with a small arc.
  */
 
 /** Shared in both page functions: geometry in the SVG's root user space. */
@@ -201,6 +202,155 @@ export const SMALL_SIGNS_STEP = `(svg) => {
 }`;
 
 export const SMALL_SIGNS = onSvg([SMALL_SIGNS_STEP]);
+
+/** Radius of the small arc an edge makes over another where they cross, in px. */
+export const BRIDGE_RADIUS = 6;
+
+/**
+ * Runs in Mermaid's page, like the two above: where two edges cross, the one that runs more
+ * level (or, as level, the one drawn later) leaps over the other with a small arc, so that the
+ * crossing does not read as a join. Only on a straight stretch of the leaping edge, away from its
+ * ends, from nodes and from the other edge's ends; crossings at a shallow angle are left alone.
+ */
+export const BRIDGES_STEP = `(svg) => {
+  ${GEOMETRY}
+  const R = ${BRIDGE_RADIUS};
+  const num = /-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?/gi;
+  /** The path's segments in its own coordinates, or null when its d is not plain absolute M/L/Q/C. */
+  const parse = (d) => {
+    const cmds = [...d.matchAll(/([A-Za-z])([^A-Za-z]*)/g)];
+    if (!cmds.length || cmds[0][1] !== "M") return null;
+    const segs = [];
+    let at = null;
+    for (const [, c, args] of cmds) {
+      const v = [...args.matchAll(num)].map((m) => Number(m[0]));
+      const per = { M: 2, L: 2, Q: 4, C: 6 }[c];
+      if (!per || v.length % per || !v.length) return null;
+      for (let i = 0; i < v.length; i += per) {
+        const pts = [];
+        for (let k = 0; k < per; k += 2) pts.push({ x: v[i + k], y: v[i + k + 1] });
+        if (c === "M" && !at) { at = pts[0]; continue; }
+        if (c === "M") return null;
+        segs.push({ c, from: at, ctrl: pts.slice(0, -1), to: pts.at(-1) });
+        at = pts.at(-1);
+      }
+    }
+    return segs;
+  };
+  const near = (p, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y) < 0.6;
+    const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (len * len);
+    return t >= -0.01 && t <= 1.01 && Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len < 0.6;
+  };
+  const straight = (s) => s.c === "L" || s.ctrl.every((q) => near(q, s.from, s.to));
+  const at = (s, t) => {
+    const P = [s.from, ...s.ctrl, s.to], u = 1 - t;
+    if (P.length === 2) return { x: u * P[0].x + t * P[1].x, y: u * P[0].y + t * P[1].y };
+    if (P.length === 3)
+      return { x: u * u * P[0].x + 2 * u * t * P[1].x + t * t * P[2].x, y: u * u * P[0].y + 2 * u * t * P[1].y + t * t * P[2].y };
+    return {
+      x: u * u * u * P[0].x + 3 * u * u * t * P[1].x + 3 * u * t * t * P[2].x + t * t * t * P[3].x,
+      y: u * u * u * P[0].y + 3 * u * u * t * P[1].y + 3 * u * t * t * P[2].y + t * t * t * P[3].y,
+    };
+  };
+  const edges = paths.map((p) => {
+    const segs = p.getAttribute("d").includes("A") ? null : parse(p.getAttribute("d") || "");
+    const m = toRoot(p);
+    const root = (q) => { const r = svg.createSVGPoint(); r.x = q.x; r.y = q.y; return r.matrixTransform(m); };
+    // Pieces in root coordinates: a straight segment is one piece, a curve twelve.
+    const pieces = [];
+    (segs || []).forEach((s, i) => {
+      const flat = straight(s);
+      const n = flat ? 1 : 12;
+      for (let k = 0; k < n; k++)
+        pieces.push({ seg: i, flat, t0: k / n, t1: (k + 1) / n, a: root(at(s, k / n)), b: root(at(s, (k + 1) / n)) });
+    });
+    return { p, segs, pieces, ends: endsOf(p) };
+  });
+  const nodes = [...svg.querySelectorAll("g.node")].map(boxOf);
+  const cross = (a, b, c, d) => {
+    const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
+    const den = r.x * s.y - r.y * s.x;
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den;
+    const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+    return t >= 0 && t < 1 && u >= 0 && u < 1 ? { t, u, x: a.x + t * r.x, y: a.y + t * r.y } : null;
+  };
+  const unit = (q) => { const l = Math.hypot(q.b.x - q.a.x, q.b.y - q.a.y) || 1; return { x: (q.b.x - q.a.x) / l, y: (q.b.y - q.a.y) / l }; };
+  /** Hops per edge: segment index → root points where it leaps. */
+  const hops = edges.map(() => new Map());
+  for (let i = 0; i < edges.length; i++)
+    for (let j = i + 1; j < edges.length; j++) {
+      const [E, F] = [edges[i], edges[j]];
+      if (!E.segs || !F.segs) continue;
+      for (const q of E.pieces)
+        for (const r of F.pieces) {
+          const x = cross(q.a, q.b, r.a, r.b);
+          if (!x) continue;
+          const [uq, ur] = [unit(q), unit(r)];
+          // Not at a shallow angle, near either edge's ends, or over a node.
+          if (Math.abs(uq.x * ur.y - uq.y * ur.x) < Math.sin(Math.PI / 6)) continue;
+          if ([...E.ends, ...F.ends].some((e) => Math.hypot(e.x - x.x, e.y - x.y) < 2 * R + 8)) continue;
+          if (nodes.some((n) => inBox(x, n, 2))) continue;
+          // The more level edge leaps; as level, the later one. It must be straight there.
+          let [h, piece] = Math.abs(uq.x) > Math.abs(ur.x) + 0.1 ? [i, q] : [j, r];
+          if (!piece.flat) [h, piece] = h === i ? [j, r] : [i, q];
+          if (!piece.flat) continue;
+          const list = hops[h].get(piece.seg) || [];
+          list.push({ x: x.x, y: x.y });
+          hops[h].set(piece.seg, list);
+        }
+    }
+  let changed = false;
+  edges.forEach((E, i) => {
+    if (!hops[i].size) return;
+    const m = toRoot(E.p);
+    const inv = m.inverse();
+    const local = (q) => { const r = svg.createSVGPoint(); r.x = q.x; r.y = q.y; return r.matrixTransform(inv); };
+    const f = (v) => Math.round(v * 1000) / 1000;
+    let d = "M" + f(E.segs[0].from.x) + "," + f(E.segs[0].from.y);
+    let leapt = false;
+    E.segs.forEach((s, k) => {
+      const list = hops[i].get(k);
+      if (!list) {
+        const pts = [...s.ctrl, s.to].map((q) => f(q.x) + "," + f(q.y)).join(" ");
+        d += s.c + pts;
+        return;
+      }
+      const A = s.from, B = s.to, len = Math.hypot(B.x - A.x, B.y - A.y);
+      const ux = (B.x - A.x) / len, uy = (B.y - A.y) / len;
+      // The arc rises: upwards on a level stretch, to the left on an upright one.
+      const up = Math.abs(ux) >= Math.abs(uy) ? { x: 0, y: -1 } : { x: -1, y: 0 };
+      const sweep = uy * up.x - ux * up.y > 0 ? 1 : 0;
+      const rootLen = Math.hypot(...(() => { const a = E.pieces.find((p) => p.seg === k); return [a.b.x - a.a.x, a.b.y - a.a.y]; })());
+      const r = (R * len) / (rootLen || 1);
+      const ts = list
+        .map((q) => { const l = local(q); return (l.x - A.x) * ux + (l.y - A.y) * uy; })
+        .sort((a, b) => a - b);
+      let last = -Infinity;
+      for (const t of ts) {
+        if (t - r < Math.max(last, 0) + 2 || t + r > len - 2) continue;
+        d += "L" + f(A.x + ux * (t - r)) + "," + f(A.y + uy * (t - r));
+        d += "A" + f(r) + "," + f(r) + " 0 0 " + sweep + " " + f(A.x + ux * (t + r)) + "," + f(A.y + uy * (t + r));
+        last = t + r;
+        leapt = true;
+      }
+      d += "L" + f(B.x) + "," + f(B.y);
+    });
+    if (!leapt) return;
+    E.p.setAttribute("d", d);
+    // Mermaid leaves the arrowhead's room with a dash pattern as long as the path.
+    const style = E.p.getAttribute("style") || "";
+    const dash = /stroke-dasharray:\\s*0\\s+0\\s+[\\d.]+\\s+([\\d.]+)/.exec(style);
+    if (dash)
+      E.p.setAttribute("style", style.replace(dash[0], "stroke-dasharray: 0 0 " + (E.p.getTotalLength() - Number(dash[1])) + " " + dash[1]));
+    changed = true;
+  });
+  return changed;
+}`;
+
+export const BRIDGES = onSvg([BRIDGES_STEP]);
 
 /**
  * Runs in Mermaid's page, like the two above: an edge label that covers a node, another label or
