@@ -33,6 +33,7 @@ interface PageGlobals {
   };
   mdrFillProbe(svg: string): string;
   mdrEqualFrames?: (svg: string) => string;
+  mdrRetouch?: (svg: string) => string;
   mdrPlan?: LayoutPlan;
   mdrMeasured?: MeasuredGraph;
   mdrPlaced?: PlacedSizes;
@@ -119,7 +120,8 @@ export async function place(
         const { svg } = await g.mermaid.render(id, source);
         if (!g.mdrPlaced) return { error: "nothing placed" };
         // Sibling subgraphs read as one block (render/mermaid-frames.ts).
-        const framed = g.mdrEqualFrames ? g.mdrEqualFrames(svg) : svg;
+        const touched = g.mdrRetouch ? g.mdrRetouch(svg) : svg;
+        const framed = g.mdrEqualFrames ? g.mdrEqualFrames(touched) : touched;
         return { svg: g.mdrFillProbe(framed), placed: g.mdrPlaced };
       } catch (error) {
         return { error: String((error as Error)?.message ?? error) };

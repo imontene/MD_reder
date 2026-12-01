@@ -824,6 +824,48 @@ mueven, y el tamaño del dibujo no cambia, así que la elección (§5.3) no se a
 
 Ningún diagrama cambia de ganador ni de escala.
 
+### 5.8 Retoques del dibujo (`mermaid-retouch.ts`, 2.23.0)
+
+Tres retoques que el autor pidió en las rondas 4 y 5 de la galería. Corren en `smart`, en la
+página, sobre el dibujo de Mermaid de cada candidato, antes de los marcos (§5.7) y de los
+degradados.
+
+1. **Orden de lectura** (`READING_ORDER`). Las islas no siguen el orden en que se escribieron.
+   Son las cajas a las que no llega ninguna arista y los subgrafos que ninguna arista cruza, y
+   dagre las coloca en un orden propio. El autor lo comentó cinco veces («Orden»).
+
+   **Qué hace.** Las islas de un mismo contenedor toman los huecos que ya ocupan, en el orden
+   del texto, leído de arriba abajo y de izquierda a derecha:
+
+   - **en una fila o una columna**, con los mismos huecos entre ellas;
+   - **en una cuadrícula**, solo si todas miden lo mismo;
+   - **un subgrafo** se mueve con todo lo que contiene.
+
+   El orden del texto es el número que Mermaid da a cada nodo (`flowchart-<id>-<n>`); el de un
+   subgrafo, el de su primer nodo.
+
+2. **Signos pequeños** (`SMALL_SIGNS`). Mermaid 12 da a toda etiqueta un ancho mínimo de 120 px
+   (`flowchart.minNodeWidth`), y un «+» quedaba en un círculo de 186 px.
+
+   **Qué hace.** Un círculo con un signo corto (hasta tres caracteres) se reduce al tamaño de
+   su signo:
+
+   - el radio es la mitad de la diagonal de los glifos más 10 px, con 20 px como mínimo;
+   - la etiqueta se ajusta al ancho del signo;
+   - las aristas que llegaban al borde anterior se prolongan hasta el nuevo, con el mismo
+     ángulo, y su patrón de trazo se recalcula para que la punta conserve su hueco.
+
+   Poner `minNodeWidth` en 0 para todo el diagrama se descartó: estrecha las cajas y cambia la
+   elección en filas largas (en d89 el autor había preferido la versión girada).
+
+3. **Rótulos libres** (`CLEAR_LABELS`). Si el rótulo de una arista pisa un nodo, otro rótulo o
+   la punta de una flecha, se mueve al lugar libre más cercano al centro de su arista: sobre
+   ella o justo al lado, dentro del dibujo. En el corpus solo pasaba en d47, donde el motor de
+   capas dejaba el rótulo de tres renglones de un retorno sobre una caja.
+
+**En los 92 diagramas** cambia el dibujo de unos diez (orden, signos y un rótulo), sin cambiar
+el ganador ni la escala en ninguno. El tiempo no cambia de forma medible.
+
 ## 6. Contrato con el resto del pipeline
 
 El SVG de `smart` lo produce `mermaid.render()`, así que ya cumple lo que esperan `theme.css`,

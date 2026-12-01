@@ -478,6 +478,9 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
 - [x] **Subgrafos como un solo bloque (2.22.0).** Los subgrafos hermanos lado a lado salen con
       la misma altura, y los apilados, con el mismo ancho, si el espacio que ganan está libre.
       En los 92 diagramas cambian 5 de los 24 con subgrafos (§5.7).
+- [x] **Orden de lectura y retoques (2.23.0).** Islas (cajas y subgrafos sin aristas) en el
+      orden del texto, signos cortos en círculos pequeños y rótulos que no pisan cajas. Ningún
+      cambio de ganador ni de escala en los 92 diagramas (§5.8).
 - [ ] **7.9 Evaluación de cierre (S).** Comparar `classic` y `smart` sobre el corpus (galería de
       PDF) y decidir, dejando la decisión escrita en la especificación:
   - si basta con la interpretación determinista o si se aborda alguna opción con IA (el antiguo

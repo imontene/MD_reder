@@ -533,6 +533,9 @@ punto de salida.
   - `%% @sidecar: DB, LOG` marca los nodos transversales;
   - `%% @spine: A -> B -> C` fija la cadena principal;
   - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+- **Orden de lectura y retoques.** Las cajas y subgrafos sin flechas entre sí salen en el orden en
+  que se escribieron. Un «+» u otro signo corto va en un círculo proporcionado a las cajas. Un
+  rótulo de flecha que pisaría una caja se mueve a un lugar libre de su flecha.
 - **Subgrafos como un solo bloque.** Los subgrafos vecinos lado a lado salen de la misma altura,
   y los apilados, del mismo ancho, cuando hay espacio libre para crecer.
 - **Cajas de un mismo tamaño.** Las cajas rectangulares salen todas del mismo ancho, y las de una

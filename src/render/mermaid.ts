@@ -15,6 +15,7 @@ import {
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES } from "./mermaid-frames.js";
+import { CLEAR_LABELS, READING_ORDER, SMALL_SIGNS } from "./mermaid-retouch.js";
 import { equalizeBoxes, READ_BOXES, readBoxes, WIDTH_SCOPES } from "./mermaid-equal.js";
 import {
   compare,
@@ -144,6 +145,9 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
       await page.evaluate(`globalThis.mdrReadBoxes = ${READ_BOXES};`);
       await page.evaluate(`globalThis.mdrEqualFrames = ${EQUAL_FRAMES};`);
+      await page.evaluate(
+        `globalThis.mdrRetouch = (svg) => (${CLEAR_LABELS})((${SMALL_SIGNS})((${READING_ORDER})(svg)));`,
+      );
     }
     await page.evaluate(async (family: string) => {
       // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
@@ -237,14 +241,20 @@ export async function renderMermaid(
       page
         .evaluate(
           async (source: string, id: string, config: Record<string, unknown>, smart: boolean) => {
-            const { mermaid, mdrFillProbe, mdrEqualFrames } = globalThis as unknown as PageGlobals;
+            const { mermaid, mdrFillProbe } = globalThis as unknown as PageGlobals;
             // Each render sets the whole configuration, so one layout never leaks into the next.
             mermaid.initialize(config);
             try {
               const { svg } = await mermaid.render(id, source);
-              // In the smart layout, sibling subgraphs read as one block (mermaid-frames.ts).
-              // Then each shape's computed colour is noted for finishDiagram (mermaid-style.ts).
-              return { svg: mdrFillProbe(smart && mdrEqualFrames ? mdrEqualFrames(svg) : svg) };
+              // In the smart layout: islands in reading order and small signs in small circles
+              // (mermaid-retouch.ts), sibling subgraphs as one block (mermaid-frames.ts). Then
+              // each shape's computed colour is noted for finishDiagram (mermaid-style.ts).
+              const g = globalThis as unknown as PageGlobals;
+              const touched =
+                smart && g.mdrRetouch && g.mdrEqualFrames
+                  ? g.mdrEqualFrames(g.mdrRetouch(svg))
+                  : svg;
+              return { svg: mdrFillProbe(touched) };
             } catch (error) {
               return { error: String((error as Error)?.message ?? error) };
             }
@@ -568,6 +578,7 @@ interface PageGlobals {
   };
   mdrFillProbe(svg: string): string;
   mdrEqualFrames?: (svg: string) => string;
+  mdrRetouch?: (svg: string) => string;
 }
 
 /**
