@@ -792,6 +792,38 @@ con el dibujo bastante más alto.
 La escala media pasa de 0,866 a 0,883. Sin la excepción del anillo, un ciclo de siete pasaba de
 anillo a columna; esa excepción mantiene lo que el autor votó en la ronda 2.
 
+### 5.7 Subgrafos como un solo bloque (`mermaid-frames.ts`, 2.22.0)
+
+En las rondas 3 y 4 de la galería el autor pidió, en varios diagramas (d48, d56, d61, d72), que
+los subgrafos vecinos tuvieran la misma altura, y en algunos también el mismo ancho. Mermaid
+dimensiona cada subgrafo según sus propios nodos.
+
+En `smart`, después de que Mermaid dibuja cada candidato y antes de los degradados
+(`EQUAL_FRAMES`, en la página):
+
+- **Lado a lado.** Los subgrafos hermanos que se solapan en más de la mitad de su alto toman el
+  mismo borde superior y el mismo inferior. Son hermanos los que tienen el mismo subgrafo
+  contenedor, o ninguno.
+- **Apilados.** Los que se solapan en más de la mitad de su ancho toman el mismo borde
+  izquierdo y el mismo derecho.
+- **El título** queda arriba y centrado.
+
+**Límites.** Un marco solo crece hacia espacio libre:
+
+- sin otro nodo, otro marco ni la etiqueta de otra arista;
+- sin aristas que no entren a él;
+- dentro del marco que lo contiene.
+
+Si algún hermano del grupo no puede crecer, el grupo queda como estaba. Los nodos no se
+mueven, y el tamaño del dibujo no cambia, así que la elección (§5.3) no se altera.
+
+**En los 92 diagramas del autor**, de los 24 con subgrafos cambian 5:
+
+- tres con subgrafos lado a lado, que quedan de la misma altura;
+- dos con subgrafos apilados, que quedan del mismo ancho.
+
+Ningún diagrama cambia de ganador ni de escala.
+
 ## 6. Contrato con el resto del pipeline
 
 El SVG de `smart` lo produce `mermaid.render()`, así que ya cumple lo que esperan `theme.css`,
