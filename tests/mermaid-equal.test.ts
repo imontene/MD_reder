@@ -146,3 +146,85 @@ describe.skipIf(!browser && !browserRequired)("boxes of one size in the smart la
     expect(result && "svg" in result && result.svg).not.toContain("mdrSize");
   });
 });
+
+/** Two subgraphs side by side, one with more steps than the other. */
+const FRAMES = `flowchart LR
+  subgraph A[Primera parte]
+    direction TB
+    A1[Uno] --> A2[Dos] --> A3[Tres] --> A4[Cuatro]
+  end
+  subgraph B[Segunda parte]
+    direction TB
+    B1[Uno] --> B2[Dos]
+  end
+  A --> B`;
+
+/** Frame boxes of a drawing (top, bottom, left, right), read in the page. */
+const READ_FRAMES = `(svgText) => {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  try {
+    host.innerHTML = svgText;
+    const svg = host.querySelector("svg");
+    const inv = svg.getCTM().inverse();
+    return [...svg.querySelectorAll("g.cluster > rect")].map((r) => {
+      const b = r.getBBox(), m = inv.multiply(r.getCTM());
+      return { y0: b.y + m.f, y1: b.y + b.height + m.f, x0: b.x + m.e, x1: b.x + b.width + m.e };
+    });
+  } finally {
+    host.remove();
+  }
+}`;
+
+describe.skipIf(!browser && !browserRequired)("subgraphs as one block in the smart layout", () => {
+  let pool: BrowserPool;
+  let session: BrowserSession;
+  let page: Page;
+
+  beforeAll(async () => {
+    pool = new BrowserPool();
+    session = await pool.get();
+    page = await openMermaidPage(session, { font: "manrope", widthPx: 642, smart: true });
+    await page.evaluate(`globalThis.mdrReadFrames = ${READ_FRAMES};`);
+  });
+  afterAll(async () => {
+    await page?.close();
+    await pool?.close();
+  });
+
+  const frames = async (layout: "smart" | "classic") => {
+    const [result] = await renderMermaid(session, [{ source: FRAMES, line: 1 } as MermaidBlock], {
+      layout,
+      pageHeightPx: 949,
+    });
+    if (!result || !("svg" in result)) throw new Error("no drawing");
+    return (await page.evaluate(
+      (svg: string) =>
+        (
+          globalThis as unknown as {
+            mdrReadFrames(s: string): { y0: number; y1: number; x0: number; x1: number }[];
+          }
+        ).mdrReadFrames(svg),
+      result.svg,
+    )) as { y0: number; y1: number; x0: number; x1: number }[];
+  };
+
+  it("gives subgraphs side by side one top and one bottom", async () => {
+    const [a, b] = await frames("smart");
+    expect(a && b).toBeTruthy();
+    const sideBySide = a!.x1 <= b!.x0 || b!.x1 <= a!.x0;
+    if (sideBySide) {
+      expect(a!.y0).toBeCloseTo(b!.y0, 0);
+      expect(a!.y1).toBeCloseTo(b!.y1, 0);
+    } else {
+      // Stacked (the smart layout may turn the diagram): one left and one right edge.
+      expect(a!.x0).toBeCloseTo(b!.x0, 0);
+      expect(a!.x1).toBeCloseTo(b!.x1, 0);
+    }
+  });
+
+  it("leaves them as Mermaid draws them in the classic layout", async () => {
+    const [a, b] = await frames("classic");
+    expect(Math.abs(a!.y1 - a!.y0 - (b!.y1 - b!.y0))).toBeGreaterThan(20);
+  });
+});

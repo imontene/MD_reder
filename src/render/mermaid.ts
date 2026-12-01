@@ -14,6 +14,7 @@ import {
 } from "./mermaid-style.js";
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
+import { EQUAL_FRAMES } from "./mermaid-frames.js";
 import { equalizeBoxes, READ_BOXES, readBoxes, WIDTH_SCOPES } from "./mermaid-equal.js";
 import {
   compare,
@@ -142,6 +143,7 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
       await page.evaluate(REGISTER_LAYOUTS);
       await page.evaluate(`globalThis.mdrMeasureDrawing = ${MEASURE_DRAWING};`);
       await page.evaluate(`globalThis.mdrReadBoxes = ${READ_BOXES};`);
+      await page.evaluate(`globalThis.mdrEqualFrames = ${EQUAL_FRAMES};`);
     }
     await page.evaluate(async (family: string) => {
       // Runs in the browser. The project is compiled without DOM types, hence PageGlobals.
@@ -234,14 +236,15 @@ export async function renderMermaid(
     const render = (source: string, id: string, wrap: number | undefined, css = "") =>
       page
         .evaluate(
-          async (source: string, id: string, config: Record<string, unknown>) => {
-            const { mermaid, mdrFillProbe } = globalThis as unknown as PageGlobals;
+          async (source: string, id: string, config: Record<string, unknown>, smart: boolean) => {
+            const { mermaid, mdrFillProbe, mdrEqualFrames } = globalThis as unknown as PageGlobals;
             // Each render sets the whole configuration, so one layout never leaks into the next.
             mermaid.initialize(config);
             try {
               const { svg } = await mermaid.render(id, source);
-              // Note each shape's computed colour for finishDiagram (render/mermaid-style.ts).
-              return { svg: mdrFillProbe(svg) };
+              // In the smart layout, sibling subgraphs read as one block (mermaid-frames.ts).
+              // Then each shape's computed colour is noted for finishDiagram (mermaid-style.ts).
+              return { svg: mdrFillProbe(smart && mdrEqualFrames ? mdrEqualFrames(svg) : svg) };
             } catch (error) {
               return { error: String((error as Error)?.message ?? error) };
             }
@@ -249,6 +252,7 @@ export async function renderMermaid(
           source,
           id,
           mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+          options.layout === "smart",
         )
         .then((result: { svg: string } | { error: string }) =>
           // The finish keeps each diagram's size, so autofit measures it the same.
@@ -563,6 +567,7 @@ interface PageGlobals {
     render(id: string, text: string): Promise<{ svg: string }>;
   };
   mdrFillProbe(svg: string): string;
+  mdrEqualFrames?: (svg: string) => string;
 }
 
 /**

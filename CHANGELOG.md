@@ -1,5 +1,16 @@
 # Cambios
 
+## 2.22.0 — 2026-12-01
+
+- **Subgrafos como un solo bloque** en la disposición inteligente (`--mermaid-layout smart`).
+  Lo pidió el autor en dos rondas de la galería ciega.
+  - Los subgrafos vecinos que están lado a lado salen con el mismo borde superior e inferior.
+  - Los apilados salen con el mismo borde izquierdo y derecho.
+  - Un marco solo crece hacia espacio libre, sin pisar otros nodos, marcos, rótulos ni
+    flechas, y dentro del subgrafo que lo contiene. Los nodos no se mueven.
+  - En los 92 diagramas reales del autor cambian 5 de los 24 que tienen subgrafos, sin cambiar
+    el dibujo elegido ni la escala.
+
 ## 2.21.0 — 2026-11-30
 
 - **El criterio de la disposición inteligente ve la forma.** Entre los dibujos que cumplen las

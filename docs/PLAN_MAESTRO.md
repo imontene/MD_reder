@@ -475,6 +475,9 @@ Tamaños: S ≈ 1–2 días, M ≈ 3–4 días, L ≈ 1 semana.
       (> 0,15)» va antes de la economía, sin aplicarse a los anillos redondos. Coincide con el
       autor en el 67 % (antes, 61 %). En los 92 diagramas cambia 6, sin bajar la letra en
       ninguno (§5.6).
+- [x] **Subgrafos como un solo bloque (2.22.0).** Los subgrafos hermanos lado a lado salen con
+      la misma altura, y los apilados, con el mismo ancho, si el espacio que ganan está libre.
+      En los 92 diagramas cambian 5 de los 24 con subgrafos (§5.7).
 - [ ] **7.9 Evaluación de cierre (S).** _Replanteado (29-nov-2026):_ antes del modo `ai` se
       abre una ideación con dos vías propias, en
       [`IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md`](IDEACION_IA_ESTRUCTURA_Y_OPTIMIZADOR.md):
