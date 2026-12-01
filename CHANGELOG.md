@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.23.1 — 2026-12-01
+
+- **La disposición inteligente es más rápida.** En los 92 diagramas reales del autor tardaba 2,57
+  veces lo que `classic`; ahora, entre 1,6 y 1,7, dentro del límite de 2. El dibujo elegido y su
+  escala no cambian en ninguno.
+  - Las cajas iguales solo se ensayan en los dibujos que pueden ganar.
+  - Los intentos de autofit no se retocan; solo el que se conserva.
+  - Los retoques y la lectura de colores leen el dibujo una sola vez.
+  - El motor inteligente trabaja en una segunda pestaña del navegador, a la vez que el clásico.
+
 ## 2.23.0 — 2026-12-01
 
 Retoques de la disposición inteligente (`--mermaid-layout smart`), pedidos por el autor en las

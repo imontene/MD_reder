@@ -206,6 +206,28 @@ const GRADIENT_SHAPES = [
  * writes the fill colour Mermaid computed for each shape, and for each flowchart subgraph, into
  * data attributes, and returns the SVG again.
  */
+/**
+ * The same as a step on the live SVG element (see onSvg in mermaid-retouch.ts), so that the
+ * smart layout's touches and this probe read the SVG once.
+ */
+export const FILL_PROBE_STEP = `(svg) => {
+  const solid = (fill) => /^rgb\\(|^rgba\\((?![^)]*,\\s*0\\))/.test(fill);
+  for (const shape of svg.querySelectorAll(${JSON.stringify(GRADIENT_SHAPES)})) {
+    if (shape.closest(".cluster")) continue;
+    const fill = getComputedStyle(shape).fill;
+    if (solid(fill)) shape.setAttribute("${FILL_ATTR}", fill);
+  }
+  if ((svg.getAttribute("aria-roledescription") || "").startsWith("flowchart")) {
+    for (const cluster of svg.querySelectorAll("g.cluster")) {
+      const rect = cluster.querySelector(":scope > rect");
+      if (!rect || !cluster.querySelector(":scope > .cluster-label")) continue;
+      const fill = getComputedStyle(rect).fill;
+      if (solid(fill)) rect.setAttribute("${CLUSTER_FILL_ATTR}", fill);
+    }
+  }
+  return true;
+}`;
+
 export const FILL_PROBE = `(svgText) => {
   const host = document.createElement("div");
   document.body.appendChild(host);
@@ -213,20 +235,7 @@ export const FILL_PROBE = `(svgText) => {
     host.innerHTML = svgText;
     const svg = host.querySelector("svg");
     if (!svg) return svgText;
-    const solid = (fill) => /^rgb\\(|^rgba\\((?![^)]*,\\s*0\\))/.test(fill);
-    for (const shape of svg.querySelectorAll(${JSON.stringify(GRADIENT_SHAPES)})) {
-      if (shape.closest(".cluster")) continue;
-      const fill = getComputedStyle(shape).fill;
-      if (solid(fill)) shape.setAttribute("${FILL_ATTR}", fill);
-    }
-    if ((svg.getAttribute("aria-roledescription") || "").startsWith("flowchart")) {
-      for (const cluster of svg.querySelectorAll("g.cluster")) {
-        const rect = cluster.querySelector(":scope > rect");
-        if (!rect || !cluster.querySelector(":scope > .cluster-label")) continue;
-        const fill = getComputedStyle(rect).fill;
-        if (solid(fill)) rect.setAttribute("${CLUSTER_FILL_ATTR}", fill);
-      }
-    }
+    (${FILL_PROBE_STEP})(svg);
     return svg.outerHTML;
   } finally {
     host.remove();
