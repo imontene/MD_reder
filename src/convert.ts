@@ -38,7 +38,7 @@ import {
   mermaidThemeVariables,
 } from "./render/antigravity.js";
 import { fieldImage } from "./render/field.js";
-import { magazinePage } from "./render/magazine.js";
+import { DIAGRAM_CARD_EM, magazinePage } from "./render/magazine.js";
 import { openAccessFront, openAccessPage } from "./render/open-access.js";
 import { preprintPage } from "./render/preprint.js";
 import { cssString } from "./render/page-css.js";
@@ -228,6 +228,29 @@ function layoutCss(options: DocumentOptions, margin: Margins): string {
   return rules.join("\n");
 }
 
+/**
+ * The room a diagram is laid out for, in CSS px: the text column's width and, in a PDF, the
+ * page's text height minus 6 mm, as the print stylesheet allows (Infinity in HTML). In a
+ * magazine theme a diagram prints inside a card, so it gets the card's inside.
+ */
+export function diagramRoom(
+  options: DocumentOptions,
+  margin: Margins,
+  paged: boolean,
+): { width: number; height: number } {
+  const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
+  const landscape = options.orientation === "landscape";
+  const card = isMagazineTheme(options.theme) ? DIAGRAM_CARD_EM : { across: 0, along: 0 };
+  return {
+    width: contentWidthPx(options.pageSize, landscape, margin) - card.across * fontPx,
+    height: paged
+      ? contentHeightPx(options.pageSize, landscape, margin) -
+        lengthToPx("6mm") -
+        card.along * fontPx
+      : Infinity,
+  };
+}
+
 /** The watermarks asked for (PDF only), sized to the page's text area. */
 function watermarks(options: DocumentOptions, margin: Margins): string {
   const landscape = options.orientation === "landscape";
@@ -341,18 +364,14 @@ export async function renderDocument(
   // Mermaid needs a real DOM to lay out diagrams, also for HTML output.
   if (md.mermaid.length > 0) {
     const session = await browsers.get();
-    const width = contentWidthPx(options.pageSize, options.orientation === "landscape", margin);
     const theme = effectiveMermaidTheme(options);
     const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
-    const landscape = options.orientation === "landscape";
+    const room = diagramRoom(options, margin, paged);
     const results = await renderMermaid(session, md.mermaid, {
       theme,
-      widthPx: width,
+      widthPx: room.width,
       fontPx,
-      // Same limit as the print stylesheet: the page's text height minus 6 mm.
-      pageHeightPx: paged
-        ? contentHeightPx(options.pageSize, landscape, margin) - lengthToPx("6mm")
-        : Infinity,
+      pageHeightPx: room.height,
       autofit: options.mermaidAutofit,
       flip: options.mermaidFlip,
       layout: options.mermaidLayout,
