@@ -76,7 +76,12 @@ function pandocCaption(tokens: Token[], i: number): Token | undefined {
   }
   const inline = tokens[i + 1]!;
   const first = inline.children?.[0];
-  return first?.type === "text" && PANDOC_TABLE_CAPTION.test(first.content) ? inline : undefined;
+  // The source must match too, so that an escaped "Table\\: …" stays a paragraph.
+  return first?.type === "text" &&
+    PANDOC_TABLE_CAPTION.test(first.content) &&
+    PANDOC_TABLE_CAPTION.test(inline.content)
+    ? inline
+    : undefined;
 }
 
 /** A diagram's caption numbered by the theme: "Figura: …" or "Figure: …". */
@@ -89,7 +94,11 @@ function figureCaption(tokens: Token[], i: number): Token | undefined {
   }
   const inline = tokens[i + 1]!;
   const first = inline.children?.[0];
-  return first?.type === "text" && PANDOC_FIGURE_CAPTION.test(first.content) ? inline : undefined;
+  return first?.type === "text" &&
+    PANDOC_FIGURE_CAPTION.test(first.content) &&
+    PANDOC_FIGURE_CAPTION.test(inline.content)
+    ? inline
+    : undefined;
 }
 
 const isMermaid = (token: Token | undefined) => mermaidFence(token) !== undefined;

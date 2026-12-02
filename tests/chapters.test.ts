@@ -265,6 +265,15 @@ describe("diagrams", () => {
     expect(html).not.toContain("Figura:");
   });
 
+  it("keeps an escaped 'Figura\\: …' as a paragraph", () => {
+    const { html } = renderMarkdown(
+      "```mermaid\nflowchart LR\n  A --> B\n```\n\nFigura\\: texto.",
+      book,
+    );
+    expect(html).toContain("<p>Figura: texto.</p>");
+    expect(html).not.toContain("<figcaption");
+  });
+
   it("keeps a wide diagram with the heading above it", () => {
     const { html } = renderMarkdown("## Escalera\n\n```mermaid wide\nflowchart LR\n  A --> B\n```");
     expect(html).toMatch(/^<div class="keep-with-heading">\n<h2[^]*figure-wide/);
