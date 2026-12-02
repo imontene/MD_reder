@@ -1,5 +1,12 @@
 # Cambios
 
+## Sin publicar
+
+- **Dependencias actualizadas por avisos de seguridad:** `markdown-it` 15.0.3 (dos casos de
+  tiempo cuadrático con HTML en línea y con definiciones de enlace largas), `mermaid` 12.4.1 (con
+  DOMPurify 3.5.1 y KaTeX 0.18.10 corregidos) y `puppeteer-core` 25.19.0 (con `ws` 8.23.1).
+  También las herramientas de desarrollo (`cross-spawn`, `minimatch`, ESLint).
+
 ## 2.18.0 — 2026-11-23
 
 - **Tema `open_access`** (`--theme open_access`), que no se usa por defecto: un artículo de
