@@ -1,5 +1,14 @@
 import type { PDFPage } from "pdf-lib";
 import type { PrintGeometry } from "./book.js";
+import {
+  asPdf16,
+  dropUnreferenced,
+  markPdfX,
+  printColour,
+  removeNavigation,
+  type ColourResult,
+  type PdfxInput,
+} from "./pdfx.js";
 
 /**
  * The printer's PDF of a book, from the sheet Chromium printed (render/book.ts, `PrintGeometry`):
@@ -12,7 +21,10 @@ import type { PrintGeometry } from "./book.js";
  * - TrimBox is the trimmed page and BleedBox the page with its bleed;
  * - with crop marks, the MediaBox grows past the bleed and the marks are drawn there;
  * - blank pages at the end bring the count to a multiple of `padPages`;
- * - links are removed: paper has none, and PDF/X allows no annotations on the printed area.
+ * - links, bookmarks and named destinations are removed: paper has none, and PDF/X allows no
+ *   annotations on the printed area;
+ * - colours move from device RGB to sRGB, and black text to black ink (render/pdfx.ts); with
+ *   `pdfx`, the file is marked PDF/X-4 with the printer's profile.
  *
  * pdf-lib is only loaded here, when a book is printed.
  */
@@ -22,6 +34,8 @@ export interface PrintPdfInput {
   geometry: PrintGeometry;
   cropMarks: boolean;
   padPages: number;
+  /** PDF/X-4 output intent and metadata; none with --pdfx none. */
+  pdfx?: PdfxInput;
 }
 
 export interface PrintPdfResult {
@@ -29,6 +43,7 @@ export interface PrintPdfResult {
   /** Pages of the book, and the blank ones added at the end to reach `padPages`. */
   pages: number;
   padded: number;
+  colour: ColourResult;
 }
 
 const PT_PER_MM = 72 / 25.4;
@@ -45,6 +60,8 @@ export async function finishPrintPdf(input: PrintPdfInput): Promise<PrintPdfResu
   const doc = await PDFDocument.load(input.pdf, { updateMetadata: false });
   const width = pt(g.trimWidth + 2 * g.bleed);
   const height = pt(g.sheetHeight);
+  const colour = await printColour(doc);
+  await removeNavigation(doc);
 
   const pages = doc.getPageCount();
   const padded = (input.padPages - (pages % input.padPages)) % input.padPages;
@@ -68,7 +85,10 @@ export async function finishPrintPdf(input: PrintPdfInput): Promise<PrintPdfResu
     page.node.delete(PDFName.of("Annots"));
   });
 
-  return { pdf: await doc.save(), pages, padded };
+  if (input.pdfx) await markPdfX(doc, input.pdfx, input.pdf);
+  await dropUnreferenced(doc);
+  const pdf = await doc.save();
+  return { pdf: input.pdfx ? asPdf16(pdf) : pdf, pages, padded, colour };
 
   function drawCropMarks(page: PDFPage, shift: number): void {
     // Registration colour (every ink), hairline, outside the bleed.

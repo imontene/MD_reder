@@ -14,6 +14,7 @@ import {
 } from "./book.js";
 import type { ImageMeasure } from "./browser.js";
 import { destinationPages } from "./paginate.js";
+import type { PdfxInput } from "./pdfx.js";
 import { finishPrintPdf } from "./print-pdf.js";
 
 /**
@@ -71,6 +72,7 @@ export interface PrintBookInput {
   geometry: PrintGeometry;
   cropMarks: boolean;
   padPages: number;
+  pdfx?: PdfxInput;
 }
 
 /** Most printings that measure before the book is printed for good. */
@@ -135,6 +137,7 @@ export async function printBookPdf(
     geometry: input.geometry,
     cropMarks: input.cropMarks,
     padPages: input.padPages,
+    pdfx: input.pdfx,
   });
   return {
     pdf: finished.pdf,
@@ -145,6 +148,9 @@ export async function printBookPdf(
         `${layout.verso.length} side items on left-hand pages`,
       `print: ${finished.pages} pages` +
         (finished.padded > 0 ? ` and ${finished.padded} blank at the end` : ""),
+      `print: colour in sRGB in ${finished.colour.streams} content streams and ` +
+        `${finished.colour.spaces} colour spaces, black text in black ink; ` +
+        (input.pdfx ? `PDF/X-4 for "${input.pdfx.condition}"` : "not PDF/X (--pdfx none)"),
     ],
   };
 }

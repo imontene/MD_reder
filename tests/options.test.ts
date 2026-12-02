@@ -272,6 +272,21 @@ describe("printer's PDF options", () => {
     expect(() => normalizeOptions({ padPages: 0 }, "cli", "/")).toThrow(/from 1 to 64/);
     expect(() => normalizeOptions({ padPages: 2.5 }, "cli", "/")).toThrow(OptionsError);
   });
+
+  it("reads the printer's profile relative to where it is given, and the PDF/X level", () => {
+    expect(mergeOptions({}).pdfx).toBe("x4");
+    const raw = {
+      "output-profile": "perfiles/FOGRA39.icc",
+      "output-condition": "FOGRA39",
+      pdfx: "none",
+    };
+    expect(normalizeOptions(raw, "cli", "/libro")).toEqual({
+      outputProfile: path.resolve("/libro", "perfiles/FOGRA39.icc"),
+      outputCondition: "FOGRA39",
+      pdfx: "none",
+    });
+    expect(() => normalizeOptions({ pdfx: "x1a" }, "cli", "/")).toThrow(OptionsError);
+  });
 });
 
 describe("popular_science options", () => {

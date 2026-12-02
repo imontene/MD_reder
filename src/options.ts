@@ -54,11 +54,23 @@ export const DENSITIES = ["normal", "compact"] as const;
 export const TARGETS = ["screen", "print", "both"] as const;
 export type Target = (typeof TARGETS)[number];
 
+/** Standard of the printer's PDF: PDF/X-4, or none (bleed and boxes, no output intent). */
+export const PDFX_LEVELS = ["x4", "none"] as const;
+export type PdfxLevel = (typeof PDFX_LEVELS)[number];
+
 /**
  * Options that depend on the printer, not on the book: read from the command line and the config
  * file, never from the front matter.
  */
-export const PRINT_OPTIONS = ["target", "bleed", "cropMarks", "padPages"] as const;
+export const PRINT_OPTIONS = [
+  "target",
+  "bleed",
+  "cropMarks",
+  "padPages",
+  "outputProfile",
+  "outputCondition",
+  "pdfx",
+] as const;
 export type Density = (typeof DENSITIES)[number];
 
 /** Rendering options, merged from defaults < config file < front matter < command line. */
@@ -180,6 +192,12 @@ export interface DocumentOptions {
   cropMarks: boolean;
   /** Printer's PDF: blank pages at the end up to a multiple of this number. */
   padPages: number;
+  /** Printer's PDF: the printer's CMYK ICC profile, embedded as the PDF/X output intent. */
+  outputProfile?: string;
+  /** Printer's PDF: the printing condition, e.g. "FOGRA39"; the profile's description if unset. */
+  outputCondition?: string;
+  /** Printer's PDF: PDF/X-4 (needs `outputProfile`) or none. */
+  pdfx: PdfxLevel;
 }
 
 /** An author of `authors:`; `affiliations` are numbers in the `affiliations` list. */
@@ -211,6 +229,7 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   bleed: "3mm",
   cropMarks: false,
   padPages: 2,
+  pdfx: "x4",
 };
 
 /** The magazine themes: two columns in Inter, with 16 mm side margins (the cover bleeds). */
@@ -532,6 +551,10 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
     if (Number.isInteger(pages) && pages >= 1 && pages <= 64) return pages;
     throw new OptionsError(`${describe} must be a whole number from 1 to 64, e.g. 2, 4 or 16`);
   },
+  outputProfile: (value, describe, baseDir) =>
+    path.resolve(baseDir, (text(value, describe, baseDir) as string).trim()),
+  outputCondition: text,
+  pdfx: oneOf(PDFX_LEVELS),
 };
 
 /**

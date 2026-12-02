@@ -38,8 +38,14 @@ Novedades:
   (`--crop-marks`), páginas de relleno al final hasta un múltiplo de `--pad-pages` (2 por
   defecto), texto en negro puro, sin enlaces, y avisos para las imágenes de menos de 300 ppp a
   su tamaño impreso. Estas opciones dependen de la imprenta, no del libro: se dan en la línea de
-  órdenes o en `mdrender.config.json`, y el front matter las ignora con un aviso. La conversión
-  a PDF/X-4 llega en el siguiente paso.
+  órdenes o en `mdrender.config.json`, y el front matter las ignora con un aviso.
+- **PDF/X-4 para la imprenta:** el PDF de imprenta es PDF/X-4 (versión 1.6, intención de salida,
+  metadatos XMP coherentes con `Info`) con el perfil CMYK que dé la imprenta
+  (`--output-profile archivo.icc`, y `--output-condition` para el nombre de la condición de
+  impresión, como `FOGRA39`). Los colores pasan de RGB del dispositivo a sRGB y el texto negro
+  se imprime solo con tinta negra; no quedan enlaces, marcadores ni destinos. Sin perfil, la
+  conversión explica qué pedirle a la imprenta; `--pdfx none` da el PDF con sangrado, cajas y
+  color convertido pero sin intención de salida.
 - **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
   lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
   columnas.

@@ -7,7 +7,7 @@ import { convertFile } from "../src/convert.js";
 import { LITERATA_FACES } from "../src/assets.js";
 import { BrowserSession } from "../src/render/browser.js";
 import { popularScienceFontFaceCss } from "../src/render/fonts.js";
-import { browserRequired, fixture, tempDir, testBrowser } from "./helpers.js";
+import { browserRequired, fixture, iccProfile, tempDir, testBrowser } from "./helpers.js";
 
 const browser = testBrowser();
 
@@ -814,11 +814,19 @@ describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
 
   it("prints the printer's PDF: chapters on right-hand pages, side notes on the outer side", async () => {
     const output = path.join(tempDir(), "book.pdf");
+    const profile = path.join(path.dirname(output), "imprenta.icc");
+    writeFileSync(profile, iccProfile("Coated FOGRA39 (ISO 12647-2:2004)"));
     const result = await convertFile({
       input: fixture("book.md"),
       output,
       format: "pdf",
-      overrides: { target: "both", cropMarks: true, padPages: 4 },
+      overrides: {
+        target: "both",
+        cropMarks: true,
+        padPages: 4,
+        outputProfile: profile,
+        outputCondition: "FOGRA39",
+      },
     });
     // The fixture's opener picture is 240 × 80 px, for a page 11 inches high.
     expect(result.diagnostics.map((d) => d.message)).toEqual([
@@ -830,8 +838,47 @@ describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
     expect(result.outputs).toEqual([output, printOutput]);
     expect(await pageSize(output)).toEqual([0, 0, 612, 792]);
 
-    const { PDFArray, PDFDocument, PDFName } = await import("pdf-lib");
-    const printed = await PDFDocument.load(readFileSync(printOutput));
+    const { decodePDFRawStream, PDFArray, PDFDocument, PDFName, PDFRawStream } =
+      await import("pdf-lib");
+    const printedBytes = readFileSync(printOutput);
+    const printed = await PDFDocument.load(printedBytes, { updateMetadata: false });
+
+    // PDF/X-4: version, output intent, metadata; no device RGB, black text in black ink.
+    const raw = printedBytes.toString("latin1");
+    expect(raw.startsWith("%PDF-1.6")).toBe(true);
+    expect(raw).toContain("<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>");
+    const intents = printed.catalog.lookup(PDFName.of("OutputIntents"), PDFArray);
+    expect(String(intents.lookup(0))).toContain("/OutputConditionIdentifier (FOGRA39)");
+    expect(printed.getTitle()).toBe("Libro de prueba");
+    expect(printed.catalog.get(PDFName.of("Outlines"))).toBeUndefined();
+    let content = "";
+    for (const [, object] of printed.context.enumerateIndirectObjects()) {
+      if (!(object instanceof PDFRawStream)) continue;
+      const kind = String(object.dict.get(PDFName.of("Subtype")) ?? "");
+      if (
+        kind === "/Image" ||
+        object.dict.has(PDFName.of("N")) ||
+        object.dict.has(PDFName.of("Length1"))
+      )
+        continue;
+      if (kind === "/XML" || String(object.dict.get(PDFName.of("Type"))) === "/ObjStm") continue;
+      content += Buffer.from(decodePDFRawStream(object).decode()).toString("latin1");
+    }
+    expect(content).toMatch(/\bTj\b/);
+    expect(content).not.toMatch(/\s(rg|RG)\s/);
+    expect(content).toContain("0 0 0 1 k");
+    expect(content).toMatch(/\/PsRGB cs [\d.]+ [\d.]+ [\d.]+ sc/);
+    // The colour operators Chromium's output uses once converted (render/pdfx.ts): a new one
+    // means Chromium changed and the conversion must be checked again.
+    const colourOperators = new Set(
+      [...content.matchAll(/(?<=\s)(rg|RG|g|G|k|K|cs|CS|sc|SC|scn|SCN)(?=\s)/g)].map((m) => m[1]),
+    );
+    const known = ["CS", "K", "SC", "SCN", "cs", "k", "sc", "scn"];
+    expect([...colourOperators].filter((op) => !known.includes(op!))).toEqual([]);
+    const objects = [...printed.context.enumerateIndirectObjects()].map(([, object]) =>
+      String(object instanceof PDFRawStream ? object.dict : object),
+    );
+    expect(objects.join("\n")).not.toMatch(/\/(ColorSpace|CS) \/DeviceRGB/);
     const boxOf = (i: number, name: string) =>
       printed
         .getPage(i)
@@ -911,6 +958,14 @@ describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
         overrides: { target: "print" },
       }),
     ).rejects.toThrow(/--target print makes a printer's PDF/);
+    await expect(
+      convertFile({
+        input: fixture("book.md"),
+        output: path.join(dir, "book.pdf"),
+        format: "pdf",
+        overrides: { target: "print" },
+      }),
+    ).rejects.toThrow(/needs the printer's CMYK colour profile/);
 
     const input = path.join(dir, "fm.md");
     writeFileSync(input, "---\ntheme: popular_science\ntarget: print\n---\n\n# Uno\n\nTexto.\n");

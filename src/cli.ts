@@ -57,6 +57,9 @@ const DOCUMENT_FLAGS = [
   "bleed",
   "cropMarks",
   "padPages",
+  "outputProfile",
+  "outputCondition",
+  "pdfx",
   "mermaidTheme",
   "mermaidAutofit",
   "mermaidFlip",
@@ -123,6 +126,18 @@ function addDocumentOptions(command: Command): Command {
     .option(
       "--pad-pages <n>",
       "printer's PDF: blank pages at the end up to a multiple of n (default: 2)",
+    )
+    .option(
+      "--output-profile <file.icc>",
+      "printer's PDF: the printer's CMYK ICC profile, for PDF/X-4 (ask the printer for it)",
+    )
+    .option(
+      "--output-condition <name>",
+      "printer's PDF: printing condition, e.g. FOGRA39 (default: the profile's description)",
+    )
+    .option(
+      "--pdfx <level>",
+      "printer's PDF: x4 (PDF/X-4, needs --output-profile) or none (default: x4)",
     )
     .option(
       "--mermaid-theme <theme>",

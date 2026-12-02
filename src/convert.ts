@@ -33,6 +33,9 @@ import {
   type PrintGeometry,
 } from "./render/book.js";
 import { printBookPdf, screenBookPdf, type Print } from "./render/book-pdf.js";
+import { outputProfile } from "./render/icc.js";
+import type { PdfxInput } from "./render/pdfx.js";
+import { version } from "./version.js";
 import { BrowserSession, type PrintOptions } from "./render/browser.js";
 import { DEFAULT_FOOTER, headerFooterTemplate } from "./render/header-footer.js";
 import { fillMermaid, renderMermaid, type DiagramLayout } from "./render/mermaid.js";
@@ -331,7 +334,7 @@ function printOptionWarnings(
       "set it on the command line or in mdrender.config.json",
   }));
   const given = layers.flatMap((layer) =>
-    (["bleed", "cropMarks", "padPages"] as const).filter((key) => layer[key] !== undefined),
+    PRINT_OPTIONS.filter((key) => key !== "target" && layer[key] !== undefined),
   );
   if (options.target === "screen" && given.length > 0) {
     warnings.push({
@@ -574,6 +577,39 @@ export async function renderDocument(
   };
 }
 
+/**
+ * The printer's profile and the book's metadata for PDF/X-4; undefined with --pdfx none. Without
+ * a profile, a usage error says what to ask the printer for.
+ */
+async function pdfxInput(options: DocumentOptions, title: string): Promise<PdfxInput | undefined> {
+  if (options.pdfx === "none") return undefined;
+  const file = options.outputProfile;
+  if (!file) {
+    throw new OptionsError(
+      "the printer's PDF is PDF/X-4, which needs the printer's CMYK colour profile: ask the " +
+        "printer for the ICC profile of the press and paper (for example GRACoL2013 or " +
+        "PSO Coated v3) and pass it with --output-profile file.icc, or use --pdfx none " +
+        "for a PDF with bleed and trim boxes but no output intent",
+    );
+  }
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await readFile(file));
+  } catch {
+    throw new OptionsError(`--output-profile: ${file} not found`);
+  }
+  const profile = outputProfile(bytes, file);
+  const description = profile.description || path.basename(file, path.extname(file));
+  return {
+    profile: bytes,
+    condition: options.outputCondition ?? description,
+    info: description,
+    title,
+    author: authorText(options),
+    creator: `mdrender ${version}`,
+  };
+}
+
 /** Read a Markdown file and write it as a self-contained HTML document or a PDF. */
 export async function convertFile(convert: ConvertOptions): Promise<ConvertResult> {
   const output = path.resolve(convert.output);
@@ -588,6 +624,8 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
           "and PDF output",
       );
     }
+    const pdfx = options.target === "screen" ? undefined : await pdfxInput(options, doc.title);
+    if (options.outputProfile && pdfx) doc.dependencies.push(options.outputProfile);
     const outputs: string[] = [];
 
     if (convert.format === "pdf") {
@@ -658,6 +696,7 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
               geometry: sheet,
               cropMarks: options.cropMarks,
               padPages: options.padPages,
+              pdfx,
             },
           );
           add(printOutputPath(output), printed);

@@ -463,6 +463,32 @@ Antes de escribir el paso de color hay que hacer un inventario de los operadores
 Chromium (`rg`, `g`, `cs`/`scn`, sombreados, imágenes con máscara) en el PDF del ejemplo. El
 inventario se guarda como prueba para detectar cambios de Chromium.
 
+### 8.0 Lo que cambió al implementarla
+
+- **Inventario de Chromium** (Chromium 158, PDF del ejemplo): todo el color plano va con
+  `rg`/`RG` en DeviceRGB, incluido el negro del texto (`0 0 0 rg`); los degradados son patrones
+  de sombreado (tipos 2 y 3) con `/ColorSpace /DeviceRGB`; las máscaras suaves son grupos de
+  transparencia con `/CS /DeviceRGB` dentro de patrones de mosaico; las imágenes de mapa de bits
+  ya llegan como ICCBased; no hay `g`, `k`, imágenes en línea ni grupo de página. La prueba de
+  `pdf.test.ts` comprueba que, tras la conversión, solo quedan los operadores de color
+  conocidos.
+- **Color:** `r g b rg` pasa a `/PsRGB cs r g b sc` (y `RG` a `CS … SC`), con `PsRGB` =
+  `[/ICCBased sRGB]` añadido a los recursos de cada flujo; los espacios DeviceRGB de los objetos
+  pasan a ese mismo arreglo. Se convierte cada uso en lugar de declarar `DefaultRGB`, para no
+  depender de cómo trate ese atajo cada verificador PDF/X.
+- **Versión:** pdf-lib escribe siempre `%PDF-1.7`; el encabezado se cambia por `%PDF-1.6` tras
+  guardar (misma longitud, no se mueve ningún desplazamiento).
+- **Objetos huérfanos:** pdf-lib escribe todos los objetos que tiene, también los enlaces y
+  marcadores ya desconectados. Se quitan las referencias de la estructura etiquetada a los
+  enlaces (`OBJR`) y después todo objeto al que no llega nada desde el catálogo o `Info`.
+- **Identificadores:** `xmpMM:DocumentID` y el `/ID` del tráiler salen del SHA-256 del PDF de
+  Chromium, así que la misma impresión da los mismos identificadores.
+- **Sin perfil:** con `--pdfx x4` (el valor por defecto) y sin `--output-profile`, la
+  conversión termina con un error de uso que explica qué pedirle a la imprenta y ofrece
+  `--pdfx none`. El perfil debe ser de clase `prtr` y CMYK, versión 2 o 4.
+- **`--pdfx none`** conserva la conversión de color (sRGB y negro en tinta negra), que sirve a
+  cualquier imprenta, y omite la intención de salida, el XMP PDF/X y el cambio de versión.
+
 ### 8.1 Pruebas y verificación
 
 - `pdfx.test.ts` (nuevo): sobre un PDF de prueba, cajas correctas en cada página, ninguna
@@ -622,3 +648,20 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
   - El ejemplo en `--target print` da 18 páginas: cuatro en blanco antes de las aperturas, seis
     elementos laterales en páginas pares y una página de relleno. El PDF de imprenta del ejemplo
     se publicará con la fase 4, cuando sea PDF/X-4.
+- Fase 4 terminada (2 de diciembre de 2026), con las desviaciones de la sección 8.0:
+  - `--output-profile`, `--output-condition` y `--pdfx` en `src/options.ts` y `src/cli.ts`;
+    como las demás opciones de imprenta, el front matter las ignora con un aviso.
+  - `src/render/icc.ts`: lectura y validación del perfil (clase, espacio, versión y
+    descripción de las etiquetas `desc` y `mluc`).
+  - `src/render/pdfx.ts`: color, navegación, objetos huérfanos, intención de salida, `Info`,
+    XMP, `/ID` y versión 1.6; lo llama `src/render/print-pdf.ts`.
+  - Pruebas en `tests/pdfx.test.ts` (nuevo), con perfiles ICC sintéticos de
+    `tests/helpers.ts`, y en `tests/pdf.test.ts`, `tests/options.test.ts` y
+    `tests/cli.test.ts`.
+  - Verificación local con Ghostscript y el perfil CMYK que trae: con `-dUsePDFX3Profile` el
+    PDF se lee sin errores ni avisos, se ve igual que el de la fase 3, y en la separación de
+    tintas el texto negro sale solo en la tinta negra (antes salía en las cuatro). qpdf no
+    encuentra errores de estructura.
+  - Pendiente: la verificación PDF/X-4 de la imprenta o de Acrobat (sección 8.1), y el PDF de
+    imprenta del ejemplo, que necesita el perfil de la imprenta: el de Ghostscript no se puede
+    incluir en el repositorio por su licencia.
