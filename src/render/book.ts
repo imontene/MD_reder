@@ -2,7 +2,7 @@ import { escapeHtml } from "../html.js";
 import { DEFAULT_LANG, strings } from "../i18n.js";
 import type { Chapter } from "../markdown/env.js";
 import type { Heading } from "../markdown/toc.js";
-import type { DocumentOptions, Margins } from "../options.js";
+import { lengthToMm, type DocumentOptions, type Margins } from "../options.js";
 import { cssString } from "./page-css.js";
 import { lengthToPx, paperSizeMm, textWidthPx } from "./page.js";
 import { plainAuthor } from "./template.js";
@@ -19,6 +19,10 @@ import { plainAuthor } from "./template.js";
 /** Width of the side column and of the gap before it (the theme's --ps-side-width, --ps-gap). */
 export const SIDE_WIDTH = "44mm";
 export const SIDE_GAP = "7mm";
+
+/** Ids of the dedication and the contents, which open on a right-hand page in print. */
+export const DEDICATION_ID = "ps-dedication";
+export const CONTENTS_ID = "ps-contents";
 
 /** Paragraphs of a text, separated by blank lines. */
 const paragraphs = (value: string, className?: string): string[] =>
@@ -68,7 +72,7 @@ function creditsPage(options: DocumentOptions): string {
 function dedicationPage(options: DocumentOptions): string {
   if (!options.dedication?.trim()) return "";
   return [
-    `<section class="book-dedication">`,
+    `<section class="book-dedication" id="${DEDICATION_ID}">`,
     ...paragraphs(options.dedication),
     `</section>`,
   ].join("\n");
@@ -141,7 +145,7 @@ export function bookToc({ headings, chapters, depth, lang, pages }: BookTocInput
   if (open) items.push("</ol>\n</li>");
 
   const html = [
-    `<nav class="toc book-toc">`,
+    `<nav class="toc book-toc" id="${CONTENTS_ID}">`,
     `<p class="toc-title">${escapeHtml(strings(lang ?? DEFAULT_LANG).toc)}</p>`,
     `<ol class="toc-list">`,
     ...items,
@@ -198,6 +202,8 @@ export interface BookPageInput {
   options: DocumentOptions;
   margin: Margins;
   chapters: Chapter[];
+  /** The printer's PDF: bleed, mirrored pages and black text (see `printGeometry`). */
+  print?: PrintGeometry;
 }
 
 /** Running heads and folios: Inter in small capitals, muted; the folio in the accent. */
@@ -208,9 +214,9 @@ const folioStyle = (accent: string) =>
   `font: 600 8.5pt/1 "Inter", sans-serif; font-variant-numeric: lining-nums tabular-nums; ` +
   `color: ${accent}; vertical-align: top; padding-top: 10mm;`;
 
-const NO_BOXES = ["top-left", "top-right", "bottom-right"]
-  .map((box) => `  @${box} { content: none; }\n`)
-  .join("");
+const MARGIN_BOXES = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const noBoxes = (boxes = MARGIN_BOXES) =>
+  boxes.map((box) => `  @${box} { content: none; }\n`).join("");
 
 /** Name of a chapter's pages: "ps-chapter-1" for the first chapter in the book, and so on. */
 const chapterPage = (index: number) => `ps-chapter-${index + 1}`;
@@ -220,12 +226,71 @@ export const chapterHead = (chapter: Chapter): string =>
   chapter.number === undefined ? chapter.title : `${chapter.number} · ${chapter.title}`;
 
 /**
+ * The printer's sheet. Chromium cannot mirror the pages (`@page :left` margins do not move the
+ * text) and clips what lies outside the page area, so the book is laid out on a wider sheet:
+ * outer margin, a side column, the text, a side column, outer margin. Side items go to the right
+ * column on right-hand pages and to the left one on left-hand pages (class `verso`). Then
+ * render/print-pdf.ts cuts each page out of that sheet: a right-hand page from the inner margin
+ * before the text to the outer margin after the right column, a left-hand page from the outer
+ * margin before the left column to the inner margin after the text. All lengths in mm.
+ */
+export interface PrintGeometry {
+  /** The trimmed page. */
+  trimWidth: number;
+  trimHeight: number;
+  bleed: number;
+  /** The sheet Chromium prints. */
+  sheetWidth: number;
+  sheetHeight: number;
+  /** Where a right-hand page's cut (with its bleed) starts on the sheet; left-hand pages: 0. */
+  rectoLeft: number;
+  /** Margins: top, outer, bottom, inner; and the side column with its gap. */
+  top: number;
+  outer: number;
+  bottom: number;
+  inner: number;
+  reach: number;
+  /** The text column. */
+  text: number;
+}
+
+export function printGeometry(options: DocumentOptions, margin: Margins): PrintGeometry {
+  const [trimWidth, trimHeight] = paperSizeMm(
+    options.pageSize,
+    options.orientation === "landscape",
+  );
+  const bleed = lengthToMm(options.bleed);
+  const outer = lengthToMm(margin.right);
+  const inner = lengthToMm(margin.left);
+  const reach = lengthToMm(SIDE_WIDTH) + lengthToMm(SIDE_GAP);
+  const text = trimWidth - inner - outer - reach;
+  return {
+    trimWidth,
+    trimHeight,
+    bleed,
+    sheetWidth: 2 * outer + 2 * reach + text + 2 * bleed,
+    sheetHeight: trimHeight + 2 * bleed,
+    rectoLeft: outer + reach - inner,
+    top: lengthToMm(margin.top),
+    outer,
+    bottom: lengthToMm(margin.bottom),
+    inner,
+    reach,
+    text,
+  };
+}
+
+const mm = (value: number) => `${+value.toFixed(3)}mm`;
+
+/**
  * The book's page stylesheet: page geometry and accents for the theme, the `@page` margins with
  * the book's title at the top left and the folio at the bottom right, a named page per chapter
  * with the chapter's title at the top right, and the pages without running head or folio (title,
- * copyright, dedication, chapter openers; the contents keep their folio).
+ * copyright, dedication, chapter openers; the contents keep their folio). With `print`, the
+ * printer's sheet instead (`printPage`).
  */
-export function bookPage({ options, margin, chapters }: BookPageInput): string {
+export function bookPage({ options, margin, chapters, print }: BookPageInput): string {
+  if (print) return printPage({ options, margin, chapters, print });
   const [width, height] = paperSizeMm(options.pageSize, options.orientation === "landscape");
   const accent = options.accent ?? "#0e7c7b";
   const running = options.runningTitle ?? options.title;
@@ -248,11 +313,11 @@ export function bookPage({ options, margin, chapters }: BookPageInput): string {
   const rules = [
     `:root { ${vars.join("; ")}; }`,
     `@page {\n  margin: ${margin.top} ${margin.right} ${margin.bottom} ${margin.left};\n${head}${folio}}`,
-    `@page ps-title {\n  margin: 0;\n${NO_BOXES}}`,
-    `@page ps-opener {\n  margin: 0;\n${NO_BOXES}}`,
-    `@page ps-credits {\n${NO_BOXES}}`,
-    `@page ps-dedication {\n${NO_BOXES}}`,
-    `@page ps-contents {\n  @top-left { content: none; }\n  @top-right { content: none; }\n}`,
+    `@page ps-title {\n  margin: 0;\n${noBoxes()}}`,
+    `@page ps-opener {\n  margin: 0;\n${noBoxes()}}`,
+    `@page ps-credits {\n${noBoxes()}}`,
+    `@page ps-dedication {\n${noBoxes()}}`,
+    `@page ps-contents {\n${noBoxes(["top-left", "top-right"])}}`,
   ];
   chapters.forEach((chapter, i) => {
     rules.push(
@@ -261,4 +326,241 @@ export function bookPage({ options, margin, chapters }: BookPageInput): string {
     );
   });
   return rules.join("\n");
+}
+
+/**
+ * The printer's sheet (see `PrintGeometry`): bleed around every margin, the running heads and
+ * folios on the outer side of each page (`:left` and `:right`), full-bleed title page and
+ * openers lined up with the right-hand page's cut, side items that swap columns on left-hand
+ * pages (`verso`), blank pages (`blank-page`), and black text, which the printer's PDF turns
+ * into black ink only.
+ */
+function printPage({ options, chapters, print: g }: Required<BookPageInput>): string {
+  const accent = options.accent ?? "#0e7c7b";
+  const running = options.runningTitle ?? options.title;
+  const b = g.bleed;
+  const vars = [
+    `--ps-paper-width: ${mm(g.trimWidth)}`,
+    `--ps-paper-height: ${mm(g.sheetHeight)}`,
+    `--ps-side-width: ${SIDE_WIDTH}`,
+    `--ps-gap: ${SIDE_GAP}`,
+    `--ps-ink: #000000`,
+    ...(options.accent ? [`--ps-accent: ${options.accent}`] : []),
+    ...(options.accentSecondary ? [`--ps-accent-2: ${options.accentSecondary}`] : []),
+  ];
+  const head = (box: string, text: string | undefined) =>
+    text ? `  @${box} { content: ${cssString(text)}; ${HEAD_STYLE} }\n` : "";
+  const folio = (box: string) =>
+    options.pageNumbers ? `  @${box} { content: counter(page); ${folioStyle(accent)} }\n` : "";
+  const reach = mm(g.reach);
+  // Where the text of a full-bleed page starts and ends on the sheet: a right-hand page's
+  // inner margin past its cut, and its outer margin before the sheet's edge.
+  const padLeft = mm(g.rectoLeft + g.inner + b);
+  const padRight = mm(g.outer + b);
+  const rules = [
+    `:root { ${vars.join("; ")}; }`,
+    `@page {\n  size: ${mm(g.sheetWidth)} ${mm(g.sheetHeight)};\n` +
+      `  margin: ${mm(g.top + b)} ${mm(g.outer + b)} ${mm(g.bottom + b)} ${mm(g.outer + b)};\n}`,
+    `@page :left {\n${head("top-left", running)}${folio("bottom-left")}}`,
+    `@page :right {\n${head("top-right", running)}${folio("bottom-right")}}`,
+    `@page ps-title {\n  margin: 0;\n${noBoxes()}}`,
+    `@page ps-opener {\n  margin: 0;\n${noBoxes()}}`,
+    `@page ps-blank {\n${noBoxes()}}`,
+    `@page ps-credits {\n${noBoxes()}}`,
+    `@page ps-dedication {\n${noBoxes()}}`,
+    `@page ps-contents {\n${noBoxes(["top-left", "top-right"])}}`,
+  ];
+  chapters.forEach((chapter, i) => {
+    rules.push(
+      `@page ${chapterPage(i)}:right {\n${head("top-right", chapterHead(chapter))}}`,
+      `.chapter[id=${cssString(chapter.id)}] { page: ${chapterPage(i)}; }`,
+    );
+  });
+  rules.push(`@media print {
+  /* The text column between two side columns; the outer margins are the page's. */
+  .markdown-body { padding: 0 ${reach}; }
+  .chapter { padding-right: 0; }
+  .book-dedication, .book-toc { width: auto; }
+
+  .book-title {
+    margin: 0 -${reach};
+    height: ${mm(g.sheetHeight)};
+    padding: ${mm(64 + b)} ${padRight} 0 ${padLeft};
+  }
+  .book-title .book-author:last-child,
+  .book-title .book-publisher {
+    margin-bottom: ${mm(30 + b)};
+  }
+
+  .chapter:not(.unnumbered) > .opener,
+  .opener:has(> .opener-image) {
+    height: ${mm(g.sheetHeight)};
+    margin: 0 -${reach};
+    padding: 0 ${padRight} ${mm(30 + b)} ${padLeft};
+  }
+  /* The picture fills a right-hand page's cut, bleed included. */
+  .opener > .opener-image {
+    left: ${mm(g.rectoLeft)};
+    width: ${mm(g.trimWidth + 2 * b)};
+  }
+
+  /* Left-hand pages: side items in the left column. */
+  .side.verso {
+    float: left;
+    clear: left;
+    margin-right: 0;
+    margin-left: -${reach};
+  }
+  .chapter :is(.figure, .mermaid-diagram).verso:has(> figcaption) {
+    grid-template-columns: var(--ps-side-width) minmax(0, 1fr);
+    margin-right: 0;
+    margin-left: -${reach};
+  }
+  .chapter :is(.figure, .mermaid-diagram).verso:has(> figcaption) > :not(figcaption) {
+    grid-column: 2;
+  }
+  .chapter :is(.figure, .mermaid-diagram).figure-wide.verso:has(> figcaption) > :not(figcaption) {
+    grid-column: 1 / -1;
+  }
+  .chapter :is(.figure, .mermaid-diagram).verso > figcaption {
+    grid-column: 1;
+  }
+  .chapter :is(.figure, .mermaid-diagram).figure-wide.verso {
+    margin-right: 0;
+    margin-left: -${reach};
+  }
+  .chapter > table.verso > caption {
+    left: auto;
+    right: calc(100% + var(--ps-gap));
+  }
+
+  /* A page left blank so that what follows opens on a right-hand page. */
+  .blank-page {
+    page: ps-blank;
+    break-before: page;
+    break-after: page;
+    height: 1px;
+  }
+}`);
+  return rules.join("\n");
+}
+
+/*
+ * Laying out the printed book takes several printings: each one tells where things landed
+ * (render/paginate.ts reads the PDF's named destinations), and the next one adds the blank pages
+ * and moves the side items that the last one asks for.
+ */
+
+/** Prefix of the ids given to side items, so that the printings can tell their page. */
+const LATERAL_PREFIX = "ps-l-";
+
+/** Opening tags of the items with a place in the side column: notes, captioned or wide figures, captioned tables. */
+const LATERAL_TAG =
+  /<(aside) class="side|<(figure) class="(?:figure|mermaid-diagram)|<(table)>(?=\s*<caption)/g;
+
+/** Give each side item an id ("ps-l-1", "ps-l-2"…); returns the HTML and the ids in order. */
+export function markLaterals(html: string): { html: string; ids: string[] } {
+  const ids: string[] = [];
+  const marked = html.replace(LATERAL_TAG, (tag, aside?: string, figure?: string) => {
+    const id = `${LATERAL_PREFIX}${ids.length + 1}`;
+    ids.push(id);
+    const name = aside ?? figure ?? "table";
+    return tag.replace(`<${name}`, `<${name} id="${id}"`);
+  });
+  return { html: marked, ids };
+}
+
+/**
+ * A last page of links to every id whose page the next step needs: Chromium writes a named
+ * destination for each element a link points at. Only in the printings that measure, never in
+ * the book.
+ */
+export function withLocator(html: string, ids: string[]): string {
+  if (ids.length === 0) return html;
+  const links = ids.map((id) => `<a href="#${escapeHtml(id)}">·</a>`).join(" ");
+  const nav = `<nav class="locator" style="break-before: page">${links}</nav>\n`;
+  const end = html.lastIndexOf("</main>");
+  return end === -1 ? html + nav : html.slice(0, end) + nav + html.slice(end);
+}
+
+/** Blank pages to add (before the element with each id) and side items on left-hand pages. */
+export interface PageLayout {
+  blanks: string[];
+  verso: string[];
+}
+
+export interface PlacedItem {
+  id: string;
+  /** Opens on a right-hand page (dedication, contents, chapters); else a side item. */
+  recto: boolean;
+}
+
+/**
+ * From the pages a printing gave (`pages`, by id), the layout of the next one: a blank page before
+ * each item that must open on a right-hand page but fell on a left-hand one, counting the blank
+ * pages added before it, and the side items that then fall on left-hand pages. `settled` when
+ * the printing already had that layout.
+ */
+export function planPages(
+  items: PlacedItem[],
+  pages: ReadonlyMap<string, number>,
+  current: PageLayout,
+): { layout: PageLayout; settled: boolean } {
+  const blanks = [...current.blanks];
+  const verso: string[] = [];
+  let added = 0;
+  for (const { id, recto } of items) {
+    const page = pages.get(id);
+    if (page === undefined) continue;
+    const at = page + added;
+    if (recto && at % 2 === 0 && !blanks.includes(id)) {
+      // An item that a blank page already precedes and that still falls on a left-hand page
+      // gets no second one: the printings would not settle.
+      blanks.push(id);
+      added++;
+    } else if (!recto && at % 2 === 0) {
+      verso.push(id);
+    }
+  }
+  const sameVerso =
+    verso.length === current.verso.length && verso.every((id) => current.verso.includes(id));
+  return { layout: { blanks, verso }, settled: added === 0 && sameVerso };
+}
+
+/** Where the opening tag of the element with this id starts and ends, if it is in the HTML. */
+function openingTag(html: string, id: string): { start: number; end: number } | undefined {
+  const at = html.indexOf(` id="${escapeHtml(id)}"`);
+  if (at === -1) return undefined;
+  return { start: html.lastIndexOf("<", at), end: html.indexOf(">", at) };
+}
+
+/** The HTML with the blank pages and left-hand side items of `layout`. */
+export function applyPageLayout(html: string, layout: PageLayout): string {
+  let result = html;
+  for (const id of layout.verso) {
+    const tag = openingTag(result, id);
+    if (!tag) continue;
+    const text = result.slice(tag.start, tag.end);
+    const marked = text.includes(' class="')
+      ? text.replace(' class="', ' class="verso ')
+      : `${text} class="verso"`;
+    result = result.slice(0, tag.start) + marked + result.slice(tag.end);
+  }
+  for (const id of layout.blanks) {
+    const tag = openingTag(result, id);
+    if (!tag) continue;
+    result =
+      result.slice(0, tag.start) + '<div class="blank-page"></div>\n' + result.slice(tag.start);
+  }
+  return result;
+}
+
+/** The ids of `wanted` in the order they appear in the HTML. */
+export function idsInOrder(html: string, wanted: ReadonlySet<string>): string[] {
+  const found: string[] = [];
+  for (const match of html.matchAll(/ id="([^"]*)"/g)) {
+    const id = unescapeAttribute(match[1]!);
+    if (wanted.has(id)) found.push(id);
+  }
+  return found;
 }

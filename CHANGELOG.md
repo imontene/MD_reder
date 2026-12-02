@@ -31,6 +31,15 @@ Novedades:
   `credits`, `dedication`, `running-title`, `accent-secondary`), y el índice lleva los números
   de página: el libro se imprime dos veces, la primera para ubicar cada capítulo. El HTML es de
   lectura continua. Ejemplo: [`examples/libro-divulgacion.md`](examples/libro-divulgacion.md).
+- **PDF de imprenta del tema `popular_science`** (`--target print`, o `both` para los dos PDF):
+  `libro.print.pdf` con páginas en espejo (la columna lateral va siempre en el margen exterior),
+  capítulos, dedicatoria e índice en página impar con páginas en blanco donde hace falta,
+  sangrado (`--bleed`, 3 mm por defecto) con TrimBox y BleedBox, marcas de corte
+  (`--crop-marks`), páginas de relleno al final hasta un múltiplo de `--pad-pages` (2 por
+  defecto), texto en negro puro, sin enlaces, y avisos para las imágenes de menos de 300 ppp a
+  su tamaño impreso. Estas opciones dependen de la imprenta, no del libro: se dan en la línea de
+  órdenes o en `mdrender.config.json`, y el front matter las ignora con un aviso. La conversión
+  a PDF/X-4 llega en el siguiente paso.
 - **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
   lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
   columnas.

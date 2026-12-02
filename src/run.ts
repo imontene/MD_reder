@@ -50,7 +50,7 @@ export async function runJob(
         io.err(`${location.join(":")}: ${note.message}\n`);
       }
     }
-    if (!io.quiet) io.out(`${result.output}\n`);
+    if (!io.quiet) for (const file of result.outputs) io.out(`${file}\n`);
     if (io.verbose) io.err(`${displayPath(job.input)}: ${Date.now() - started} ms\n`);
     // The file is still written (errors are shown inline) but the run counts as failed.
     const failed = result.diagnostics.some((d) => d.severity === "error");

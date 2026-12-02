@@ -17,13 +17,22 @@ import {
   mergeOptions,
   normalizeOptions,
   OptionsError,
+  PRINT_OPTIONS,
   resolveMargins,
   type DocumentOptions,
   type Margins,
   type MermaidTheme,
 } from "./options.js";
 import type { OutputFormat } from "./paths.js";
-import { bookColumnsPx, bookFront, bookPage, bookToc, fillPageNumbers } from "./render/book.js";
+import {
+  bookColumnsPx,
+  bookFront,
+  bookPage,
+  bookToc,
+  printGeometry,
+  type PrintGeometry,
+} from "./render/book.js";
+import { printBookPdf, screenBookPdf, type Print } from "./render/book-pdf.js";
 import { BrowserSession, type PrintOptions } from "./render/browser.js";
 import { DEFAULT_FOOTER, headerFooterTemplate } from "./render/header-footer.js";
 import { fillMermaid, renderMermaid, type DiagramLayout } from "./render/mermaid.js";
@@ -71,7 +80,9 @@ export interface ConvertOptions extends RenderSettings {
 }
 
 export interface ConvertResult {
+  /** The file written; with --target both, the screen PDF (`outputs` has both). */
   output: string;
+  outputs: string[];
   /** Problems found while rendering; the output is still written, with errors shown inline. */
   diagnostics: Diagnostic[];
   /** Details for --verbose, such as the layout chosen for each Mermaid flowchart. */
@@ -84,7 +95,7 @@ export interface ConvertResult {
   dependencies: string[];
 }
 
-export interface RenderedDocument extends Omit<ConvertResult, "output"> {
+export interface RenderedDocument extends Omit<ConvertResult, "output" | "outputs"> {
   html: string;
   title: string;
   /**
@@ -92,7 +103,24 @@ export interface RenderedDocument extends Omit<ConvertResult, "output"> {
    * for them, written in by a second printing.
    */
   pageTargets: string[];
+  /** A book (popular_science): what its printer's PDF needs. */
+  book?: BookDocument;
 }
+
+/** A book's printer's version of the HTML and its sheet. */
+export interface BookDocument {
+  /** The HTML laid out on the printer's sheet (render/book.ts, `printPage`). */
+  printHtml: string;
+  geometry: PrintGeometry;
+  /** Width of the laid-out text area in CSS px: on screen pages, and on the printer's sheet. */
+  textWidthPx: number;
+  printTextWidthPx: number;
+  chapterIds: string[];
+}
+
+/** The printer's PDF next to the screen one: "libro.pdf" → "libro.print.pdf". */
+export const printOutputPath = (output: string): string =>
+  output.replace(/\.pdf$/i, "") + ".print.pdf";
 
 /** Starts one browser on first use and keeps it for later conversions. */
 export class BrowserPool {
@@ -276,6 +304,44 @@ export function effectiveMermaidTheme(options: DocumentOptions): MermaidTheme {
   return isDarkTheme(options.theme) ? "dark" : "neutral";
 }
 
+/** Front matter keys of the printer's options (`PRINT_OPTIONS`), in any spelling. */
+const printKeys = (data: Record<string, unknown>): string[] =>
+  Object.keys(data).filter((key) =>
+    (PRINT_OPTIONS as readonly string[]).includes(
+      key.replace(/[-_]([a-z])/g, (_m, c: string) => c.toUpperCase()),
+    ),
+  );
+
+/** The front matter without the printer's options, which it may not set. */
+function withoutPrintOptions(data: Record<string, unknown>): Record<string, unknown> {
+  const ignored = new Set(printKeys(data));
+  return Object.fromEntries(Object.entries(data).filter(([key]) => !ignored.has(key)));
+}
+
+/** Warnings about the printer's options: in the front matter, or without a printer's PDF. */
+function printOptionWarnings(
+  frontMatter: Record<string, unknown>,
+  layers: Partial<DocumentOptions>[],
+  options: DocumentOptions,
+): Diagnostic[] {
+  const warnings: Diagnostic[] = printKeys(frontMatter).map((key) => ({
+    severity: "warning" as const,
+    message:
+      `"${key}" is ignored in the front matter: it depends on the printer, not on the book; ` +
+      "set it on the command line or in mdrender.config.json",
+  }));
+  const given = layers.flatMap((layer) =>
+    (["bleed", "cropMarks", "padPages"] as const).filter((key) => layer[key] !== undefined),
+  );
+  if (options.target === "screen" && given.length > 0) {
+    warnings.push({
+      severity: "warning",
+      message: `${[...new Set(given)].join(", ")}: only used by the printer's PDF (--target print or both)`,
+    });
+  }
+  return warnings;
+}
+
 /**
  * Render a Markdown file to a complete HTML document. A browser is only started (through
  * `browsers`) when the document has Mermaid diagrams.
@@ -302,7 +368,7 @@ export async function renderDocument(
   const config = configFile ? readConfig(configFile) : { options: {}, warnings: [] };
   const options = mergeOptions(
     config.options,
-    normalizeOptions(frontMatter.data, `${input} (front matter)`, baseDir),
+    normalizeOptions(withoutPrintOptions(frontMatter.data), `${input} (front matter)`, baseDir),
     settings.overrides ?? {},
   );
   const margin = resolveMargins(options);
@@ -326,6 +392,7 @@ export async function renderDocument(
   });
   const diagnostics: Diagnostic[] = [
     ...config.warnings.map((message) => ({ severity: "warning" as const, message })),
+    ...printOptionWarnings(frontMatter.data, [config.options, settings.overrides ?? {}], options),
     ...md.diagnostics,
   ];
   const notes: Note[] = [];
@@ -397,6 +464,7 @@ export async function renderDocument(
   }
 
   const watermark = paged ? watermarks(options, margin) : "";
+  const bookCss = book ? bookPage({ options, margin, chapters: md.chapters }) : undefined;
   const bookFirstPages = book ? bookFront(options) : undefined;
   const showTitle = book ? bookFirstPages !== undefined : options.title !== undefined;
   const magazine = isMagazineTheme(options.theme)
@@ -463,7 +531,7 @@ export async function renderDocument(
       ...(magazine ? [magazine.css] : []),
       ...(preprint ? [preprint] : []),
       ...(openAccess ? [openAccess.css] : []),
-      ...(book ? [bookPage({ options, margin, chapters: md.chapters })] : []),
+      ...(bookCss ? [bookCss] : []),
     ],
     extraCss,
   });
@@ -475,7 +543,35 @@ export async function renderDocument(
     ...options.css,
   ];
   const pageTargets = tocShown ? (bookContents?.targets ?? []) : [];
-  return { html, title, diagnostics, notes, options, configFile, dependencies, pageTargets };
+  let bookDocument: BookDocument | undefined;
+  if (book && paged && bookCss !== undefined) {
+    const geometry = printGeometry(options, margin);
+    const printCss = bookPage({ options, margin, chapters: md.chapters, print: geometry });
+    const landscape = options.orientation === "landscape";
+    bookDocument = {
+      printHtml: html.replace(
+        `<style>\n${bookCss}\n</style>`,
+        () => `<style>\n${printCss}\n</style>`,
+      ),
+      geometry,
+      textWidthPx: textWidthPx(options.pageSize, landscape, margin),
+      printTextWidthPx: lengthToPx(
+        `${geometry.sheetWidth - 2 * (geometry.outer + geometry.bleed)}mm`,
+      ),
+      chapterIds: md.chapters.map((chapter) => chapter.id),
+    };
+  }
+  return {
+    html,
+    title,
+    diagnostics,
+    notes,
+    options,
+    configFile,
+    dependencies,
+    pageTargets,
+    book: bookDocument,
+  };
 }
 
 /** Read a Markdown file and write it as a self-contained HTML document or a PDF. */
@@ -486,6 +582,13 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
   try {
     const doc = await renderDocument(convert.input, convert, browsers, convert.format === "pdf");
     const { options } = doc;
+    if (options.target !== "screen" && (convert.format !== "pdf" || !isBookTheme(options.theme))) {
+      throw new OptionsError(
+        `--target ${options.target} makes a printer's PDF: it needs --theme popular_science ` +
+          "and PDF output",
+      );
+    }
+    const outputs: string[] = [];
 
     if (convert.format === "pdf") {
       const margin = resolveMargins(options);
@@ -517,18 +620,52 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
         textWidthPx: textWidthPx(options.pageSize, options.orientation === "landscape", margin),
         cleanSoftHyphens: options.justify,
       };
-      let { pdf, blocked } = await session.printPdf(doc.html, printOptions);
-      // A book's contents: print once to find each chapter's page, then again with them.
-      if (doc.pageTargets.length > 0) {
-        const { destinationPages } = await import("./render/paginate.js");
-        const filled = fillPageNumbers(doc.html, await destinationPages(pdf));
-        for (const id of filled.missing) {
-          doc.diagnostics.push({
-            severity: "warning",
-            message: `contents: the page of "${id}" was not found`,
-          });
+      const print =
+        (overrides: Partial<PrintOptions>): Print =>
+        async (html, measureImages) =>
+          session.printPdf(html, { ...printOptions, ...overrides, measureImages });
+      const written: { file: string; pdf: Uint8Array }[] = [];
+      const blocked = new Set<string>();
+      const add = (file: string, result: { pdf: Uint8Array; blocked: string[] }) => {
+        written.push({ file, pdf: result.pdf });
+        result.blocked.forEach((url) => blocked.add(url));
+      };
+
+      if (doc.book) {
+        const { book } = doc;
+        if (options.target !== "print") {
+          const screen = await screenBookPdf(
+            print({ textWidthPx: book.textWidthPx }),
+            doc.html,
+            doc.pageTargets,
+          );
+          add(output, screen);
+          doc.diagnostics.push(...screen.diagnostics);
+          doc.notes.push(...screen.notes.map((message) => ({ message })));
         }
-        ({ pdf, blocked } = await session.printPdf(filled.html, printOptions));
+        if (options.target !== "screen") {
+          const sheet = book.geometry;
+          const printed = await printBookPdf(
+            print({
+              paper: { width: `${sheet.sheetWidth}mm`, height: `${sheet.sheetHeight}mm` },
+              landscape: false,
+              textWidthPx: book.printTextWidthPx,
+            }),
+            book.printHtml,
+            {
+              tocTargets: doc.pageTargets,
+              chapterIds: book.chapterIds,
+              geometry: sheet,
+              cropMarks: options.cropMarks,
+              padPages: options.padPages,
+            },
+          );
+          add(printOutputPath(output), printed);
+          doc.diagnostics.push(...printed.diagnostics);
+          doc.notes.push(...printed.notes.map((message) => ({ message })));
+        }
+      } else {
+        add(output, await session.printPdf(doc.html, printOptions));
       }
       for (const url of blocked) {
         const hint = /^https?:/i.test(url) ? " (use --allow-remote to download it)" : "";
@@ -537,12 +674,15 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
           message: `resource not loaded: ${url}${hint}`,
         });
       }
-      await writeFileAtomic(output, pdf);
+      for (const { file, pdf } of written) await writeFileAtomic(file, pdf);
+      outputs.push(...written.map(({ file }) => file));
     } else {
       await writeFileAtomic(output, doc.html);
+      outputs.push(output);
     }
     return {
-      output,
+      output: outputs[0] ?? output,
+      outputs,
       diagnostics: doc.diagnostics,
       notes: doc.notes,
       options,

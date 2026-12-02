@@ -53,6 +53,10 @@ const DOCUMENT_FLAGS = [
   "fontSize",
   "css",
   "theme",
+  "target",
+  "bleed",
+  "cropMarks",
+  "padPages",
   "mermaidTheme",
   "mermaidAutofit",
   "mermaidFlip",
@@ -107,6 +111,19 @@ function addDocumentOptions(command: Command): Command {
         "replacing the theme (default: antigravity)",
     )
     .option("--css <file>", "extra stylesheet (repeatable)", collect)
+    .option(
+      "--target <target>",
+      "popular_science: screen PDF, print (name.print.pdf, for the printer) or both (default: screen)",
+    )
+    .option(
+      "--bleed <length>",
+      "printer's PDF: bleed on each side, e.g. 3mm or 0.125in (default: 3mm)",
+    )
+    .option("--crop-marks", "printer's PDF: crop marks outside the bleed")
+    .option(
+      "--pad-pages <n>",
+      "printer's PDF: blank pages at the end up to a multiple of n (default: 2)",
+    )
     .option(
       "--mermaid-theme <theme>",
       `Mermaid theme: ${MERMAID_THEMES.join(", ")} ` +

@@ -529,7 +529,7 @@ h4 {
 /* ---------------------------------------------------------------- Boxes */
 
 .box {
-  clear: right;
+  clear: both;
   margin: 5mm 0;
   padding: 4mm 5mm 4.2mm;
   background: var(--ps-tint);
@@ -843,7 +843,7 @@ sup.note-ref a {
   /* Figures and diagrams with a caption: the picture on the text column, the caption beside it. */
   .chapter .figure:has(> figcaption),
   .chapter .mermaid-diagram:has(> figcaption) {
-    clear: right;
+    clear: both;
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--ps-side-width);
     column-gap: var(--ps-gap);
@@ -868,7 +868,7 @@ sup.note-ref a {
 
   /* Wide: across the text and side columns, the caption below, lined up with the side column. */
   .chapter :is(.figure, .mermaid-diagram).figure-wide {
-    clear: right;
+    clear: both;
     margin-right: calc(-1 * var(--ps-side-reach));
   }
 
@@ -883,7 +883,7 @@ sup.note-ref a {
 
   /* A table's caption in the side column, beside its top rule. */
   .chapter > table {
-    clear: right;
+    clear: both;
   }
 
   .chapter > table:has(> caption) {

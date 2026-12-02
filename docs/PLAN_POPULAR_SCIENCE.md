@@ -417,6 +417,31 @@ escrito a mano en el Markdown, y con los números de página en el índice.
   SVG y los diagramas son vectoriales y no se miden.
 - **Páginas de relleno:** al final, páginas en blanco hasta el múltiplo de `--pad-pages`.
 
+### 7.3 Lo que cambió al implementarla
+
+- **Hoja ancha en lugar de márgenes en espejo.** Chromium no aplica los márgenes de
+  `@page :left` y `@page :right` al contenido (solo a las cajas de margen) y recorta lo que sale
+  del área de la página, así que la columna lateral no puede cambiar de lado con el margen. El
+  libro se compone en una hoja más ancha: margen exterior, columna lateral, texto, columna
+  lateral, margen exterior, más el sangrado (271,8 × 285,4 mm en carta con 3 mm). Los elementos
+  laterales de página par llevan `verso` y flotan a la columna izquierda. Después,
+  `src/render/print-pdf.ts` (pdf-lib) recorta cada página de la hoja: la impar desde el margen
+  interior antes del texto, la par desde el principio. El recorte mueve las cajas de la página,
+  no el contenido: los degradados de Chromium son patrones colocados en la página, que se
+  quedaban atrás al mover el contenido (se veía un rectángulo más claro en la apertura). El
+  contenido se recorta al sangrado, para que la hoja no asome bajo las marcas de corte.
+- **Ubicación de los elementos.** Las pasadas que miden llevan una última página de enlaces a la
+  dedicatoria, al índice, a cada capítulo y a cada elemento lateral (`ps-l-1`, `ps-l-2`…), porque
+  Chromium solo escribe destinos con nombre para los destinos de un enlace. La página de enlaces
+  no está en la pasada final. Se repite hasta que una pasada no pide cambios, con un máximo de
+  cuatro pasadas de medición y un aviso si no se estabiliza. En el ejemplo bastan tres.
+- **Opciones de imprenta en el front matter:** se ignoran con un aviso, en lugar de un error.
+  Las de sangrado, marcas y relleno sin `--target print` o `both` también avisan.
+- **Marcas de corte:** a 2 mm del sangrado, de 5 mm, de 0,25 pt y en color de registro
+  (`1 1 1 1 k`); la MediaBox crece 8 mm por lado para dejarles sitio.
+- **Resolución de las imágenes:** la imagen de una apertura se mide sobre la página con su
+  sangrado, porque la cubre (`object-fit: cover`) sea cual sea su tamaño en la maqueta.
+
 ## 8. Fase 4: posproceso PDF/X-4 (`src/render/pdfx.ts`, nuevo)
 
 Chromium escribe un PDF 1.4 en RGB sin cajas de corte, sin intención de salida y sin metadatos
@@ -583,3 +608,17 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     `theme.css` usa en todas las tablas; poppler sí las extrae. El índice del libro usa cifras
     proporcionales. Queda pendiente revisarlo para las tablas de todos los temas.
   - Ejemplo `examples/libro-divulgacion.md` y `.pdf` (13 páginas), sin HTML escrito a mano.
+- Fase 3 terminada (2 de diciembre de 2026), con las desviaciones de la sección 7.3:
+  - `--target`, `--bleed`, `--crop-marks` y `--pad-pages` en `src/options.ts` y `src/cli.ts`;
+    con `both`, Mermaid se compone una vez y se escriben `libro.pdf` y `libro.print.pdf`.
+  - `src/render/book.ts`: geometría de la hoja (`printGeometry`), su hoja de estilos, y el plan
+    de páginas (`markLaterals`, `withLocator`, `planPages`, `applyPageLayout`).
+  - `src/render/book-pdf.ts`: las pasadas del PDF de pantalla y del de imprenta, y los avisos de
+    resolución. `src/render/print-pdf.ts`: recorte, TrimBox y BleedBox, marcas, relleno y
+    enlaces quitados.
+  - Pruebas en `tests/book.test.ts`, `tests/print-pdf.test.ts` (nuevo), `tests/options.test.ts`,
+    `tests/cli.test.ts` y `tests/pdf.test.ts` (aperturas en impar, página en blanco, nota lateral
+    a la izquierda en página par, cajas y múltiplo de páginas).
+  - El ejemplo en `--target print` da 18 páginas: cuatro en blanco antes de las aperturas, seis
+    elementos laterales en páginas pares y una página de relleno. El PDF de imprenta del ejemplo
+    se publicará con la fase 4, cuando sea PDF/X-4.

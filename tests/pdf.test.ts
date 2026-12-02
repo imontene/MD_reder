@@ -806,9 +806,119 @@ describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
     expect(result.diagnostics).toEqual([]);
     const html = readFileSync(output, "utf8");
     expect(html).toContain('<header class="doc-header book-title">');
-    expect(html).toContain('<nav class="toc book-toc">');
+    expect(html).toContain('<nav class="toc book-toc" id="ps-contents">');
     expect(html).not.toContain('class="toc-page');
     expect(html).toContain('<section class="chapter" id="cap-1" data-chapter="1">');
     expect(html).toContain("<title>Libro de prueba</title>");
+  });
+
+  it("prints the printer's PDF: chapters on right-hand pages, side notes on the outer side", async () => {
+    const output = path.join(tempDir(), "book.pdf");
+    const result = await convertFile({
+      input: fixture("book.md"),
+      output,
+      format: "pdf",
+      overrides: { target: "both", cropMarks: true, padPages: 4 },
+    });
+    // The fixture's opener picture is 240 × 80 px, for a page 11 inches high.
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      expect.stringMatching(
+        /^print: "img\/gradiente\.png" prints at \d+ ppi and will look blurred/,
+      ),
+    ]);
+    const printOutput = path.join(path.dirname(output), "book.print.pdf");
+    expect(result.outputs).toEqual([output, printOutput]);
+    expect(await pageSize(output)).toEqual([0, 0, 612, 792]);
+
+    const { PDFArray, PDFDocument, PDFName } = await import("pdf-lib");
+    const printed = await PDFDocument.load(readFileSync(printOutput));
+    const boxOf = (i: number, name: string) =>
+      printed
+        .getPage(i)
+        .node.lookup(PDFName.of(name), PDFArray)
+        .asArray()
+        .map((n) => (n as import("pdf-lib").PDFNumber).asNumber());
+    const trims = printed.getPages().map((_, i) => boxOf(i, "TrimBox"));
+    expect(printed.getPageCount() % 4).toBe(0);
+    for (const [i, trim] of trims.entries()) {
+      // Letter, with 3 mm of bleed and room for the crop marks around it.
+      expect(trim[2]! - trim[0]!).toBeCloseTo(612, 0);
+      expect(trim[3]! - trim[1]!).toBeCloseTo(792, 0);
+      const bleed = boxOf(i, "BleedBox");
+      expect(bleed[2]! - bleed[0]!).toBeCloseTo(612 + 17, 0);
+      const media = boxOf(i, "MediaBox");
+      expect(media[2]! - media[0]!).toBeGreaterThan(bleed[2]! - bleed[0]! + 40);
+      expect(printed.getPage(i).node.get(PDFName.of("Annots"))).toBeUndefined();
+    }
+
+    const { doc, close } = await openPdf(printOutput);
+    const pages: { text: string; items: { str: string; x: number }[] }[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      const items = content.items
+        .filter((item) => "str" in item)
+        .map((item) => ({
+          str: (item as { str: string }).str,
+          x: ((item as { transform: number[] }).transform[4] ?? 0) - trims[i - 1]![0]!,
+        }));
+      pages.push({
+        text: items
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/\s+/g, " "),
+        items,
+      });
+    }
+    await close();
+    const pageOf = (text: string, from = 0) =>
+      pages.findIndex((page, i) => i >= from && page.text.includes(text)) + 1;
+
+    // Title, copyright, dedication; a blank page, without folio; the contents and each chapter
+    // on the right.
+    expect(pageOf("Libro de prueba")).toBe(1);
+    expect(pageOf("Para quien lea.")).toBe(3);
+    expect(pages[3]!.text.trim()).toBe("");
+    const contents =
+      pages.findIndex((page) => page.text.replaceAll(" ", "").includes("CONTENIDO")) + 1;
+    expect(contents).toBe(5);
+    const opener1 = pageOf("«Una cita.»");
+    const opener2 = pageOf("Segundo capítulo", contents);
+    expect(opener1 % 2).toBe(1);
+    expect(opener2 % 2).toBe(1);
+    expect(pages[contents - 1]!.text).toMatch(
+      new RegExp(`Primer capítulo ${opener1} .*Segundo capítulo ${opener2}`),
+    );
+
+    // Chapter 1's text falls on a left-hand page: its side note sits left of the text there.
+    const text1 = pageOf("Texto del primer capítulo");
+    expect(text1 % 2).toBe(0);
+    const xOf = (page: number, text: string) =>
+      pages[page - 1]!.items.find((item) => item.str.includes(text))!.x;
+    expect(xOf(text1, "Término")).toBeLessThan(xOf(text1, "Texto del primer"));
+    // The folio of a left-hand page is on its left, inside the trimmed page.
+    const folio = xOf(text1, String(text1));
+    expect(folio).toBeGreaterThan(0);
+    expect(folio).toBeLessThan(xOf(text1, "Texto del primer"));
+  });
+
+  it("makes the printer's PDF only of a book, as PDF, and from the command line", async () => {
+    const dir = tempDir();
+    await expect(
+      convertFile({
+        input: fixture("book.md"),
+        output: path.join(dir, "book.html"),
+        format: "html",
+        overrides: { target: "print" },
+      }),
+    ).rejects.toThrow(/--target print makes a printer's PDF/);
+
+    const input = path.join(dir, "fm.md");
+    writeFileSync(input, "---\ntheme: popular_science\ntarget: print\n---\n\n# Uno\n\nTexto.\n");
+    const result = await convertFile({ input, output: path.join(dir, "fm.html"), format: "html" });
+    expect(result.options.target).toBe("screen");
+    expect(result.outputs).toEqual([path.join(dir, "fm.html")]);
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      expect.stringMatching(/^"target" is ignored in the front matter/),
+    ]);
   });
 });

@@ -248,6 +248,32 @@ describe("headerFooterSpaceWarnings", () => {
   });
 });
 
+describe("printer's PDF options", () => {
+  it("prints for the screen by default, with 3 mm of bleed and pages in pairs", () => {
+    expect(mergeOptions({})).toMatchObject({
+      target: "screen",
+      bleed: "3mm",
+      cropMarks: false,
+      padPages: 2,
+    });
+  });
+
+  it("validates the target, the bleed and the page multiple", () => {
+    const raw = { target: "both", bleed: "0.125in", "crop-marks": true, "pad-pages": "16" };
+    expect(normalizeOptions(raw, "cli", "/")).toEqual({
+      target: "both",
+      bleed: "0.125in",
+      cropMarks: true,
+      padPages: 16,
+    });
+    expect(() => normalizeOptions({ target: "paper" }, "cli", "/")).toThrow(OptionsError);
+    expect(() => normalizeOptions({ bleed: "11mm" }, "cli", "/")).toThrow(/at most 10mm/);
+    expect(() => normalizeOptions({ bleed: "ancho" }, "cli", "/")).toThrow(OptionsError);
+    expect(() => normalizeOptions({ padPages: 0 }, "cli", "/")).toThrow(/from 1 to 64/);
+    expect(() => normalizeOptions({ padPages: 2.5 }, "cli", "/")).toThrow(OptionsError);
+  });
+});
+
 describe("popular_science options", () => {
   it("sets the book's page, type and contents by default", () => {
     expect(mergeOptions({ theme: "popular_science" })).toMatchObject({

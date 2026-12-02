@@ -9,6 +9,12 @@ import {
   bookToc,
   chapterHead,
   fillPageNumbers,
+  applyPageLayout,
+  idsInOrder,
+  markLaterals,
+  planPages,
+  printGeometry,
+  withLocator,
 } from "../src/render/book.js";
 
 const book = (fields: Record<string, unknown> = {}) =>
@@ -53,7 +59,9 @@ describe("book front pages", () => {
     )!;
     expect(html).toContain('<p class="credits-isbn">ISBN 978-0-00-000000-0</p>');
     expect(html).toContain("<p>Diseño: &lt;A&gt;.</p>\n<p>Ilustraciones: B.</p>");
-    expect(html).toContain('<section class="book-dedication">\n<p>A C &amp; D.</p>');
+    expect(html).toContain(
+      '<section class="book-dedication" id="ps-dedication">\n<p>A C &amp; D.</p>',
+    );
     expect(html.indexOf("book-title")).toBeLessThan(html.indexOf("book-credits"));
     expect(html.indexOf("book-credits")).toBeLessThan(html.indexOf("book-dedication"));
   });
@@ -133,5 +141,135 @@ describe("book pages", () => {
     // Letter minus 24 and 22.9 mm: 169 mm; minus the side column and its gap: 118 mm.
     expect(wide).toBe(Math.round((169 * 96) / 25.4));
     expect(text).toBe(Math.round((118 * 96) / 25.4));
+  });
+});
+
+describe("printer's sheet", () => {
+  const options = book({ title: "La forma", runningTitle: "Forma", target: "print" });
+  const margin = resolveMargins(options);
+  const g = printGeometry(options, margin);
+
+  it("lays the pages out on a sheet with a side column on each side", () => {
+    expect(g.trimWidth).toBeCloseTo(215.9);
+    expect(g.bleed).toBe(3);
+    expect(g.reach).toBe(51);
+    // Letter minus the inner (24) and outer (22.9) margins and the side column: 118 mm.
+    expect(g.text).toBeCloseTo(118);
+    // outer + side + text + side + outer, with the bleed on each side.
+    expect(g.sheetWidth).toBeCloseTo(2 * 22.9 + 2 * 51 + 118 + 6);
+    expect(g.sheetHeight).toBeCloseTo(279.4 + 6);
+    // A right-hand page starts its inner margin before the text.
+    expect(g.rectoLeft).toBeCloseTo(22.9 + 51 - 24);
+    // Both cuts are a trimmed page with its bleed wide, and end on the sheet.
+    expect(g.rectoLeft + g.trimWidth + 2 * g.bleed).toBeCloseTo(g.sheetWidth);
+    expect(g.outer + g.reach + g.text + g.inner).toBeCloseTo(g.trimWidth);
+  });
+
+  it("takes the bleed from the options", () => {
+    expect(printGeometry(book({ bleed: "0.125in" }), margin).bleed).toBeCloseTo(3.175);
+    expect(printGeometry(book({ bleed: "0mm" }), margin).sheetHeight).toBeCloseTo(279.4);
+  });
+
+  it("puts running heads and folios on the outer side of each page", () => {
+    const css = bookPage({ options, margin, chapters, print: g });
+    expect(css).toContain("size: 271.8mm 285.4mm;");
+    expect(css).toMatch(
+      /@page :left \{\n {2}@top-left \{ content: "Forma";[^\n]*\n {2}@bottom-left/,
+    );
+    expect(css).toMatch(
+      /@page :right \{\n {2}@top-right \{ content: "Forma";[^\n]*\n {2}@bottom-right/,
+    );
+    expect(css).toContain('@page ps-chapter-2:right {\n  @top-right { content: "1 · Una regla";');
+    expect(css).toContain("@page ps-blank {");
+    expect(css).toContain("--ps-ink: #000000");
+  });
+});
+
+describe("page plan", () => {
+  it("gives the side items an id each", () => {
+    const html = [
+      '<aside class="side">a</aside>',
+      '<figure class="figure"><img></figure>',
+      '<figure class="mermaid-diagram wide"></figure>',
+      "<table>\n<caption>T</caption></table>",
+      "<table><thead></thead></table>",
+      '<aside class="box">b</aside>',
+    ].join("\n");
+    const marked = markLaterals(html);
+    expect(marked.ids).toEqual(["ps-l-1", "ps-l-2", "ps-l-3", "ps-l-4"]);
+    expect(marked.html).toContain('<aside id="ps-l-1" class="side">');
+    expect(marked.html).toContain('<figure id="ps-l-2" class="figure">');
+    expect(marked.html).toContain('<figure id="ps-l-3" class="mermaid-diagram wide">');
+    expect(marked.html).toContain('<table id="ps-l-4">\n<caption>');
+    expect(marked.html).toContain("<table><thead>");
+    expect(marked.html).toContain('<aside class="box">');
+  });
+
+  it("links every id from a last page, before the end of the document", () => {
+    const html = withLocator("<main>\n<p>x</p>\n</main>", ["a", 'b"c']);
+    expect(html).toMatch(/<nav class="locator"[^>]*><a href="#a">·<\/a> <a href="#b&quot;c">/);
+    expect(html.indexOf("</nav>")).toBeLessThan(html.indexOf("</main>"));
+    expect(withLocator("<main></main>", [])).toBe("<main></main>");
+  });
+
+  it("finds ids in document order", () => {
+    const html = '<p id="b"></p><p id="x"></p><p id="a&amp;"></p>';
+    expect(idsInOrder(html, new Set(["a&", "b"]))).toEqual(["b", "a&"]);
+  });
+
+  const items = [
+    { id: "cap-1", recto: true },
+    { id: "s1", recto: false },
+    { id: "cap-2", recto: true },
+    { id: "s2", recto: false },
+    { id: "s3", recto: false },
+  ];
+
+  it("adds a blank page before chapters that fall on a left-hand page", () => {
+    const pages = new Map([
+      ["cap-1", 3],
+      ["s1", 4],
+      ["cap-2", 6],
+      ["s2", 7],
+      ["s3", 8],
+    ]);
+    const next = planPages(items, pages, { blanks: [], verso: [] });
+    // cap-2 moves to page 7 and what follows it one page on.
+    expect(next.layout).toEqual({ blanks: ["cap-2"], verso: ["s1", "s2"] });
+    expect(next.settled).toBe(false);
+  });
+
+  it("settles when a printing already has the layout it asks for", () => {
+    const layout = { blanks: ["cap-2"], verso: ["s1", "s2"] };
+    const pages = new Map([
+      ["cap-1", 3],
+      ["s1", 4],
+      ["cap-2", 7],
+      ["s2", 8],
+      ["s3", 9],
+    ]);
+    expect(planPages(items, pages, layout)).toEqual({ layout, settled: true });
+    // A side item that moved to another page changes the layout.
+    pages.set("s3", 10);
+    const moved = planPages(items, pages, layout);
+    expect(moved.settled).toBe(false);
+    expect(moved.layout.verso).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("adds one blank page before an item at most", () => {
+    const pages = new Map([["cap-1", 4]]);
+    const next = planPages(items, pages, { blanks: ["cap-1"], verso: [] });
+    expect(next.layout.blanks).toEqual(["cap-1"]);
+    expect(next.settled).toBe(true);
+  });
+
+  it("writes the layout into the HTML", () => {
+    const html =
+      '<section class="chapter" id="cap-2"><aside id="s1" class="side">a</aside><table id="s2">';
+    const laid = applyPageLayout(html, { blanks: ["cap-2"], verso: ["s1", "s2"] });
+    expect(laid).toBe(
+      '<div class="blank-page"></div>\n<section class="chapter" id="cap-2">' +
+        '<aside id="s1" class="verso side">a</aside><table id="s2" class="verso">',
+    );
   });
 });

@@ -49,6 +49,16 @@ export const TEXT_FONTS = ["manrope", "inter"] as const;
 export type TextFont = (typeof TEXT_FONTS)[number];
 
 export const DENSITIES = ["normal", "compact"] as const;
+
+/** PDF to produce (popular_science theme): for screens, for the printer, or both. */
+export const TARGETS = ["screen", "print", "both"] as const;
+export type Target = (typeof TARGETS)[number];
+
+/**
+ * Options that depend on the printer, not on the book: read from the command line and the config
+ * file, never from the front matter.
+ */
+export const PRINT_OPTIONS = ["target", "bleed", "cropMarks", "padPages"] as const;
 export type Density = (typeof DENSITIES)[number];
 
 /** Rendering options, merged from defaults < config file < front matter < command line. */
@@ -162,6 +172,14 @@ export interface DocumentOptions {
   dedication?: string;
   /** Popular_science theme: the book's title in the running heads; `title` when unset. */
   runningTitle?: string;
+  /** Popular_science theme: the screen PDF, the printer's PDF (`name.print.pdf`) or both. */
+  target: Target;
+  /** Printer's PDF: bleed on each side of the trimmed page, e.g. "3mm" or "0.125in". */
+  bleed: string;
+  /** Printer's PDF: crop marks outside the bleed. */
+  cropMarks: boolean;
+  /** Printer's PDF: blank pages at the end up to a multiple of this number. */
+  padPages: number;
 }
 
 /** An author of `authors:`; `affiliations` are numbers in the `affiliations` list. */
@@ -189,6 +207,10 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   theme: "antigravity",
   css: [],
   lang: DEFAULT_LANG,
+  target: "screen",
+  bleed: "3mm",
+  cropMarks: false,
+  padPages: 2,
 };
 
 /** The magazine themes: two columns in Inter, with 16 mm side margins (the cover bleeds). */
@@ -379,6 +401,15 @@ const length: Validator = (value, describe) => {
   throw new OptionsError(`${describe} must be a length in mm, cm, in or px, e.g. "10mm"`);
 };
 
+const MM_PER_UNIT: Record<string, number> = { mm: 1, cm: 10, in: 25.4, px: 25.4 / 96 };
+
+/** A length ("3mm", "0.125in") in millimetres. */
+export function lengthToMm(value: string): number {
+  const match = /^(\d+(?:\.\d+)?)(mm|cm|in|px)$/.exec(value.trim());
+  if (!match) throw new Error(`invalid length: ${value}`);
+  return Number(match[1]) * MM_PER_UNIT[match[2]!]!;
+}
+
 /** Text size of the built-in themes (theme.css), when --font-size is not given. */
 export const DEFAULT_FONT_SIZE = "10.5pt";
 
@@ -489,6 +520,18 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   credits: text,
   dedication: text,
   runningTitle: text,
+  target: oneOf(TARGETS),
+  bleed: (value, describe, baseDir) => {
+    const bleed = length(value, describe, baseDir) as string;
+    if (lengthToMm(bleed) <= 10) return bleed;
+    throw new OptionsError(`${describe} must be at most 10mm, e.g. "3mm" or "0.125in"`);
+  },
+  cropMarks: bool,
+  padPages: (value, describe) => {
+    const pages = Number(value);
+    if (Number.isInteger(pages) && pages >= 1 && pages <= 64) return pages;
+    throw new OptionsError(`${describe} must be a whole number from 1 to 64, e.g. 2, 4 or 16`);
+  },
 };
 
 /**

@@ -140,6 +140,23 @@ describe("main", () => {
     expect(html).not.toContain("--marca");
   });
 
+  it("makes a printer's PDF only of a book in PDF", async () => {
+    const html = await run([
+      fixture("book.md"),
+      "-f",
+      "html",
+      "-o",
+      tempDir(),
+      "--target",
+      "print",
+    ]);
+    expect(html.code).toBe(ExitCode.Usage);
+    expect(html.err).toContain("--target print makes a printer's PDF");
+    const bad = await run([fixture("book.md"), "--target", "both", "--pad-pages", "0"]);
+    expect(bad.code).toBe(ExitCode.Usage);
+    expect(bad.err).toContain("--pad-pages must be a whole number from 1 to 64");
+  });
+
   it("lets --orientation win over --landscape and validates new layout flags", async () => {
     const ok = await run([
       fixture("basic.md"),
