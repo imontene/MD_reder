@@ -461,7 +461,8 @@ impresa confirma el corte, el sangrado y el color.
 | Especificación   | Sección de `popular_science` en `docs/ESPECIFICACION_TEMAS.md`; `{-}`, títulos de avisos y `[!SIDE]`/`[!TERM]`/`[!PULL]` en las reglas comunes |
 | Guía de imprenta | Sección del README: qué pedirle a la imprenta (sección 12), cómo usar `--target`, `--bleed` y `--output-profile`                               |
 | README           | Tema nuevo en la lista de temas, la tabla de opciones y la sección de temas, con enlace al ejemplo                                             |
-| CHANGELOG        | Entrada «Sin publicar» y luego la versión                                                                                                      |
+| CHANGELOG        | Entrada «Sin publicar» y luego la versión (sección 10)                                                                                         |
+| Versión          | Mayor: 3.0.0 para el tema de pantalla y 3.1.0 para la versión de imprenta (sección 10)                                                         |
 | `--help` del CLI | Tema y opciones nuevas                                                                                                                         |
 | Verificación     | `npm run check`, `npm run build:exe` y conversión del ejemplo con el ejecutable fuera del repositorio, en Windows y Linux                      |
 
@@ -480,10 +481,23 @@ impresa confirma el corte, el sangrado y el color.
 | 4    | Posproceso PDF/X-4                                          | L      | 0, 3       |
 | 5    | Documentación, ejemplo y publicación                        | S      | 2b (y 4)   |
 
-Propuesta de entregas:
+Entregas (decidido el 2 de diciembre de 2026):
 
-- **2.19.0:** el tema para pantalla (pasos 0 a 2b y 5).
-- **2.20.0:** la versión de imprenta (pasos 3 y 4), después de una prueba impresa en la imprenta.
+- **3.0.0:** el tema para pantalla (pasos 0 a 2b y 5).
+- **3.1.0:** la versión de imprenta (pasos 3 y 4), después de una prueba impresa en la imprenta.
+
+Los cambios de este plan empiezan una versión mayor. Además del tema nuevo, cambian cómo se leen
+dos construcciones en todos los temas:
+
+- `> [!NOTE] Texto` en la misma línea del marcador: hasta la 2.18 era una cita normal, y desde la
+  3.0 es un aviso con ese texto como título.
+- `{-}` o `{.unnumbered}` al final de un título: hasta la 2.18 se imprimía tal cual, y desde la
+  3.0 se quita y deja el título sin número.
+
+El CHANGELOG de la 3.0.0 los lista como cambios incompatibles, con el arreglo para quien quiera el
+comportamiento anterior: escapar el corchete o la llave (`> \[!NOTE] Texto`, `# Título \{-}`).
+markdown-it une el texto escapado con el resto antes de que corran los plugins, así que estos miran
+el texto fuente de la línea (`inline.content`) para respetar el escape.
 
 ## 11. Riesgos
 
@@ -491,7 +505,7 @@ Propuesta de entregas:
 | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Chromium cambia los destinos con nombre o los operadores de color en una versión nueva | Pruebas de `paginate.ts` y del inventario de color en CI con el Chromium que usa mdrender                                                |
 | Un elemento lateral cambia de página entre pasadas                                     | Comprobación en cada pasada, hasta tres, y aviso con el elemento si no se estabiliza (7.2)                                               |
-| El posproceso deja un PDF que la imprenta rechaza                                      | Pruebas de estructura (8.1), revisión de la imprenta antes de publicar la 2.20.0 y la salida `--pdfx none` como alternativa              |
+| El posproceso deja un PDF que la imprenta rechaza                                      | Pruebas de estructura (8.1), revisión de la imprenta antes de publicar la 3.1.0 y la salida `--pdfx none` como alternativa               |
 | pdf-lib no tiene versiones nuevas desde 2021                                           | Uso acotado (leer destinos, editar diccionarios y flujos); la variante `@cantoo/pdf-lib` tiene la misma interfaz                         |
 | Los colores de pantalla cambian al pasar a CMYK                                        | Acentos elegidos dentro de la gama CMYK habitual y prueba de color impresa antes del tiraje                                              |
 | Las imágenes de apertura con poca resolución se ven pixeladas en papel                 | Aviso de resolución (7.2); el ejemplo usa SVG                                                                                            |
