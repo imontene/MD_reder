@@ -16,7 +16,7 @@ import {
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
-import { ICON_CSS, withIcons } from "./mermaid-icons.js";
+import { ICON_CSS, iconCollections, withIcons, type IconCollection } from "./mermaid-icons.js";
 import {
   BRIDGES_STEP,
   CLEAR_LABELS_STEP,
@@ -124,6 +124,11 @@ export interface MermaidRenderOptions {
   themeVariables?: Record<string, string | boolean>;
   /** Layout of flowcharts: classic (Mermaid's, with autofit) or smart (compositional). */
   layout?: MermaidLayout;
+  /**
+   * Icon collections a label's `collection:name` may name (mermaid-icons.ts); by default, the
+   * ones that ship with mdrender.
+   */
+  icons?: Map<string, IconCollection>;
   /**
    * Called with the drawings the smart layout weighed for each flowchart, in the order they
    * compete, and the engine its archetype's alternative drew (or undefined). Tools only.
@@ -263,7 +268,10 @@ export async function renderMermaid(
 
   const smartLayout = options.layout === "smart";
   // Icons before the text (mermaid-icons.ts): sources rewritten for Mermaid, and their pack.
-  const icons = withIcons(blocks.map((b) => b.source));
+  const icons = withIcons(
+    blocks.map((b) => b.source),
+    options.icons ?? iconCollections().collections,
+  );
   if (icons.pack) blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
   const iconCss = icons.pack ? ICON_CSS : "";
   const withPack = async (p: Page) => {

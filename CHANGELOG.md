@@ -1,5 +1,17 @@
 # Cambios
 
+## 2.25.0 — 2026-12-02
+
+- **Íconos delante del texto en los diagramas de flujo.** `lucide:database Datos` pone el ícono
+  `database` delante de «Datos», a la altura de la letra, en su color y como dibujo vectorial,
+  en la disposición clásica y en la inteligente. Sin conexión: los íconos van dentro de
+  mdrender.
+  - **Lucide** viene incluida (más de 2 000 íconos, licencia ISC).
+  - **Colecciones propias:** los archivos `.json` en formato Iconify de la carpeta `iconos/`
+    junto al documento. Se pueden usar varias a la vez.
+  - Lo que solo se parece (`10:30`, `http://…`) queda como está. Un ícono que no existe en una
+    colección conocida queda como texto, con un aviso.
+
 ## 2.24.0 — 2026-12-01
 
 - **La disposición inteligente prefiere la letra grande.** Entre dos dibujos válidos gana el que

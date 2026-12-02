@@ -552,6 +552,31 @@ punto de salida.
 Ejemplo: [`examples/diagramas-inteligentes.md`](examples/diagramas-inteligentes.md) y su
 [PDF](examples/diagramas-inteligentes.pdf).
 
+**Íconos delante del texto**: en una caja de un diagrama de flujo, `coleccion:nombre` pone ese
+ícono delante del texto, a la altura de la letra, en su color y como dibujo vectorial (en los dos
+modos, `classic` y `smart`):
+
+````markdown
+```mermaid
+flowchart LR
+  A["lucide:database Datos"] --> B["lucide:brain Modelo"] --> C["mio:peon Jugada"]
+```
+````
+
+- **Lucide** viene incluida: sus más de 2 000 íconos, por nombre, en
+  [lucide.dev/icons](https://lucide.dev/icons) (`lucide:database`, `lucide:chart-line`…).
+- **Colecciones propias**: cada archivo `.json` de la carpeta `iconos/` junto al `.md` es una
+  colección en el formato de [Iconify](https://iconify.design/docs/types/iconify-json.html)
+  (el de [`@iconify-json/*`](https://www.npmjs.com/search?q=%40iconify-json)), y su `prefix` es
+  el nombre que se escribe delante de los dos puntos. Se pueden usar varias a la vez, y una con
+  el prefijo `lucide` reemplaza a la incluida.
+- **Al dibujar los propios**, conviene una cuadrícula de 24 × 24 para todos, trazo de 1,5 a 2,
+  formas simples y `currentColor` en lugar de un color fijo, para que tomen el color del texto.
+  El tamaño de la cuadrícula da igual: se ajustan a la altura de la letra y conservan su
+  proporción.
+- Lo que solo se parece (`10:30`, `http://…`, `nota:importante`) queda como está. Un nombre
+  que no existe en una colección conocida (`lucide:no-existe`) también, con un aviso.
+
 Un título seguido de un diagrama o una imagen pasa con ellos a la página siguiente cuando no
 caben, en lugar de quedar solo al pie de la anterior.
 
@@ -621,6 +646,8 @@ distribuyen bajo [CC BY-NC-ND 4.0](tech_magazine/LICENSE.md), con uso no comerci
 modificarlas; para tu propia revista, pon tus portadas en una carpeta `tech_magazine/` junto al
 `.md`. Manrope, Inter, JetBrains Mono, STIX Two Text, Newsreader, Fraunces, CMU (Computer
 Modern Unicode) y Source Serif 4 se distribuyen bajo
-la [SIL Open Font License 1.1](https://openfontlicense.org); los ejecutables incluyen
+la [SIL Open Font License 1.1](https://openfontlicense.org), y los íconos de
+[Lucide](https://lucide.dev), bajo la [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE);
+los ejecutables incluyen
 `THIRD-PARTY-NOTICES.txt` con las licencias de todos los componentes y
 `LICENSE-tech_magazine.md` con la de las portadas.
