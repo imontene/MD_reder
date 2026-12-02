@@ -1,0 +1,521 @@
+---
+title: Plan de implementación del tema popular_science
+subtitle: Un tema de libro de divulgación ilustrado, con un PDF para pantalla y otro para imprenta
+author: mdrender
+date: 2026-12-02
+---
+
+## 1. Objetivo y alcance
+
+Agregar a mdrender un tema integrado para libros de divulgación ilustrados, que no es el tema por
+defecto:
+
+| Tema              | Aspecto                                                                                               | Prototipo                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `popular_science` | Libro ilustrado: aperturas a página completa, columna lateral, recuadros de color, notas por capítulo | [`docs/prototipos/popular_science/`](prototipos/popular_science/) |
+
+Desde un único archivo Markdown, el tema produce tres salidas:
+
+| Salida            | Para qué                          | Formato                                                                       |
+| ----------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| PDF para pantalla | Leer en una computadora o tableta | PDF en RGB, con enlaces, marcadores e índice con números de página            |
+| PDF para imprenta | Entregar a la imprenta            | PDF/X-4: páginas pares con espejo, sangrado, cajas de corte, perfil de salida |
+| HTML              | Leer en el navegador              | Lectura continua, sin paginación                                              |
+
+El diseño es el del prototipo tal como está (`libro.pdf`, `popular_science.css` y `libro.md`).
+Este plan no cambia el diseño. Define cómo llevarlo al código, en qué orden, con qué pruebas y
+con qué criterios de aceptación, y agrega la versión de imprenta, que el prototipo no tiene.
+
+Decisiones ya tomadas:
+
+1. Dos PDF: uno para pantalla (como los demás temas) y uno para imprenta en PDF/X-4.
+2. Las notas van al final de cada capítulo.
+3. Un único archivo Markdown por libro.
+4. Tipografía: Literata para el texto e Inter para el material de apoyo (leyendas, recuadros,
+   rótulos, cabeceras).
+5. El prototipo se hizo en tamaño carta. Es el tamaño de la primera versión.
+6. El libro se imprime en una imprenta local. Todavía no se sabe qué pide esa imprenta: las
+   preguntas para hacerle están en la sección 12.
+7. Nombre del tema: `popular_science`, en la misma forma que `preprint` y `open_access`.
+
+Fuera de alcance (posibles versiones futuras):
+
+- La cubierta exterior (tapa, lomo y contratapa), que la imprenta pide como archivo aparte y cuyo
+  lomo depende del número de páginas y del papel.
+- El índice analítico.
+- Las referencias cruzadas calculadas («véase la figura 2.3»).
+- Las partes («Parte I»).
+- Tamaños de página distintos de carta: la geometría queda en variables para agregarlos después.
+- La conversión de color a CMYK dentro de mdrender: la hace el sistema de la imprenta (RIP) con el
+  perfil que declara el PDF/X-4.
+- La validación automática de PDF/X: no hay un validador libre (veraPDF valida PDF/A y PDF/UA, no
+  PDF/X).
+
+## 2. Punto de partida
+
+### 2.1 Lo que ya existe en el código (2.18.0)
+
+| Pieza existente                            | Archivo                                                      | Uso en el tema nuevo                                                        |
+| ------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Temas integrados y sus valores por defecto | `src/options.ts` (`BUILTIN_THEMES`, `THEME_DEFAULTS`)        | Registrar `popular_science`                                                 |
+| Página dibujada por la hoja de estilos     | `src/render/page-css.ts`, `drawsOwnPage` en `src/convert.ts` | Márgenes, cabeceras y folios por CSS; páginas con nombre por capítulo       |
+| Figuras desde imágenes solas, `#wide`      | `src/markdown/figures.ts`                                    | Figuras con leyenda lateral; `#wide` para las que ocupan la columna lateral |
+| Leyendas `Table:` y `**Tabla 1.**`         | `src/markdown/captions.ts`                                   | Leyendas de tablas y diagramas                                              |
+| Avisos de GitHub                           | `src/markdown/alerts.ts`                                     | Recuadros y elementos de la columna lateral (sección 5.2)                   |
+| `[[backmatter]]` y secciones               | `src/markdown/sections.ts`                                   | Capítulos finales sin número                                                |
+| Índice `[[toc]]`                           | `src/markdown/toc.ts`                                        | Índice de capítulos, con números de página (sección 6.4)                    |
+| Notas al pie                               | `markdown-it-footnote`                                       | Base de las notas por capítulo (sección 5.3)                                |
+| Partición de palabras y limpieza           | `src/markdown/hyphenate.ts`, `SOFT_HYPHEN_CLEANUP`           | Texto justificado, como en el prototipo                                     |
+| Impresión con Chromium                     | `src/render/browser.ts` (`printPdf`)                         | Las pasadas de composición (6.4 y 7.2)                                      |
+| Color de acento                            | opción `accent` (`open_access`)                              | Acento del libro                                                            |
+| Inter                                      | paquete `inter-ui` (ya es dependencia)                       | Fuente de apoyo, con todos sus pesos y cursivas                             |
+| Avisos de licencias                        | `scripts/build-sea.mjs`                                      | Incluir el OFL de Literata (sección 4)                                      |
+
+### 2.2 Lo que enseñó el prototipo
+
+| Hallazgo                                                                                                                | Consecuencia para el código                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `theme.css` limita la altura de las imágenes a la del área de texto                                                     | Las imágenes de apertura necesitan `max-height: none`, o quedan 26 mm cortas                                               |
+| Las fuentes variables se incrustan como Type 3, y también los pesos o cursivas sintetizados                             | Literata en instancias estáticas, todos los pesos y cursivas de Inter, y `font-synthesis: none`                            |
+| Los paquetes de Fontsource no traen versalitas (`smcp`) ni números de estilo antiguo (`onum`) de Literata               | Las instancias de Literata se generan desde los originales de Google Fonts y se guardan en el repositorio                  |
+| Los guiones invisibles que pone `hyphenate.ts` parten mal el texto de la columna lateral y de las leyendas              | `hyphens: none` en todo lo que no es texto corrido                                                                         |
+| Chromium no admite `string-set`, `running()` ni `target-counter()` (este último se lee pero no se dibuja)               | Cabeceras por páginas con nombre generadas desde el código; números de página del índice calculados con una segunda pasada |
+| `break-before: right` no inserta páginas en blanco, y `counter-reset` de `page` no persiste                             | Páginas en blanco insertadas por el código; folios continuos (sección 6.3)                                                 |
+| Las páginas con nombre se combinan con `:left` y `:right` (`@page cap-1:right`)                                         | Cabeceras distintas en páginas pares e impares sin código adicional (comprobado en Chromium 158)                           |
+| Chromium escribe en el PDF los destinos con nombre (página y posición) solo de los elementos a los que apunta un enlace | Para ubicar elementos basta con enlaces en una página auxiliar al final, que después se elimina (comprobado)               |
+| Lo que sale del área de la página se recorta                                                                            | El sangrado se logra agrandando la hoja (sección 7.1)                                                                      |
+| mdrender rechaza las URL `file:` al imprimir                                                                            | Fuentes e imágenes incrustadas como URI `data:`, como en los demás temas                                                   |
+
+## 3. Sintaxis Markdown
+
+El prototipo usa HTML escrito a mano. El tema final usa solo Markdown:
+
+````markdown
+---
+title: La forma del tiempo
+subtitle: Una historia breve de la expansión del universo
+author: Autor A
+lang: es
+publisher: Editorial Ejemplo
+edition: Primera edición, 2027
+isbn: 978-0-00-000000-0
+copyright: © 2027 Autor A
+dedication: Para quienes miran el cielo.
+---
+
+[[toc]]
+
+# Prólogo {-}
+
+Texto del prólogo, sin número de capítulo.
+
+# Una regla hecha de luz
+
+![Anillos concéntricos sobre fondo verde azulado](img/apertura-1.svg)
+
+> Somos una forma de que el universo se conozca a sí mismo.
+>
+> — Carl Sagan, _Cosmos_
+
+> [!SIDE] En este capítulo
+>
+> 1. Cómo se mide la distancia a una galaxia
+> 2. Qué es el corrimiento al rojo
+
+En 1912, en un observatorio de Flagstaff, Arizona, Vesto Slipher…[^slipher]
+
+> [!PULL]
+> Por primera vez, el universo tenía una regla.
+
+> [!TERM] Megapársec
+> Unos 3,26 millones de años luz.
+
+> [!NOTE] En pocas palabras
+> El corrimiento al rojo no mide la velocidad de una galaxia…
+
+![El espectro de laboratorio y el de una galaxia lejana](img/espectro.svg)
+
+```mermaid wide
+flowchart LR
+  A[Paralaje] --> B[Cefeidas] --> C[Supernovas Ia] --> D[Ley de Hubble]
+```
+
+Figura: La escalera de distancias: cada método se calibra con el anterior.
+
+Table: Algunos corrimientos al rojo y cuánto tiempo viajó su luz.
+
+| Objeto | Corrimiento z |
+| ------ | ------------: |
+| Virgo  |         0,004 |
+
+[^slipher]: La medición de Slipher para Andrómeda, unos 300 km/s de acercamiento.
+
+[[backmatter]]
+
+# Agradecimientos
+
+…
+````
+
+| Construcción                                    | Resultado                                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `# Título`                                      | Capítulo numerado: apertura a página completa, página con nombre y cabecera propias          |
+| `# Título {-}` (o `{.unnumbered}`, como Pandoc) | Capítulo sin número (prólogo, introducción)                                                  |
+| Imagen sola justo después de `# Título`         | Fondo de la apertura, a sangre (`object-fit: cover`); su texto alternativo la describe       |
+| Cita (`>`) justo después del título o la imagen | Epígrafe; un último párrafo que empieza con «—» es la atribución                             |
+| `> [!SIDE] Título opcional`                     | Nota en la columna lateral                                                                   |
+| `> [!TERM] Término`                             | Definición en la columna lateral: el término en negrita y debajo la definición               |
+| `> [!PULL]`                                     | Cita destacada en la columna lateral                                                         |
+| `> [!NOTE] Título` (y los otros cuatro tipos)   | Recuadro de color con título propio; sin título, el rótulo traducido de siempre              |
+| Imagen sola en un párrafo                       | «Figura 1.2», numerada por capítulo, con la leyenda en la columna lateral                    |
+| Imagen con `#wide`                              | Figura que ocupa también la columna lateral, con la leyenda debajo                           |
+| ` ```mermaid wide `                             | Diagrama que ocupa también la columna lateral                                                |
+| `Figura: …` (o `Figure: …`) junto a un diagrama | Leyenda numerada del diagrama                                                                |
+| `Table: …` junto a una tabla                    | «Tabla 1.1», con la leyenda en la columna lateral                                            |
+| `[^id]`                                         | Nota numerada por capítulo, impresa al final del capítulo                                    |
+| `---`                                           | Separador de escena «• • •»                                                                  |
+| `[[backmatter]]`                                | Los capítulos que siguen no se numeran (agradecimientos, bibliografía, créditos de imágenes) |
+
+En los demás temas, `[!SIDE]`, `[!TERM]` y `[!PULL]` se muestran como avisos normales, con su
+título, y `{-}` se quita del título (en `preprint` y `open_access` también deja la sección sin
+número). El título propio de los avisos (`> [!NOTE] Título`) vale en todos los temas. Es la
+convención de Obsidian; GitHub, que no la conoce, muestra ese bloque como una cita normal.
+
+### 3.1 Front matter nuevo
+
+| Campo              | Tipo      | Uso                                                                      |
+| ------------------ | --------- | ------------------------------------------------------------------------ |
+| `publisher`        | texto     | Portada y página de créditos                                             |
+| `edition`          | texto     | Página de créditos                                                       |
+| `isbn`             | texto     | Página de créditos (se muestra tal cual, sin validar el dígito)          |
+| `copyright`        | texto     | Página de créditos                                                       |
+| `credits`          | texto     | Párrafos libres de la página de créditos (diseño, ilustraciones…)        |
+| `dedication`       | texto     | Página de dedicatoria, en impar                                          |
+| `running-title`    | texto     | Título abreviado para las cabeceras; por defecto, `title`                |
+| `accent`           | color CSS | Ya existe. Por defecto `#0e7c7b`, como el prototipo                      |
+| `accent-secondary` | color CSS | Segundo acento (separadores, barra de la portada). Por defecto `#e4572e` |
+
+`title`, `subtitle`, `author`, `date` y `lang` ya existen. En este tema, el título del libro sale
+siempre de `title` y nunca del primer `# Título`, que es un capítulo. Sin `title` no hay portada.
+
+## 4. Fase 0: dependencias, fuentes y licencias
+
+| Tarea                 | Detalle                                                                                                                                                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Literata estática     | Guardar en `src/assets/fonts/literata/` los `woff2` del prototipo: Text 400, 400 cursiva, 600 y 600 cursiva (opsz 12), Small 400 y 400 cursiva (opsz 9), Display 600 y 400 cursiva. Ampliar el subconjunto a latín extendido A (portugués, francés, alemán, catalán) además de griego y símbolos. Unos 500 KB en total. |
+| Script de las fuentes | `scripts/fonts/literata.py`: descarga los originales variables de Google Fonts, crea las instancias con `fontTools.varLib.instancer` y las recorta con `pyftsubset`, conservando todas las funciones tipográficas. Se ejecuta a mano, no en la compilación, y documenta de dónde salen los archivos.                    |
+| Licencia de Literata  | `OFL.txt` junto a las fuentes. Literata no tiene nombre reservado, así que las instancias pueden llamarse Literata.                                                                                                                                                                                                     |
+| Inter                 | Ya está (`inter-ui`). Agregar al manifiesto las cursivas y los pesos que falten (Medium, SemiBoldItalic, BoldItalic), para que Chromium no los sintetice.                                                                                                                                                               |
+| Biblioteca PDF        | Agregar `pdf-lib` (MIT) para leer los destinos de la primera pasada y para el posproceso PDF/X-4. Evaluar antes la variante mantenida `@cantoo/pdf-lib`, con la misma interfaz. pdf-lib solo se usa con este tema, así que se carga de forma diferida.                                                                  |
+| Perfil sRGB           | Un perfil ICC sRGB de libre distribución (sRGB v2 del ICC, unos 3 KB) en `src/assets/icc/`, con su licencia, para declarar el color RGB del PDF/X-4.                                                                                                                                                                    |
+| Avisos de licencias   | `scripts/build-sea.mjs`: las fuentes y el perfil guardados en el repositorio no vienen de un paquete npm. Agregar sus avisos a `THIRD-PARTY-NOTICES.txt` desde sus archivos de licencia.                                                                                                                                |
+| README                | Licencias de Literata y del perfil sRGB.                                                                                                                                                                                                                                                                                |
+
+**Aceptación:** `npm run build:exe` incluye las fuentes y el perfil; `THIRD-PARTY-NOTICES.txt`
+contiene el OFL de Literata; un PDF de prueba con las ocho variantes de Literata no tiene fuentes
+Type 3.
+
+## 5. Fase 1: Markdown
+
+### 5.1 Capítulos (`src/markdown/chapters.ts`, nuevo)
+
+Activo solo con `env.chapters` (este tema):
+
+- Cada `# Título` abre un `<section class="chapter" id="cap-N" data-chapter="N">` que llega hasta
+  el próximo `#` o hasta el final. Los capítulos sin número (`{-}` o después de `[[backmatter]]`)
+  reciben `class="chapter unnumbered"` y un `id` a partir de su título.
+- La apertura es un `<header class="opener">` con: el rótulo «Capítulo» traducido y el número
+  (`<p class="chapter-number">Capítulo <b>1</b></p>`), el `h1`, la imagen de fondo si la hay y el
+  epígrafe si lo hay, según las reglas de la sección 3.
+- `{-}` y `{.unnumbered}` al final de cualquier título se quitan del texto y marcan el título como
+  sin número, en todos los temas. `sections.ts` respeta la marca al numerar.
+- El texto de cada capítulo queda en `env.chapters` (número, título e `id`), para las páginas con
+  nombre, las cabeceras y el índice.
+- Lo que hay antes del primer `#` (por ejemplo el `[[toc]]`) queda fuera de los capítulos.
+- Diagnóstico si un capítulo con imagen de apertura tiene además texto antes del título (se
+  ignora la imagen como apertura y se avisa).
+
+### 5.2 Avisos con título y elementos laterales (`src/markdown/alerts.ts`)
+
+- Marcador ampliado: `[!TIPO]` seguido opcionalmente de un título en la misma línea. Con título,
+  ese texto reemplaza al rótulo traducido. El título admite formato en línea (cursiva, código).
+- Tipos nuevos `side`, `term` y `pull`, válidos en todos los temas. En este tema se convierten en
+  `<aside class="side">`, `<aside class="side term">` y `<aside class="side pull">` en lugar de
+  un aviso. En los demás temas son avisos con la clase `markdown-alert-side` y así sucesivamente,
+  con un estilo neutro en `theme.css`.
+- Los cinco tipos de GitHub se convierten en recuadros `<aside class="box box-note">` y así
+  sucesivamente en este tema. El color de cada tipo viene del acento, del segundo acento y de un
+  gris.
+- Rótulos de `side`, `term` y `pull` sin título: ninguno (no se muestra rótulo).
+
+### 5.3 Notas por capítulo (`src/markdown/chapter-notes.ts`, nuevo)
+
+`markdown-it-footnote` reúne todas las notas al final del documento. Con `env.chapters`, una regla
+posterior las reparte:
+
+- Cada nota pertenece al capítulo de su primera llamada. Se numeran desde 1 en cada capítulo, en
+  el orden de la primera llamada.
+- Al final de cada capítulo, si tiene notas, va `<section class="notes">` con el título «Notas del
+  capítulo N» (o «Notas: Título» en los capítulos sin número), traducido.
+- Identificadores `nota-N-k` y `ref-N-k`, con enlaces de ida y vuelta (solo en pantalla: el PDF de
+  imprenta no lleva enlaces).
+- Una nota llamada desde otro capítulo enlaza con su capítulo de origen y produce un aviso.
+- Una nota definida y nunca llamada produce un aviso, como hoy.
+
+### 5.4 Figuras, tablas y diagramas
+
+- Numeración por capítulo («Figura 1.2», «Tabla 2.1») con contadores CSS reiniciados en cada
+  `.chapter`. En los capítulos sin número, solo el número de la figura («Figura 3»).
+- `captions.ts`: aceptar `Figura: …` / `Figure: …` junto a un diagrama, como ya acepta `Table:`
+  junto a una tabla.
+- `mermaid.ts`: aceptar `wide` en la línea de apertura (` ```mermaid wide `), que pone la clase
+  `wide` al diagrama, como `#wide` en las imágenes.
+- Ancho de composición de los diagramas: la columna de texto (118 mm) o, con `wide`, la columna de
+  texto más la lateral (169 mm), en lugar del ancho de la caja de página que se usa hoy.
+
+**Aceptación de la fase 1:** pruebas unitarias de cada pieza en `markdown.test.ts` y
+`captions.test.ts`; los demás temas producen el mismo HTML que antes, salvo `{-}` y los títulos
+propios de los avisos (pruebas nuevas para ambos).
+
+## 6. Fase 2: tema para pantalla
+
+### 6.1 Archivos
+
+| Archivo                                           | Contenido                                                                                                                                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/assets/theme-popular-science.css`            | El CSS del prototipo con las variables de la sección 6.2, sin textos fijos (título del libro y de los capítulos salen de las opciones)                                              |
+| `src/render/book.ts` (nuevo)                      | Portada, página de créditos, dedicatoria, reglas `@page` por capítulo (cabeceras), folios y página auxiliar de ubicación (6.4)                                                      |
+| `src/render/paginate.ts` (nuevo)                  | Lectura de los destinos de un PDF (página y posición de cada `id`) con pdf-lib                                                                                                      |
+| `src/options.ts`                                  | Tema, campos de la sección 3.1 y `THEME_DEFAULTS.popular_science = { pageSize: "Letter", fontSize: "10.25pt", justify: true, font: "inter", tocDepth: 1, mermaidTheme: "neutral" }` |
+| `src/convert.ts`                                  | `drawsOwnPage` incluye el tema; figuras, leyendas y capítulos activos; las dos pasadas de 6.4                                                                                       |
+| `src/render/template.ts`, `fonts.ts`, `assets.ts` | Hoja del tema y fuentes Literata e Inter                                                                                                                                            |
+| `src/i18n.ts`                                     | «Capítulo», «Contenido», «Notas del capítulo», «Figura», «Tabla» en es, en, pt, fr, de                                                                                              |
+| `examples/libro-divulgacion.md` y `.pdf`          | El libro del prototipo con la sintaxis final                                                                                                                                        |
+
+### 6.2 Geometría y variables
+
+Las medidas de carta, como en el prototipo, en variables CSS para poder agregar otros tamaños:
+
+| Variable                                          | Carta                             |
+| ------------------------------------------------- | --------------------------------- |
+| Márgenes (superior, exterior, inferior, interior) | 24 mm, 22,9 mm, 26 mm, 24 mm      |
+| `--ps-text-width`                                 | 118 mm                            |
+| `--ps-gap`                                        | 7 mm                              |
+| `--ps-side-width`                                 | 44 mm                             |
+| Cuerpo de texto                                   | Literata 10,25 pt, interlínea 1,5 |
+
+En pantalla, el margen «interior» es siempre el izquierdo y la columna lateral va siempre a la
+derecha.
+
+### 6.3 Páginas
+
+- **Portada:** página con nombre `title`, sin cabecera ni folio: barra de acento, título,
+  subtítulo, autor y `publisher`.
+- **Créditos:** si hay `copyright`, `isbn`, `edition` o `credits`, una página con nombre `credits`
+  después de la portada, en letra pequeña al pie.
+- **Dedicatoria:** si hay `dedication`, una página centrada.
+- **Índice:** página con nombre `contents`, sin cabecera.
+- **Aperturas:** página con nombre `opener`, margen 0, sin cabecera ni folio. La imagen se ajusta
+  a la hoja entera con `max-height: none`. Sin imagen, el fondo es el color de apertura.
+- **Capítulos:** una regla `@page cap-N` por capítulo con su título en la cabecera, generada en
+  `book.ts` (el título se escapa con `cssString`). La cabecera muestra `running-title` a la
+  izquierda y el título del capítulo a la derecha.
+- **Folios:** números arábigos continuos desde la portada, abajo en el margen exterior, en el
+  color de acento. No se muestran en la portada, los créditos, la dedicatoria, las aperturas ni
+  las páginas en blanco. Numerar en romanos las páginas preliminares no es posible en Chromium,
+  porque `counter-reset` de `page` no persiste. Muchos libros de divulgación numeran todo seguido.
+
+### 6.4 Números de página del índice: dos pasadas
+
+1. **Primera pasada:** se imprime el HTML con una página auxiliar al final
+   (`<nav class="locator">`, `break-before: page`) que contiene un enlace a cada `id` que se quiere
+   ubicar. Con eso, Chromium escribe sus destinos con nombre, con página y posición.
+2. `paginate.ts` lee el PDF con pdf-lib: el diccionario `/Dests` del catálogo da, para cada `id`,
+   la referencia de su página, y el árbol de páginas da el número.
+3. **Segunda pasada:** el índice recibe los números de página como texto, y se imprime sin la
+   página auxiliar. El índice ya reserva desde la primera pasada una columna de ancho fijo para los
+   números (`000` invisible), para que agregarlos no cambie los saltos de línea ni el largo del
+   índice.
+
+La composición de Mermaid y KaTeX se hace una sola vez, antes de las pasadas. La segunda pasada
+solo cuesta otra impresión en Chromium: unos segundos para un libro de 200 páginas.
+
+### 6.5 HTML
+
+Lectura continua: aperturas como franjas de ancho completo con la imagen y el título, columna
+lateral flotante a la derecha en pantallas anchas y en línea con el texto en pantallas angostas, y
+notas al final de cada capítulo. Sin portada paginada, sin páginas en blanco y sin números de
+página en el índice.
+
+### 6.6 Pruebas
+
+- `options.test.ts`: valores por defecto del tema y validación de los campos de la sección 3.1.
+- `book.test.ts` (nuevo): portada y créditos solo con los campos dados, reglas `@page` por
+  capítulo con títulos escapados, página auxiliar con un enlace por `id`.
+- `paginate.test.ts` (nuevo): lectura de destinos en un PDF pequeño generado en la prueba.
+- `pdf.test.ts`: fuentes Literata e Inter incrustadas como CID y ninguna Type 3; apertura sin
+  margen (la imagen llega al borde); números de página correctos en el índice; ninguna página
+  auxiliar en el resultado; notas «Notas del capítulo 1» antes de la apertura del capítulo 2.
+
+**Aceptación:** el ejemplo se ve como `docs/prototipos/popular_science/libro.pdf`, sin HTML
+escrito a mano en el Markdown, y con los números de página en el índice.
+
+## 7. Fase 3: maquetación para imprenta
+
+### 7.1 Opciones
+
+| Opción (CLI y archivo de configuración) | Valor por defecto | Efecto                                                                                                           |
+| --------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--target screen\|print\|both`          | `screen`          | `print` produce el PDF de imprenta; `both`, los dos en una sola ejecución (Mermaid se compone una vez)           |
+| `--bleed <longitud>`                    | `3mm`             | Sangrado por lado. Las imprentas de Estados Unidos suelen pedir `0.125in` (3,175 mm)                             |
+| `--crop-marks`                          | apagado           | Marcas de corte fuera del sangrado                                                                               |
+| `--pad-pages <n>`                       | `2`               | Completa con páginas en blanco al final hasta un múltiplo de n (4, 8, 16 o 32 si la imprenta arma pliegos)       |
+| `--output-profile <archivo.icc>`        | ninguno           | Perfil CMYK de la imprenta, incrustado como intención de salida del PDF/X-4                                      |
+| `--output-condition <texto>`            | nombre del perfil | Identificador de la condición de impresión (por ejemplo `FOGRA39` o `CGATS21_CRPC6`)                             |
+| `--pdfx x4\|none`                       | `x4`              | `none` deja el PDF con sangrado y cajas de corte pero sin intención de salida, para imprentas que piden solo eso |
+
+- Nombre de salida: con `print`, `libro.print.pdf` junto al Markdown; con `both`, `libro.pdf` y
+  `libro.print.pdf`. Con `-o salida.pdf`, `salida.pdf` y `salida.print.pdf`.
+- `--target print` solo vale con `--format pdf` y este tema, y si no, termina con un error de uso.
+  Las opciones de imprenta sin `--target print` producen un aviso.
+- `--pdfx x4` sin `--output-profile` termina con un error que explica qué perfil pedirle a la
+  imprenta. No se incluye un perfil CMYK por defecto: el correcto depende de la imprenta y del
+  papel.
+- Las opciones de imprenta no se aceptan en el front matter, porque dependen de la imprenta y no
+  del libro.
+
+### 7.2 Composición
+
+- **Hoja:** tamaño final más el sangrado por lado (carta con 3 mm: 221,9 × 285,4 mm). Se imprime
+  con `width` y `height` explícitos y con `@page { size }` igual. Todos los márgenes suman el
+  sangrado.
+- **Páginas en espejo:** `@page :right` tiene el margen interior a la izquierda y `@page :left` a
+  la derecha. La columna lateral va siempre en el margen exterior.
+- **Aperturas en impar:** después de la primera pasada, cada apertura que caería en página par
+  recibe antes una página en blanco (`<div class="blank-page">`, página con nombre `blank`, sin
+  cabecera ni folio). Lo mismo para la portada (página 1), la dedicatoria y el índice.
+- **Lado de cada elemento lateral:** dentro de un capítulo, la paridad de cada página depende solo
+  de su distancia a la apertura, que siempre cae en impar. La primera pasada da la página de cada
+  `.side`, figura con leyenda lateral, tabla con leyenda lateral y elemento `.wide`. En la segunda
+  pasada, los que caen en página par reciben `class="verso"`, que los pasa al margen izquierdo
+  (`float: left` y margen negativo a la izquierda; los `.wide` se extienden hacia la izquierda).
+- **Estabilidad:** el elemento lateral flota fuera de la columna de texto con el mismo ancho a
+  ambos lados, así que cambiarlo de lado no cambia los saltos de línea ni de página. La segunda
+  pasada vuelve a incluir la página auxiliar y comprueba que cada elemento quedó en la página
+  prevista. Si alguno cambió, se corrige y se repite, hasta tres pasadas. Si aun así no coincide,
+  se emite un aviso con el elemento y la página.
+- **Cabeceras:** en par, `running-title` arriba a la izquierda; en impar, el título del capítulo
+  arriba a la derecha (`@page cap-N:left` y `@page cap-N:right`). Folio en el margen exterior.
+- **Aperturas a sangre:** la imagen cubre la hoja entera (tamaño final más sangrado). Los textos de
+  la apertura se desplazan hacia adentro lo mismo que el sangrado.
+- **Negro de texto:** en imprenta, la tinta del texto (`--ps-ink`, `#1c2329` en pantalla) pasa a
+  negro puro, para que el posproceso la convierta en tinta negra sola (7.3). Un gris azulado
+  saldría en cuatro tintas, y en letra de 10 pt cualquier desajuste del registro se nota.
+- **Resolución de las imágenes:** un paso de medición en la página, como `FIGURE_FIT`, calcula la
+  resolución efectiva de cada imagen de mapa de bits a su tamaño impreso. Por debajo de 300 ppp
+  emite un aviso con el archivo y la resolución, y por debajo de 150 ppp, un aviso más fuerte. Los
+  SVG y los diagramas son vectoriales y no se miden.
+- **Páginas de relleno:** al final, páginas en blanco hasta el múltiplo de `--pad-pages`.
+
+## 8. Fase 4: posproceso PDF/X-4 (`src/render/pdfx.ts`, nuevo)
+
+Chromium escribe un PDF 1.4 en RGB sin cajas de corte, sin intención de salida y sin metadatos
+XMP. El posproceso, con pdf-lib, convierte el PDF de imprenta así:
+
+| Paso                     | Detalle                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Página auxiliar          | Se eliminan las páginas de ubicación del final.                                                                                                                                                                          |
+| Anotaciones y marcadores | Se eliminan todas las anotaciones (enlaces): PDF/X no admite anotaciones dentro del área impresa. También los marcadores y los destinos, que no sirven en papel.                                                         |
+| Cajas                    | `TrimBox` = hoja menos el sangrado; `BleedBox` = hoja entera. Con `--crop-marks`, la `MediaBox` se agranda hacia afuera (coordenadas negativas) y las marcas se dibujan fuera de la `BleedBox`.                          |
+| Color RGB                | Cada uso de `DeviceRGB` pasa a un espacio `ICCBased` con el perfil sRGB: operadores `rg`/`RG` de los flujos de contenido, imágenes, sombreados (degradados de los SVG) y grupos de transparencia.                        |
+| Negro de texto           | El color exacto `0 0 0 rg` de los flujos de contenido pasa a `0 0 0 1 k` (`DeviceCMYK`, solo tinta negra).                                                                                                               |
+| Intención de salida      | `/OutputIntents` con `/S /GTS_PDFX`, el perfil de `--output-profile` incrustado, `OutputConditionIdentifier` e `Info`.                                                                                                   |
+| Metadatos                | Diccionario `Info` (`Title`, `Trapped /False`, fechas) y flujo XMP coherente con él: `dc:title`, fechas `xmp:`, `pdf:Trapped`, `pdfxid:GTS_PDFXVersion` = `PDF/X-4`, `xmpMM:DocumentID`, `VersionID` y `RenditionClass`. |
+| Versión                  | Encabezado `%PDF-1.6` (PDF/X-4 se basa en PDF 1.6; pdf-lib escribe 1.7 por defecto).                                                                                                                                     |
+| Lo que se conserva       | Fuentes incrustadas (ya son CID TrueType), transparencias (PDF/X-4 las admite sin aplanar) y la estructura etiquetada.                                                                                                   |
+
+Antes de escribir el paso de color hay que hacer un inventario de los operadores de color que usa
+Chromium (`rg`, `g`, `cs`/`scn`, sombreados, imágenes con máscara) en el PDF del ejemplo. El
+inventario se guarda como prueba para detectar cambios de Chromium.
+
+### 8.1 Pruebas y verificación
+
+- `pdfx.test.ts` (nuevo): sobre un PDF de prueba, cajas correctas en cada página, ninguna
+  anotación, intención de salida con el perfil, XMP con `GTS_PDFXVersion`, encabezado 1.6, ningún
+  `DeviceRGB` sin convertir y negro de texto como `0 0 0 1 k`.
+- `pdf.test.ts`: con `--target print`, todas las aperturas en página impar, páginas en blanco sin
+  folio, elementos laterales en el margen exterior (posición x según la paridad), total de páginas
+  múltiplo de `--pad-pages`.
+- Verificación externa, que no se puede automatizar: enviar el PDF de ejemplo a la imprenta para su
+  revisión previa (preflight), o revisarlo con la verificación PDF/X-4 de Acrobat Pro o de callas
+  pdfToolbox si se tiene acceso.
+
+**Aceptación de las fases 3 y 4:** el ejemplo en `--target both` produce los dos PDF; el de
+imprenta pasa la revisión de la imprenta (o de Acrobat) como PDF/X-4 sin errores, y una prueba
+impresa confirma el corte, el sangrado y el color.
+
+## 9. Fase 5: documentación y publicación
+
+| Tarea            | Detalle                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Especificación   | Sección de `popular_science` en `docs/ESPECIFICACION_TEMAS.md`; `{-}`, títulos de avisos y `[!SIDE]`/`[!TERM]`/`[!PULL]` en las reglas comunes |
+| Guía de imprenta | Sección del README: qué pedirle a la imprenta (sección 12), cómo usar `--target`, `--bleed` y `--output-profile`                               |
+| README           | Tema nuevo en la lista de temas, la tabla de opciones y la sección de temas, con enlace al ejemplo                                             |
+| CHANGELOG        | Entrada «Sin publicar» y luego la versión                                                                                                      |
+| `--help` del CLI | Tema y opciones nuevas                                                                                                                         |
+| Verificación     | `npm run check`, `npm run build:exe` y conversión del ejemplo con el ejecutable fuera del repositorio, en Windows y Linux                      |
+
+## 10. Orden de trabajo y tamaño estimado
+
+| Paso | Contenido                                                   | Tamaño | Depende de |
+| ---- | ----------------------------------------------------------- | ------ | ---------- |
+| 0    | Fuentes Literata, pdf-lib, perfil sRGB, licencias           | S      | —          |
+| 1a   | Capítulos, aperturas, epígrafes, `{-}`                      | M      | —          |
+| 1b   | Avisos con título y elementos laterales                     | S      | —          |
+| 1c   | Notas por capítulo                                          | M      | 1a         |
+| 1d   | Numeración de figuras y tablas por capítulo, `mermaid wide` | S      | 1a         |
+| 2a   | Tema de pantalla: CSS, `book.ts`, páginas                   | M      | 0, 1a–1d   |
+| 2b   | Dos pasadas y números de página del índice                  | M      | 2a         |
+| 3    | Maquetación para imprenta                                   | L      | 2b         |
+| 4    | Posproceso PDF/X-4                                          | L      | 0, 3       |
+| 5    | Documentación, ejemplo y publicación                        | S      | 2b (y 4)   |
+
+Propuesta de entregas:
+
+- **2.19.0:** el tema para pantalla (pasos 0 a 2b y 5).
+- **2.20.0:** la versión de imprenta (pasos 3 y 4), después de una prueba impresa en la imprenta.
+
+## 11. Riesgos
+
+| Riesgo                                                                                 | Mitigación                                                                                                                               |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Chromium cambia los destinos con nombre o los operadores de color en una versión nueva | Pruebas de `paginate.ts` y del inventario de color en CI con el Chromium que usa mdrender                                                |
+| Un elemento lateral cambia de página entre pasadas                                     | Comprobación en cada pasada, hasta tres, y aviso con el elemento si no se estabiliza (7.2)                                               |
+| El posproceso deja un PDF que la imprenta rechaza                                      | Pruebas de estructura (8.1), revisión de la imprenta antes de publicar la 2.20.0 y la salida `--pdfx none` como alternativa              |
+| pdf-lib no tiene versiones nuevas desde 2021                                           | Uso acotado (leer destinos, editar diccionarios y flujos); la variante `@cantoo/pdf-lib` tiene la misma interfaz                         |
+| Los colores de pantalla cambian al pasar a CMYK                                        | Acentos elegidos dentro de la gama CMYK habitual y prueba de color impresa antes del tiraje                                              |
+| Las imágenes de apertura con poca resolución se ven pixeladas en papel                 | Aviso de resolución (7.2); el ejemplo usa SVG                                                                                            |
+| Títulos de capítulo largos desbordan la cabecera                                       | `running-title` para el libro; un `short-title` por capítulo queda para una versión posterior. Aviso si el título no cabe en la cabecera |
+| Literata guardada en el repositorio queda desactualizada respecto de Google Fonts      | Script reproducible (fase 0) y versión de origen anotada en `OFL.txt`                                                                    |
+
+## 12. Preguntas para la imprenta
+
+Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas antes de empezarla:
+
+1. **Tamaño final:** ¿carta (8,5 × 11 in)? ¿Imprimen y encuadernan ese tamaño, o recomiendan otro
+   (por ejemplo 17 × 24 cm o 6 × 9 in)?
+2. **Formato del archivo:** ¿aceptan PDF/X-4? Si no, ¿qué piden (PDF/X-1a, PDF con sangrado)?
+3. **Sangrado:** ¿3 mm o 0,125 in? ¿Quieren marcas de corte en el archivo?
+4. **Perfil de color:** ¿qué perfil ICC o qué condición de impresión usan para el papel elegido
+   (FOGRA39, GRACoL, SWOP, uno propio)? ¿Pueden enviar el archivo `.icc`?
+5. **Negro:** ¿el texto en negro debe ir solo en tinta negra? ¿Aplican sobreimpresión del negro?
+6. **Encuadernación:** ¿rústica pegada (fresada), cosida o grapada? ¿Cuánto margen interior
+   recomiendan para el número de páginas previsto?
+7. **Pliegos:** ¿el total de páginas debe ser múltiplo de algún número (4, 8, 16, 32)?
+8. **Prueba:** ¿entregan una prueba de color o un ejemplar de prueba antes del tiraje?
+9. **Cubierta:** ¿cómo la quieren (archivo aparte, con el lomo calculado por ellos o por nosotros)?
+
+## 13. Estado
+
+- Prototipo de pantalla terminado (2 de diciembre de 2026), en `docs/prototipos/popular_science/`.
+- Plan pendiente de aprobación. La implementación no ha empezado.
