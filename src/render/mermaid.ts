@@ -16,6 +16,7 @@ import {
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
+import { ICON_CSS, withIcons } from "./mermaid-icons.js";
 import {
   BRIDGES_STEP,
   CLEAR_LABELS_STEP,
@@ -261,11 +262,27 @@ export async function renderMermaid(
   } = options;
 
   const smartLayout = options.layout === "smart";
-  const page = await openMermaidPage(session, { font, widthPx, smart: smartLayout });
+  // Icons before the text (mermaid-icons.ts): sources rewritten for Mermaid, and their pack.
+  const icons = withIcons(blocks.map((b) => b.source));
+  if (icons.pack) blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
+  const iconCss = icons.pack ? ICON_CSS : "";
+  const withPack = async (p: Page) => {
+    if (icons.pack)
+      await p.evaluate((pack: unknown) => {
+        const { mermaid } = globalThis as unknown as {
+          mermaid: { registerIconPacks(packs: { name: string; icons: unknown }[]): void };
+        };
+        mermaid.registerIconPacks([{ name: "fak", icons: pack }]);
+      }, icons.pack);
+    return p;
+  };
+  const page = await withPack(
+    await openMermaidPage(session, { font, widthPx, smart: smartLayout }),
+  );
   /** A second page for the smart engines, opened when a flowchart first needs it. */
   let engines: Page | undefined;
   const enginePage = async () =>
-    (engines ??= await openMermaidPage(session, { font, widthPx, smart: true }));
+    (engines ??= await withPack(await openMermaidPage(session, { font, widthPx, smart: true })));
   try {
     /**
      * Drawings already made for this diagram, by source, wrapping width and extra CSS: the smart
@@ -316,7 +333,7 @@ export async function renderMermaid(
           },
           source,
           id,
-          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css + iconCss),
           smartLayout && touched,
         )
         .then((result: { svg: string } | { error: string }) => {
@@ -452,7 +469,7 @@ export async function renderMermaid(
         };
       };
 
-      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
+      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, iconCss);
       const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
       // The smart engine measures, plans and draws in a page of its own, while classic and
       // classic turned are evened in this one: the two run at once.
@@ -533,7 +550,7 @@ export async function renderMermaid(
                   second,
                   source,
                   `${id}-smart-even-${++drawings}`,
-                  mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+                  mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css + iconCss),
                   fit,
                   labelShift,
                   hints,
