@@ -1,5 +1,8 @@
 import type { MarkdownIt, Token } from "markdown-it";
 import type { RenderEnv } from "./env.js";
+import { mermaidFence, NUMBERED_CAPTION_CLASS } from "./mermaid.js";
+
+export { NUMBERED_CAPTION_CLASS };
 
 /** Labels that make a paragraph a table's caption: "**Tabla 1.** …", "**Table 2:** …". */
 const TABLE_LABEL = /^(tabla|table|cuadro|tabela|tableau|tabelle)\s+\d+[.:]?$/i;
@@ -76,11 +79,20 @@ function pandocCaption(tokens: Token[], i: number): Token | undefined {
   return first?.type === "text" && PANDOC_TABLE_CAPTION.test(first.content) ? inline : undefined;
 }
 
-/** Class of a caption the theme numbers itself ("Tabla 1:" before the text). */
-export const NUMBERED_CAPTION_CLASS = "caption-numbered";
+/** A diagram's caption numbered by the theme: "Figura: …" or "Figure: …". */
+const PANDOC_FIGURE_CAPTION = /^(?:figura|figure|fig\.|abbildung|abb\.):\s+/i;
 
-const isMermaid = (token: Token | undefined) =>
-  token?.type === "fence" && token.info.trim().toLowerCase() === "mermaid";
+/** The inline token of a paragraph that starts with "Figura: ", or undefined. */
+function figureCaption(tokens: Token[], i: number): Token | undefined {
+  if (tokens[i]?.type !== "paragraph_open" || tokens[i + 2]?.type !== "paragraph_close") {
+    return undefined;
+  }
+  const inline = tokens[i + 1]!;
+  const first = inline.children?.[0];
+  return first?.type === "text" && PANDOC_FIGURE_CAPTION.test(first.content) ? inline : undefined;
+}
+
+const isMermaid = (token: Token | undefined) => mermaidFence(token) !== undefined;
 
 /** A paragraph holding nothing but one image, starting at `i`. */
 function isImageParagraph(tokens: Token[], i: number): boolean {
@@ -118,6 +130,8 @@ function tableEndingAt(tokens: Token[], i: number): Token | undefined {
  *
  * - "Table: …" (or ": …", as in Pandoc) right before or after a table becomes its caption
  *   without a written label: the theme numbers it ("Tabla 1:").
+ * - "Figura: …" (or "Figure: …") right before or after a Mermaid diagram becomes its caption,
+ *   numbered by the theme too.
  *
  * A caption with a bold label keeps its text and label as written: it is not numbered.
  * Runs before `keep_with_heading`, so a diagram keeps its caption when grouped with its heading.
@@ -150,7 +164,8 @@ export function captions(md: MarkdownIt): void {
         }
         continue;
       }
-      const figure = captionParagraph(tokens, i, FIGURE_LABEL);
+      const numberedFigure = figureCaption(tokens, i);
+      const figure = numberedFigure ?? captionParagraph(tokens, i, FIGURE_LABEL);
       if (!figure) continue;
       const diagram = isMermaid(tokens[i + 3])
         ? tokens[i + 3]
@@ -158,6 +173,11 @@ export function captions(md: MarkdownIt): void {
           ? tokens[i - 1]
           : undefined;
       if (diagram && !diagram.meta?.caption) {
+        if (numberedFigure) {
+          const first = numberedFigure.children![0]!;
+          first.content = first.content.replace(PANDOC_FIGURE_CAPTION, "");
+          numberedFigure.meta = { ...numberedFigure.meta, numbered: true };
+        }
         diagram.meta = { ...diagram.meta, caption: figure };
         tokens.splice(i, 3);
         i--;

@@ -2,6 +2,25 @@
 
 ## Sin publicar
 
+Cambios incompatibles, en todos los temas:
+
+- **Título propio en los avisos:** `> [!NOTE] En pocas palabras` es un aviso con ese título (como
+  en Obsidian); hasta la 2.18 era una cita normal. Para conservar la cita, escapa el corchete:
+  `> \[!NOTE] …`.
+- **Títulos sin número:** `{-}` o `{.unnumbered}` al final de un título (como en Pandoc) se
+  quita y deja el título sin número en los temas que numeran secciones; hasta la 2.18 se
+  imprimía tal cual. Para conservarlo, escapa la llave: `\{-}`.
+
+Novedades:
+
+- **Notas laterales:** `> [!SIDE]`, `> [!TERM] Término` y `> [!PULL]` (nota, definición y cita
+  destacada), pensadas para la columna lateral del tema de libro que viene; en los demás temas
+  son avisos sencillos.
+- **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
+  lateral (clase `figure-wide`).
+- **Leyenda numerada de un diagrama:** `Figura: …` (o `Figure: …`) junto a un diagrama, en los
+  temas que numeran figuras (`academic_basic`, `preprint`, `open_access`), como ya hacía
+  `Table: …` con las tablas.
 - **Dependencias actualizadas por avisos de seguridad:** `markdown-it` 15.0.3 (dos casos de
   tiempo cuadrático con HTML en línea y con definiciones de enlace largas), `mermaid` 12.4.1 (con
   DOMPurify 3.5.1 y KaTeX 0.18.10 corregidos) y `puppeteer-core` 25.19.0 (con `ws` 8.23.1).

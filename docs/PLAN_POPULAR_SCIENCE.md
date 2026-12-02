@@ -548,3 +548,21 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
   - `popularScienceFontFaceCss()` en `src/render/fonts.ts`, con sus pruebas: CSS autocontenido
     y PDF con las ocho fuentes como TrueType, sin Type 3.
   - `THIRD-PARTY-NOTICES.txt` del ejecutable incluye el OFL de Literata y la licencia del perfil.
+- Dependencias actualizadas por avisos de seguridad (2 de diciembre de 2026): `markdown-it`
+  15.0.3, `mermaid` 12.4.1 y `puppeteer-core` 25.19.0; `npm audit` sin vulnerabilidades.
+- Fase 1 terminada (2 de diciembre de 2026), con `MarkdownOptions.chapters` y sus pruebas en
+  `tests/chapters.test.ts`:
+  - `src/markdown/chapters.ts`: `{-}` en todos los temas; capítulos, aperturas, imagen y
+    epígrafe con `chapters`. En lugar del aviso de la sección 5.1, avisa de una imagen puesta
+    justo encima de un título de capítulo, que no se toma como apertura.
+  - `src/markdown/alerts.ts`: títulos propios y `[!SIDE]`, `[!TERM]`, `[!PULL]`. El marcador se
+    busca en el texto fuente, para respetar el escape `\[!NOTE]`. Los títulos, las notas
+    laterales y los epígrafes de un libro no reciben guiones de partición.
+  - `src/markdown/chapter-notes.ts`: notas por capítulo. El aviso de nota nunca llamada solo
+    se da en los libros: los demás temas siguen sin él.
+  - `mermaid wide` y `Figura: …` en todos los temas; `academic_basic`, `preprint` y
+    `open_access` numeran esas leyendas como figuras.
+  - Pasan a la fase 2, porque dependen del tema: la numeración por capítulo («Figura 1.2», con
+    contadores CSS), el ancho de composición de los diagramas (118 mm, o 169 mm con `wide`) y
+    el texto justificado dentro de `section.chapter` (el CSS de `JUSTIFY_CSS` en `convert.ts`
+    solo alcanza a los hijos directos de `.markdown-body`).

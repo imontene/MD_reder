@@ -1,9 +1,9 @@
 import type { MarkdownIt, Token } from "markdown-it";
+import { mermaidFence } from "./mermaid.js";
 
 export const KEEP_WITH_HEADING_CLASS = "keep-with-heading";
 
-const isMermaidFence = (token: Token | undefined) =>
-  token?.type === "fence" && token.info.trim().toLowerCase() === "mermaid";
+const isMermaidFence = (token: Token | undefined) => mermaidFence(token) !== undefined;
 
 /** A paragraph holding nothing but one image (`![alt](img.png)`). */
 function imageParagraphEnd(tokens: Token[], i: number): number | undefined {
@@ -26,7 +26,8 @@ export function keepWithHeading(md: MarkdownIt): void {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length; i++) {
       const open = tokens[i]!;
-      if (open.type !== "heading_open" || open.level !== 0) continue;
+      // A chapter's title is in its opener (chapters.ts), with its picture.
+      if (open.type !== "heading_open" || open.level !== 0 || open.meta?.chapterHeading) continue;
       const next = i + 3; // heading_open, inline, heading_close
       let end: number | undefined;
       if (isMermaidFence(tokens[next])) {
