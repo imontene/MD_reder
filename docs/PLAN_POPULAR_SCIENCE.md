@@ -566,3 +566,20 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     contadores CSS), el ancho de composición de los diagramas (118 mm, o 169 mm con `wide`) y
     el texto justificado dentro de `section.chapter` (el CSS de `JUSTIFY_CSS` en `convert.ts`
     solo alcanza a los hijos directos de `.markdown-body`).
+- Fase 2 terminada (2 de diciembre de 2026):
+  - `src/assets/theme-popular-science.css`, del prototipo con las clases de la fase 1. La
+    geometría y los acentos llegan como variables que escribe `src/render/book.ts`, que además
+    genera la portada, los créditos, la dedicatoria, el índice y las reglas `@page` (una por
+    capítulo, con su título escapado). Los capítulos sin número y sin imagen (prólogo,
+    bibliografía) abren con su título arriba de una página de texto, no con una página oscura.
+  - Las leyendas de figuras y diagramas van en la columna lateral con una rejilla CSS (la
+    figura ocupa texto y columna lateral); la de una tabla se posiciona junto a su filete
+    superior. Con `wide`, la leyenda va debajo, alineada con la columna lateral.
+  - Índice en dos pasadas (`src/render/paginate.ts`): no hizo falta la página auxiliar de
+    ubicación de la sección 6.4, porque los enlaces del propio índice ya hacen que Chromium
+    escriba los destinos de cada capítulo y sección. El índice reserva «000» invisible para cada
+    número, así que la segunda pasada no cambia la paginación.
+  - Hallazgo: pdf.js no extrae como texto las cifras tabulares de Inter (`tabular-nums`), que
+    `theme.css` usa en todas las tablas; poppler sí las extrae. El índice del libro usa cifras
+    proporcionales. Queda pendiente revisarlo para las tablas de todos los temas.
+  - Ejemplo `examples/libro-divulgacion.md` y `.pdf` (13 páginas), sin HTML escrito a mano.

@@ -741,3 +741,74 @@ describe.skipIf(!browser && !browserRequired)("wide tables in the magazine's col
     expect(find("ULTIMA").right).toBeLessThan(width);
   });
 });
+
+describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
+  it("prints the book with its first pages, page numbers in the contents and notes per chapter", async () => {
+    const output = path.join(tempDir(), "book.pdf");
+    const result = await convertFile({ input: fixture("book.md"), output, format: "pdf" });
+    expect(result.diagnostics).toEqual([]);
+    const raw = readFileSync(output).toString("latin1");
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+LiterataText-Regular/);
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+LiterataDisplay-SemiBold/);
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+Inter-SemiBold/);
+    expect(raw).not.toMatch(/\/Subtype\s*\/Type3/);
+    expect(raw).not.toMatch(SYSTEM_FONT);
+    expect(await pageSize(output)).toEqual([0, 0, 612, 792]);
+
+    const { doc, close } = await openPdf(output);
+    const pages: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      const text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+      pages.push(text.replace(/\s+/g, " ").trim());
+    }
+    await close();
+    const pageOf = (text: string) => pages.findIndex((page) => page.includes(text)) + 1;
+    // Letter-spaced capitals come out one letter at a time: compare them without spaces.
+    const spaced = (page: string | undefined) => (page ?? "").replaceAll(" ", "").toUpperCase();
+
+    // Title, copyright, dedication and contents, each on its own page.
+    expect(pages[0]).toContain("Libro de prueba");
+    expect(spaced(pages[0])).toContain("EDITORIALC");
+    expect(pages[1]).toContain("© 2026 Autora B");
+    expect(pages[2]).toContain("Para quien lea.");
+    expect(spaced(pages[3])).toContain("CONTENIDO");
+
+    // The contents give the page each chapter opens on (its title, in the opener).
+    const opener1 = pageOf("«Una cita.»");
+    const opener2 = pages.findIndex((page, i) => i > 3 && page.includes("Segundo capítulo")) + 1;
+    const bibliography = pages.findIndex((page, i) => i > 3 && page.includes("Bibliografía")) + 1;
+    expect(opener1).toBeGreaterThan(4);
+    expect(pages[3]).toMatch(
+      new RegExp(
+        `Primer capítulo ${opener1} .*Segundo capítulo ${opener2} .*Bibliografía ${bibliography}`,
+      ),
+    );
+    expect(pages.join(" ")).not.toContain("000");
+
+    // The opener is a page of its own; the chapter's text follows, under a running head.
+    expect(pages[opener1 - 1]).not.toContain("Texto del primer capítulo");
+    const text1 = pageOf("Texto del primer capítulo");
+    expect(text1).toBe(opener1 + 1);
+    expect(spaced(pages[text1 - 1])).toContain("LIBRODEPRUEBA");
+    expect(spaced(pages[text1 - 1])).toContain("1·PRIMERCAPÍTULO");
+    // Each chapter's notes close it, before the next opener.
+    const notesOf = (n: number) =>
+      pages.findIndex((page) => spaced(page).includes(`NOTASDELCAPÍTULO${n}`)) + 1;
+    expect(notesOf(1)).toBe(text1);
+    expect(notesOf(1)).toBeLessThan(opener2);
+    expect(notesOf(2)).toBeGreaterThan(opener2);
+  });
+
+  it("writes the book as continuous HTML, without page numbers in the contents", async () => {
+    const output = path.join(tempDir(), "book.html");
+    const result = await convertFile({ input: fixture("book.md"), output, format: "html" });
+    expect(result.diagnostics).toEqual([]);
+    const html = readFileSync(output, "utf8");
+    expect(html).toContain('<header class="doc-header book-title">');
+    expect(html).toContain('<nav class="toc book-toc">');
+    expect(html).not.toContain('class="toc-page');
+    expect(html).toContain('<section class="chapter" id="cap-1" data-chapter="1">');
+    expect(html).toContain("<title>Libro de prueba</title>");
+  });
+});

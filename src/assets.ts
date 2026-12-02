@@ -176,6 +176,7 @@ export const THEMES = [
   "mdrender/assets/theme-tech-magazine-dark.css",
   "mdrender/assets/theme-preprint.css",
   "mdrender/assets/theme-open-access.css",
+  "mdrender/assets/theme-popular-science.css",
   "mdrender/assets/density-compact.css",
 ];
 export const PACKAGE_JSON = "mdrender/package.json";

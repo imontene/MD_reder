@@ -27,6 +27,7 @@ export const BUILTIN_THEMES = [
   "tech_magazine-dark",
   "preprint",
   "open_access",
+  "popular_science",
 ] as const;
 export type BuiltinTheme = (typeof BUILTIN_THEMES)[number];
 
@@ -119,8 +120,13 @@ export interface DocumentOptions {
   coverText?: CoverTextPosition;
   /** Magazine themes: colour of the cover text; the magazine's own setting for a cover wins. */
   coverInk?: CoverInk;
-  /** Magazine and open_access themes: accent colour (headings, rules, labels), e.g. "#2f6bff". */
+  /**
+   * Magazine, open_access and popular_science themes: accent colour (headings, rules, labels),
+   * e.g. "#2f6bff".
+   */
   accent?: string;
+  /** Popular_science theme: second accent (title page bar, section breaks, pull quotes). */
+  accentSecondary?: string;
   /** Number the `##` and `###` sections ("1 Introducción", "1.1 …"); on by default in preprint. */
   numberSections?: boolean;
   /** Preprint theme: text set sideways in the left margin of page 1, e.g. an arXiv identifier. */
@@ -144,6 +150,18 @@ export interface DocumentOptions {
   /** Short title and authors of the running head (and the citation's authors). */
   shortTitle?: string;
   shortAuthors?: string;
+  /** Popular_science theme: the book's publisher, on the title page and the copyright page. */
+  publisher?: string;
+  /** Popular_science theme: the copyright page (edition, ISBN, copyright line, free text). */
+  edition?: string;
+  isbn?: string;
+  copyright?: string;
+  /** Paragraphs separated by blank lines: design, illustrations, printing… */
+  credits?: string;
+  /** Popular_science theme: a page of its own after the copyright page. */
+  dedication?: string;
+  /** Popular_science theme: the book's title in the running heads; `title` when unset. */
+  runningTitle?: string;
 }
 
 /** An author of `authors:`; `affiliations` are numbers in the `affiliations` list. */
@@ -200,6 +218,20 @@ const OPEN_ACCESS_DEFAULTS: Partial<DocumentOptions> = {
 };
 
 /**
+ * The popular_science theme: an illustrated book on US Letter, Literata for the text (the theme
+ * sets it) and Inter for captions, boxes and labels; margins top, outer, bottom, inner.
+ */
+const POPULAR_SCIENCE_DEFAULTS: Partial<DocumentOptions> = {
+  pageSize: "Letter",
+  margin: "24mm 22.9mm 26mm 24mm",
+  fontSize: "10.25pt",
+  font: "inter",
+  justify: true,
+  tocDepth: 1,
+  mermaidTheme: "neutral",
+};
+
+/**
  * Defaults of a built-in theme, applied under every other layer: the academic theme sets its
  * two columns in smaller type on wider margins, with Inter for titles, captions and labels.
  */
@@ -209,6 +241,7 @@ export const THEME_DEFAULTS: Partial<Record<BuiltinTheme, Partial<DocumentOption
   "tech_magazine-dark": MAGAZINE_DEFAULTS,
   preprint: PREPRINT_DEFAULTS,
   open_access: OPEN_ACCESS_DEFAULTS,
+  popular_science: POPULAR_SCIENCE_DEFAULTS,
 };
 
 export class OptionsError extends MdRenderError {
@@ -431,6 +464,7 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   coverText: oneOf(COVER_TEXT_POSITIONS),
   coverInk: oneOf(COVER_INKS),
   accent: color,
+  accentSecondary: color,
   numberSections: bool,
   preprintStamp: text,
   authors,
@@ -448,6 +482,13 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   citation: text,
   shortTitle: text,
   shortAuthors: text,
+  publisher: text,
+  edition: text,
+  isbn: text,
+  copyright: text,
+  credits: text,
+  dedication: text,
+  runningTitle: text,
 };
 
 /**

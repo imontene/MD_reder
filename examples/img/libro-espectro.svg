@@ -1,0 +1,9 @@
+<svg viewBox="0 0 600 160" width="600" height="160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dos espectros: las líneas de absorción de la galaxia aparecen desplazadas hacia el rojo">
+<defs><linearGradient id="rainbow"><stop offset="0" stop-color="#5b3fd1"/><stop offset=".18" stop-color="#2f6fe4"/><stop offset=".36" stop-color="#1fa3a3"/><stop offset=".52" stop-color="#5dbb3f"/><stop offset=".66" stop-color="#f2d23a"/><stop offset=".82" stop-color="#f28a2a"/><stop offset="1" stop-color="#d7263d"/></linearGradient>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0e7c7b"/></marker></defs>
+<rect x="30" y="10" width="540" height="34" fill="url(#rainbow)"/>
+<rect x="127" y="10" width="3.2" height="34" fill="#111"/><rect x="197" y="10" width="3.2" height="34" fill="#111"/><rect x="224" y="10" width="3.2" height="34" fill="#111"/><rect x="311" y="10" width="3.2" height="34" fill="#111"/><rect x="413" y="10" width="3.2" height="34" fill="#111"/>
+<line x1="128.6" y1="48" x2="142" y2="94" stroke="#0e7c7b" stroke-width="1.4" marker-end="url(#ah)"/><line x1="198.6" y1="48" x2="222" y2="94" stroke="#0e7c7b" stroke-width="1.4" marker-end="url(#ah)"/><line x1="225.6" y1="48" x2="254" y2="94" stroke="#0e7c7b" stroke-width="1.4" marker-end="url(#ah)"/><line x1="312.6" y1="48" x2="353" y2="94" stroke="#0e7c7b" stroke-width="1.4" marker-end="url(#ah)"/><line x1="414.6" y1="48" x2="471" y2="94" stroke="#0e7c7b" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="30" y="98" width="540" height="34" fill="url(#rainbow)"/>
+<rect x="141" y="98" width="3.2" height="34" fill="#111"/><rect x="221" y="98" width="3.2" height="34" fill="#111"/><rect x="253" y="98" width="3.2" height="34" fill="#111"/><rect x="352" y="98" width="3.2" height="34" fill="#111"/><rect x="470" y="98" width="3.2" height="34" fill="#111"/>
+</svg>

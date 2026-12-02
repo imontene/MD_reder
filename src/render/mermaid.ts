@@ -63,6 +63,11 @@ export interface MermaidRenderOptions {
   theme?: MermaidTheme;
   /** Width of the text column, so diagrams are laid out at their printed size. */
   widthPx?: number;
+  /**
+   * Width of a wide diagram (` ```mermaid wide `), when it differs from `widthPx`: the book's
+   * text and side columns together.
+   */
+  wideWidthPx?: number;
   /** Text size of the document in CSS pixels, so diagram labels match the body text. */
   fontPx?: number;
   /** Tallest a diagram may print (the page's text height), in CSS px; Infinity for HTML. */
@@ -139,7 +144,7 @@ export async function renderMermaid(
   try {
     await page.setContent(
       `<!doctype html><html><head><meta charset="utf-8"><style>${fontFaceCss(font)}
-body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style>
+body { margin: 0; width: ${Math.max(widthPx, options.wideWidthPx ?? 0)}px; font-family: ${fontStack(font)}; }</style>
 </head><body></body></html>`,
     );
     await page.evaluate(mermaidJs);
@@ -181,7 +186,7 @@ body { margin: 0; width: ${widthPx}px; font-family: ${fontStack(font)}; }</style
     for (const [i, block] of blocks.entries()) {
       const id = `mermaid-${i + 1}`;
       const fit: Fit = {
-        width: widthPx,
+        width: block.wide && options.wideWidthPx ? options.wideWidthPx : widthPx,
         height: block.afterHeading ? pageHeightPx - HEADING_ALLOWANCE_EM * fontPx : pageHeightPx,
       };
       const written = await render(block.source, id, undefined);

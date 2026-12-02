@@ -22,6 +22,15 @@ construcciones sale distinto que en la 2.18; los demás salen igual:
 
 Novedades:
 
+- **Tema `popular_science`:** libros de divulgación ilustrados, en carta. Texto en Literata (en
+  el repositorio, con su licencia OFL) y leyendas, recuadros y rótulos en Inter. Cada `# Título`
+  es un capítulo que abre en una página propia, con la imagen y el epígrafe que lo siguen; una
+  columna lateral recibe las leyendas, `[!SIDE]`, `[!TERM]` y `[!PULL]`; las notas se reúnen al
+  final de cada capítulo; figuras y tablas se numeran por capítulo («Figura 1.2»). Portada,
+  créditos y dedicatoria salen del front matter (`publisher`, `edition`, `isbn`, `copyright`,
+  `credits`, `dedication`, `running-title`, `accent-secondary`), y el índice lleva los números
+  de página: el libro se imprime dos veces, la primera para ubicar cada capítulo. El HTML es de
+  lectura continua. Ejemplo: [`examples/libro-divulgacion.md`](examples/libro-divulgacion.md).
 - **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
   lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
   columnas.

@@ -23,7 +23,8 @@ import {
   type MermaidTheme,
 } from "./options.js";
 import type { OutputFormat } from "./paths.js";
-import { BrowserSession } from "./render/browser.js";
+import { bookColumnsPx, bookFront, bookPage, bookToc, fillPageNumbers } from "./render/book.js";
+import { BrowserSession, type PrintOptions } from "./render/browser.js";
 import { DEFAULT_FOOTER, headerFooterTemplate } from "./render/header-footer.js";
 import { fillMermaid, renderMermaid, type DiagramLayout } from "./render/mermaid.js";
 import { SMALL_SCALE } from "./render/mermaid-fit.js";
@@ -86,6 +87,11 @@ export interface ConvertResult {
 export interface RenderedDocument extends Omit<ConvertResult, "output"> {
   html: string;
   title: string;
+  /**
+   * Ids whose page numbers the book's contents show (popular_science, PDF): the HTML has room
+   * for them, written in by a second printing.
+   */
+  pageTargets: string[];
 }
 
 /** Starts one browser on first use and keeps it for later conversions. */
@@ -175,7 +181,12 @@ const JUSTIFY_CSS = `@media print {
   .markdown-body > p,
   .markdown-body > blockquote > p:not(.markdown-alert-title),
   .markdown-body > :is(ul, ol) li,
-  .markdown-body > blockquote > :is(ul, ol) li {
+  .markdown-body > blockquote > :is(ul, ol) li,
+  .chapter > p,
+  .chapter > blockquote:not(.epigraph) > p,
+  .chapter > :is(ul, ol) li,
+  .chapter > .box > p:not(.box-title),
+  .notes-list p {
     text-align: justify;
   }
   /* What list items may hold besides text keeps its own alignment. */
@@ -190,15 +201,18 @@ const authorText = (options: DocumentOptions): string | undefined =>
     ? plainAuthor(options.author)
     : options.authors?.map((author) => author.name).join(", ");
 
-/** Themes that lay out a paper: figures and captions, labelled or numbered. */
-const ARTICLE_THEMES = new Set(["academic_basic", "preprint", "open_access"]);
+/** Themes that lay out a paper or a book: figures and captions, labelled or numbered. */
+const ARTICLE_THEMES = new Set(["academic_basic", "preprint", "open_access", "popular_science"]);
+
+/** The book theme: chapters, notes per chapter, its own first pages and contents. */
+const isBookTheme = (theme: string): boolean => theme === "popular_science";
 
 /**
  * Themes whose stylesheet draws the page margins, header and footer (render/page-css.ts):
  * Chrome then prints with no margins and without its own header and footer templates.
  */
 export const drawsOwnPage = (theme: string): boolean =>
-  isMagazineTheme(theme) || theme === "preprint" || theme === "open_access";
+  isMagazineTheme(theme) || theme === "preprint" || theme === "open_access" || isBookTheme(theme);
 
 /** Font size, if set, and the page's text height (used to fit images and diagrams). */
 function layoutCss(options: DocumentOptions, margin: Margins): string {
@@ -295,6 +309,7 @@ export async function renderDocument(
   const themeCss = themeStylesheets(options.theme);
   const extraCss = options.css.map(readStylesheet);
 
+  const book = isBookTheme(options.theme);
   const md = renderMarkdown(frontMatter.body, {
     baseDir,
     lang: options.lang,
@@ -302,6 +317,7 @@ export async function renderDocument(
     hyphenate: paged && options.justify ? options.lang : undefined,
     figures: ARTICLE_THEMES.has(options.theme) || isMagazineTheme(options.theme),
     captions: ARTICLE_THEMES.has(options.theme),
+    chapters: book,
     numberSections: options.numberSections
       ? options.theme === "open_access"
         ? "dotted"
@@ -313,11 +329,23 @@ export async function renderDocument(
     ...md.diagnostics,
   ];
   const notes: Note[] = [];
-  const title = options.title ?? md.title ?? path.parse(input).name;
+  // A book's first "# Título" is a chapter, not the book's title.
+  const title = options.title ?? (book ? undefined : md.title) ?? path.parse(input).name;
 
   // Table of contents: at the [[toc]] marker, or at the start with --toc.
   let body = md.html;
-  const toc = buildToc(md.headings, options.tocDepth, strings(options.lang).toc);
+  const bookContents = book
+    ? bookToc({
+        headings: md.headings,
+        chapters: md.chapters,
+        depth: options.tocDepth,
+        lang: options.lang,
+        pages: paged,
+      })
+    : undefined;
+  const toc =
+    bookContents?.html ?? buildToc(md.headings, options.tocDepth, strings(options.lang).toc);
+  const tocShown = md.hasTocMarker || options.toc;
   if (md.hasTocMarker) {
     body = body.replace(tocPlaceholder(md.nonce), () => toc);
   } else if (options.toc) {
@@ -327,13 +355,18 @@ export async function renderDocument(
   // Mermaid needs a real DOM to lay out diagrams, also for HTML output.
   if (md.mermaid.length > 0) {
     const session = await browsers.get();
-    const width = contentWidthPx(options.pageSize, options.orientation === "landscape", margin);
+    // A book's diagrams take the text column, or with `wide` the text and side columns.
+    const columns = book ? bookColumnsPx(options, margin) : undefined;
+    const width =
+      columns?.text ??
+      contentWidthPx(options.pageSize, options.orientation === "landscape", margin);
     const theme = effectiveMermaidTheme(options);
     const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
     const landscape = options.orientation === "landscape";
     const results = await renderMermaid(session, md.mermaid, {
       theme,
       widthPx: width,
+      wideWidthPx: columns?.wide,
       fontPx,
       // Same limit as the print stylesheet: the page's text height minus 6 mm.
       pageHeightPx: paged
@@ -364,7 +397,8 @@ export async function renderDocument(
   }
 
   const watermark = paged ? watermarks(options, margin) : "";
-  const showTitle = options.title !== undefined;
+  const bookFirstPages = book ? bookFront(options) : undefined;
+  const showTitle = book ? bookFirstPages !== undefined : options.title !== undefined;
   const magazine = isMagazineTheme(options.theme)
     ? magazinePage({
         options,
@@ -416,7 +450,7 @@ export async function renderDocument(
     abstract: options.abstract,
     keywords: options.keywords,
     showTitle,
-    titleHtml: openAccess?.front,
+    titleHtml: openAccess?.front ?? bookFirstPages,
     authors: options.authors,
     headerClass: magazine?.headerClass,
     themeCss,
@@ -429,6 +463,7 @@ export async function renderDocument(
       ...(magazine ? [magazine.css] : []),
       ...(preprint ? [preprint] : []),
       ...(openAccess ? [openAccess.css] : []),
+      ...(book ? [bookPage({ options, margin, chapters: md.chapters })] : []),
     ],
     extraCss,
   });
@@ -439,7 +474,8 @@ export async function renderDocument(
     ...(options.theme.endsWith(".css") ? [options.theme] : []),
     ...options.css,
   ];
-  return { html, title, diagnostics, notes, options, configFile, dependencies };
+  const pageTargets = tocShown ? (bookContents?.targets ?? []) : [];
+  return { html, title, diagnostics, notes, options, configFile, dependencies, pageTargets };
 }
 
 /** Read a Markdown file and write it as a self-contained HTML document or a PDF. */
@@ -467,7 +503,7 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
       );
       const pageLook = headerFooterStyle(options.theme);
       const session = await browsers.get();
-      const { pdf, blocked } = await session.printPdf(doc.html, {
+      const printOptions: PrintOptions = {
         format: options.pageSize,
         landscape: options.orientation === "landscape",
         margin: ownPage ? { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" } : margin,
@@ -480,7 +516,20 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
         allowRemote: convert.allowRemote,
         textWidthPx: textWidthPx(options.pageSize, options.orientation === "landscape", margin),
         cleanSoftHyphens: options.justify,
-      });
+      };
+      let { pdf, blocked } = await session.printPdf(doc.html, printOptions);
+      // A book's contents: print once to find each chapter's page, then again with them.
+      if (doc.pageTargets.length > 0) {
+        const { destinationPages } = await import("./render/paginate.js");
+        const filled = fillPageNumbers(doc.html, await destinationPages(pdf));
+        for (const id of filled.missing) {
+          doc.diagnostics.push({
+            severity: "warning",
+            message: `contents: the page of "${id}" was not found`,
+          });
+        }
+        ({ pdf, blocked } = await session.printPdf(filled.html, printOptions));
+      }
       for (const url of blocked) {
         const hint = /^https?:/i.test(url) ? " (use --allow-remote to download it)" : "";
         doc.diagnostics.push({

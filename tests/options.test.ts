@@ -247,3 +247,45 @@ describe("headerFooterSpaceWarnings", () => {
     expect(headerFooterSpaceWarnings(margins("2mm", "2mm"), false, false)).toEqual([]);
   });
 });
+
+describe("popular_science options", () => {
+  it("sets the book's page, type and contents by default", () => {
+    expect(mergeOptions({ theme: "popular_science" })).toMatchObject({
+      pageSize: "Letter",
+      margin: "24mm 22.9mm 26mm 24mm",
+      fontSize: "10.25pt",
+      font: "inter",
+      justify: true,
+      tocDepth: 1,
+      mermaidTheme: "neutral",
+    });
+  });
+
+  it("reads the book's front matter fields", () => {
+    const raw = {
+      theme: "popular_science",
+      publisher: "Editorial",
+      edition: "Primera edición",
+      isbn: 9780000000000,
+      copyright: "© 2026",
+      credits: "Diseño: A.",
+      dedication: "A B.",
+      "running-title": "Corto",
+      "accent-secondary": "#e4572e",
+    };
+    expect(normalizeOptions(raw, "fm", "/")).toEqual({
+      theme: "popular_science",
+      publisher: "Editorial",
+      edition: "Primera edición",
+      isbn: "9780000000000",
+      copyright: "© 2026",
+      credits: "Diseño: A.",
+      dedication: "A B.",
+      runningTitle: "Corto",
+      accentSecondary: "#e4572e",
+    });
+    expect(() => normalizeOptions({ accentSecondary: "not a colour!" }, "fm", "/")).toThrow(
+      OptionsError,
+    );
+  });
+});
