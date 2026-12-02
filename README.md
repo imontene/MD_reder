@@ -568,7 +568,10 @@ El código, [MIT](LICENSE). Las portadas de revista que trae el paquete (`tech_m
 distribuyen bajo [CC BY-NC-ND 4.0](tech_magazine/LICENSE.md), con uso no comercial y sin
 modificarlas; para tu propia revista, pon tus portadas en una carpeta `tech_magazine/` junto al
 `.md`. Manrope, Inter, JetBrains Mono, STIX Two Text, Newsreader, Fraunces, CMU (Computer
-Modern Unicode) y Source Serif 4 se distribuyen bajo
-la [SIL Open Font License 1.1](https://openfontlicense.org); los ejecutables incluyen
+Modern Unicode), Source Serif 4 y Literata se distribuyen bajo
+la [SIL Open Font License 1.1](https://openfontlicense.org); Literata va en el repositorio como
+instancias estáticas ([`src/assets/fonts/literata/`](src/assets/fonts/literata/), generadas por
+[`scripts/fonts/literata.py`](scripts/fonts/literata.py)). El perfil de color
+[`sRGB-v2-magic.icc`](src/assets/icc/) es de dominio público (CC0). Los ejecutables incluyen
 `THIRD-PARTY-NOTICES.txt` con las licencias de todos los componentes y
 `LICENSE-tech_magazine.md` con la de las portadas.

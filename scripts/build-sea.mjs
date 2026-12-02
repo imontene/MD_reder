@@ -75,7 +75,8 @@ if (process.platform === "darwin") args.push("--macho-segment-name", "NODE_SEA")
 execFileSync(process.execPath, args, { stdio: "inherit" });
 if (process.platform === "darwin") execFileSync("codesign", ["--sign", "-", exe]);
 
-// 4. Licenses of everything shipped inside the executable (production dependencies).
+// 4. Licenses of everything shipped inside the executable: production dependencies, then the
+// fonts and profiles of src/assets.
 const listing = execFileSync("npm", ["ls", "--omit=dev", "--all", "--parseable"], {
   cwd: root,
   encoding: "utf8",
@@ -92,10 +93,23 @@ for (const dir of listing.split(/\r?\n/).filter(Boolean).slice(1).sort()) {
   const text = licenseFile ? readFileSync(path.join(dir, licenseFile), "utf8").trim() : "";
   notices.push(`${id} (${pkg.license ?? "see package"})\n\n${text}`);
 }
+// Fonts and colour profiles kept in this repository rather than installed from npm.
+const VENDORED = [
+  [
+    "Literata 3.103, static instances (src/assets/fonts/literata)",
+    "OFL-1.1",
+    "fonts/literata/OFL.txt",
+  ],
+  ["sRGB-v2-magic.icc, Compact-ICC-Profiles (src/assets/icc)", "CC0-1.0", "icc/LICENSE"],
+];
+for (const [name, license, file] of VENDORED) {
+  const text = readFileSync(path.join(root, "src", "assets", file), "utf8").trim();
+  notices.push(`${name} (${license})\n\n${text}`);
+}
 const noticesFile = path.join(outDir, "THIRD-PARTY-NOTICES.txt");
 writeFileSync(
   noticesFile,
-  "mdrender bundles the following packages and fonts.\n\n" +
+  "mdrender bundles the following packages, fonts and colour profiles.\n\n" +
     notices.join(`\n\n${"=".repeat(78)}\n\n`) +
     "\n",
 );

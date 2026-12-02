@@ -55,21 +55,21 @@ Fuera de alcance (posibles versiones futuras):
 
 ### 2.1 Lo que ya existe en el código (2.18.0)
 
-| Pieza existente                            | Archivo                                                      | Uso en el tema nuevo                                                        |
-| ------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Temas integrados y sus valores por defecto | `src/options.ts` (`BUILTIN_THEMES`, `THEME_DEFAULTS`)        | Registrar `popular_science`                                                 |
-| Página dibujada por la hoja de estilos     | `src/render/page-css.ts`, `drawsOwnPage` en `src/convert.ts` | Márgenes, cabeceras y folios por CSS; páginas con nombre por capítulo       |
-| Figuras desde imágenes solas, `#wide`      | `src/markdown/figures.ts`                                    | Figuras con leyenda lateral; `#wide` para las que ocupan la columna lateral |
-| Leyendas `Table:` y `**Tabla 1.**`         | `src/markdown/captions.ts`                                   | Leyendas de tablas y diagramas                                              |
-| Avisos de GitHub                           | `src/markdown/alerts.ts`                                     | Recuadros y elementos de la columna lateral (sección 5.2)                   |
-| `[[backmatter]]` y secciones               | `src/markdown/sections.ts`                                   | Capítulos finales sin número                                                |
-| Índice `[[toc]]`                           | `src/markdown/toc.ts`                                        | Índice de capítulos, con números de página (sección 6.4)                    |
-| Notas al pie                               | `markdown-it-footnote`                                       | Base de las notas por capítulo (sección 5.3)                                |
-| Partición de palabras y limpieza           | `src/markdown/hyphenate.ts`, `SOFT_HYPHEN_CLEANUP`           | Texto justificado, como en el prototipo                                     |
-| Impresión con Chromium                     | `src/render/browser.ts` (`printPdf`)                         | Las pasadas de composición (6.4 y 7.2)                                      |
-| Color de acento                            | opción `accent` (`open_access`)                              | Acento del libro                                                            |
-| Inter                                      | paquete `inter-ui` (ya es dependencia)                       | Fuente de apoyo, con todos sus pesos y cursivas                             |
-| Avisos de licencias                        | `scripts/build-sea.mjs`                                      | Incluir el OFL de Literata (sección 4)                                      |
+| Pieza existente                            | Archivo                                                                                                                           | Uso en el tema nuevo                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Temas integrados y sus valores por defecto | `src/options.ts` (`BUILTIN_THEMES`, `THEME_DEFAULTS`)                                                                             | Registrar `popular_science`                                                 |
+| Página dibujada por la hoja de estilos     | `src/render/page-css.ts`, `drawsOwnPage` en `src/convert.ts`                                                                      | Márgenes, cabeceras y folios por CSS; páginas con nombre por capítulo       |
+| Figuras desde imágenes solas, `#wide`      | `src/markdown/figures.ts`                                                                                                         | Figuras con leyenda lateral; `#wide` para las que ocupan la columna lateral |
+| Leyendas `Table:` y `**Tabla 1.**`         | `src/markdown/captions.ts`                                                                                                        | Leyendas de tablas y diagramas                                              |
+| Avisos de GitHub                           | `src/markdown/alerts.ts`                                                                                                          | Recuadros y elementos de la columna lateral (sección 5.2)                   |
+| `[[backmatter]]` y secciones               | `src/markdown/sections.ts`                                                                                                        | Capítulos finales sin número                                                |
+| Índice `[[toc]]`                           | `src/markdown/toc.ts`                                                                                                             | Índice de capítulos, con números de página (sección 6.4)                    |
+| Notas al pie                               | `markdown-it-footnote`                                                                                                            | Base de las notas por capítulo (sección 5.3)                                |
+| Partición de palabras y limpieza           | `src/markdown/hyphenate.ts`, `SOFT_HYPHEN_CLEANUP`                                                                                | Texto justificado, como en el prototipo                                     |
+| Impresión con Chromium                     | `src/render/browser.ts` (`printPdf`)                                                                                              | Las pasadas de composición (6.4 y 7.2)                                      |
+| Color de acento                            | opción `accent` (`open_access`)                                                                                                   | Acento del libro                                                            |
+| Inter                                      | Ya está (`inter-ui`): el tema usa 400, 600 y 700 con sus cursivas, todos en `INTER_FACES`, así que Chromium no sintetiza ninguno. |
+| Avisos de licencias                        | `scripts/build-sea.mjs`                                                                                                           | Incluir el OFL de Literata (sección 4)                                      |
 
 ### 2.2 Lo que enseñó el prototipo
 
@@ -200,16 +200,16 @@ siempre de `title` y nunca del primer `# Título`, que es un capítulo. Sin `tit
 
 ## 4. Fase 0: dependencias, fuentes y licencias
 
-| Tarea                 | Detalle                                                                                                                                                                                                                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Literata estática     | Guardar en `src/assets/fonts/literata/` los `woff2` del prototipo: Text 400, 400 cursiva, 600 y 600 cursiva (opsz 12), Small 400 y 400 cursiva (opsz 9), Display 600 y 400 cursiva. Ampliar el subconjunto a latín extendido A (portugués, francés, alemán, catalán) además de griego y símbolos. Unos 500 KB en total. |
-| Script de las fuentes | `scripts/fonts/literata.py`: descarga los originales variables de Google Fonts, crea las instancias con `fontTools.varLib.instancer` y las recorta con `pyftsubset`, conservando todas las funciones tipográficas. Se ejecuta a mano, no en la compilación, y documenta de dónde salen los archivos.                    |
-| Licencia de Literata  | `OFL.txt` junto a las fuentes. Literata no tiene nombre reservado, así que las instancias pueden llamarse Literata.                                                                                                                                                                                                     |
-| Inter                 | Ya está (`inter-ui`). Agregar al manifiesto las cursivas y los pesos que falten (Medium, SemiBoldItalic, BoldItalic), para que Chromium no los sintetice.                                                                                                                                                               |
-| Biblioteca PDF        | Agregar `pdf-lib` (MIT) para leer los destinos de la primera pasada y para el posproceso PDF/X-4. Evaluar antes la variante mantenida `@cantoo/pdf-lib`, con la misma interfaz. pdf-lib solo se usa con este tema, así que se carga de forma diferida.                                                                  |
-| Perfil sRGB           | Un perfil ICC sRGB de libre distribución (sRGB v2 del ICC, unos 3 KB) en `src/assets/icc/`, con su licencia, para declarar el color RGB del PDF/X-4.                                                                                                                                                                    |
-| Avisos de licencias   | `scripts/build-sea.mjs`: las fuentes y el perfil guardados en el repositorio no vienen de un paquete npm. Agregar sus avisos a `THIRD-PARTY-NOTICES.txt` desde sus archivos de licencia.                                                                                                                                |
-| README                | Licencias de Literata y del perfil sRGB.                                                                                                                                                                                                                                                                                |
+| Tarea                 | Detalle                                                                                                                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Literata estática     | Guardar en `src/assets/fonts/literata/` los `woff2` del prototipo: Text 400, 400 cursiva, 600 y 600 cursiva (opsz 12), Small 400 y 400 cursiva (opsz 9), Display 600 (opsz 72) y 400 cursiva (opsz 30). Subconjunto: latín (básico y extendido A y B), griego y símbolos. Unos 465 KB en total.      |
+| Script de las fuentes | `scripts/fonts/literata.py`: descarga los originales variables de Google Fonts, crea las instancias con `fontTools.varLib.instancer` y las recorta con `pyftsubset`, conservando todas las funciones tipográficas. Se ejecuta a mano, no en la compilación, y documenta de dónde salen los archivos. |
+| Licencia de Literata  | `OFL.txt` junto a las fuentes. Literata no tiene nombre reservado, así que las instancias pueden llamarse Literata.                                                                                                                                                                                  |
+| Inter                 | Ya está (`inter-ui`). Agregar al manifiesto las cursivas y los pesos que falten (Medium, SemiBoldItalic, BoldItalic), para que Chromium no los sintetice.                                                                                                                                            |
+| Biblioteca PDF        | `pdf-lib` 1.17.1 (MIT) para leer los destinos de la primera pasada y para el posproceso PDF/X-4. Se descartó `@cantoo/pdf-lib`, que trae dependencias que el proyecto no necesita. pdf-lib solo se usa con este tema, así que se carga de forma diferida.                                            |
+| Perfil sRGB           | `sRGB-v2-magic.icc` (736 bytes) de Compact-ICC-Profiles, de dominio público (CC0), en `src/assets/icc/` con su licencia, para declarar el color RGB del PDF/X-4.                                                                                                                                     |
+| Avisos de licencias   | `scripts/build-sea.mjs`: las fuentes y el perfil guardados en el repositorio no vienen de un paquete npm. Agregar sus avisos a `THIRD-PARTY-NOTICES.txt` desde sus archivos de licencia.                                                                                                             |
+| README                | Licencias de Literata y del perfil sRGB.                                                                                                                                                                                                                                                             |
 
 **Aceptación:** `npm run build:exe` incluye las fuentes y el perfil; `THIRD-PARTY-NOTICES.txt`
 contiene el OFL de Literata; un PDF de prueba con las ocho variantes de Literata no tiene fuentes
@@ -532,4 +532,19 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
 ## 13. Estado
 
 - Prototipo de pantalla terminado (2 de diciembre de 2026), en `docs/prototipos/popular_science/`.
-- Plan pendiente de aprobación. La implementación no ha empezado.
+- Fase 0 terminada (2 de diciembre de 2026):
+  - Literata 3.103 en `src/assets/fonts/literata/`: las ocho instancias, unos 465 KB, generadas
+    por `scripts/fonts/literata.py`, que comprueba el SHA-256 de los originales y produce
+    siempre los mismos archivos. Cada instancia tiene su nombre PostScript
+    (`LiterataText-SemiBold`, `LiterataSmall-Italic`…). El subconjunto ya cubría latín
+    extendido A y B, griego y símbolos.
+  - Inter no necesitó cambios: el tema usa 400, 600 y 700 con sus cursivas, que ya estaban en
+    `INTER_FACES`. El prototipo declaraba Medium pero no lo usa.
+  - `pdf-lib` 1.17.1, elegida sobre `@cantoo/pdf-lib` porque esta trae dependencias que el
+    proyecto no necesita (`culori`, `node-html-better-parser`). Comprobado que lee los destinos
+    con nombre de un PDF de Chromium.
+  - Perfil `sRGB-v2-magic.icc` (736 bytes, CC0) de Compact-ICC-Profiles en `src/assets/icc/`, en
+    lugar del sRGB del ICC: es de dominio público y no exige reproducir una licencia.
+  - `popularScienceFontFaceCss()` en `src/render/fonts.ts`, con sus pruebas: CSS autocontenido
+    y PDF con las ocho fuentes como TrueType, sin Type 3.
+  - `THIRD-PARTY-NOTICES.txt` del ejecutable incluye el OFL de Literata y la licencia del perfil.

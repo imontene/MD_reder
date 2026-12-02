@@ -4,6 +4,9 @@ import { deflateSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import { convertFile } from "../src/convert.js";
+import { LITERATA_FACES } from "../src/assets.js";
+import { BrowserSession } from "../src/render/browser.js";
+import { popularScienceFontFaceCss } from "../src/render/fonts.js";
 import { browserRequired, fixture, tempDir, testBrowser } from "./helpers.js";
 
 const browser = testBrowser();
@@ -206,6 +209,40 @@ describe.skipIf(!browser && !browserRequired)("PDF rendering", () => {
     const { info } = (await doc.getMetadata()) as { info: { Title?: string } };
     await close();
     expect(info.Title).toBe("Documento de prueba");
+  });
+});
+
+describe.skipIf(!browser && !browserRequired)("Literata", () => {
+  it("embeds each static instance as TrueType, never as Type 3", async () => {
+    const samples = LITERATA_FACES.map(
+      ({ family, weight, style }) =>
+        `<p style="font-family: '${family}'; font-weight: ${weight}; font-style: ${style}">` +
+        `Capítulo 1912 <span style="font-variant: small-caps">versalitas</span> αβγ</p>`,
+    ).join("");
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+      ${popularScienceFontFaceCss()}
+      body { font-synthesis: none; font-variant-numeric: oldstyle-nums; }
+      </style></head><body>${samples}</body></html>`;
+    const session = await BrowserSession.open(browser!);
+    try {
+      const raw = Buffer.from((await session.printPdf(html, {})).pdf).toString("latin1");
+      for (const name of [
+        "LiterataText-Regular",
+        "LiterataText-Italic",
+        "LiterataText-SemiBold",
+        "LiterataText-SemiBoldItalic",
+        "LiterataSmall-Regular",
+        "LiterataSmall-Italic",
+        "LiterataDisplay-SemiBold",
+        "LiterataDisplay-Italic",
+      ]) {
+        expect(raw).toMatch(new RegExp(`/BaseFont /[A-Z]{6}\\+${name}\\b`));
+      }
+      expect(raw).not.toMatch(/\/Subtype\s*\/Type3/);
+      expect(raw).not.toMatch(SYSTEM_FONT);
+    } finally {
+      await session.close();
+    }
   });
 });
 

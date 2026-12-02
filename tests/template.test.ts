@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fontFaceCss, fontStack, serifFontFaceCss } from "../src/render/fonts.js";
+import {
+  fontFaceCss,
+  fontStack,
+  popularScienceFontFaceCss,
+  serifFontFaceCss,
+} from "../src/render/fonts.js";
 import {
   buildHtmlDocument,
   builtinThemeCss,
@@ -48,6 +53,32 @@ describe("fontFaceCss", () => {
     expect(urls.length).toBeGreaterThan(6);
     for (const url of urls) expect(url).toMatch(/^data:font\/woff2;base64,/);
     expect(css).not.toContain("font-display: swap");
+  });
+});
+
+describe("popularScienceFontFaceCss", () => {
+  const css = popularScienceFontFaceCss();
+
+  it("embeds Literata at its three optical sizes, each weight and italic it uses", () => {
+    const faces = [
+      ...css.matchAll(/font-family: "([^"]+)";\s+font-style: (\w+);\s+font-weight: (\d+);/g),
+    ];
+    expect(faces.map(([, family, style, weight]) => `${family} ${weight} ${style}`)).toEqual([
+      "Literata Text 400 normal",
+      "Literata Text 400 italic",
+      "Literata Text 600 normal",
+      "Literata Text 600 italic",
+      "Literata Small 400 normal",
+      "Literata Small 400 italic",
+      "Literata Display 600 normal",
+      "Literata Display 400 italic",
+    ]);
+  });
+
+  it("is fully self-contained", () => {
+    const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]!);
+    expect(urls).toHaveLength(8);
+    for (const url of urls) expect(url).toMatch(/^data:font\/woff2;base64,d09GMg/);
   });
 });
 
