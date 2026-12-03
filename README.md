@@ -563,8 +563,14 @@ flowchart LR
 ```
 ````
 
-- **Lucide** viene incluida: sus más de 2 000 íconos, por nombre, en
-  [lucide.dev/icons](https://lucide.dev/icons) (`lucide:database`, `lucide:chart-line`…).
+- **Colecciones incluidas:**
+
+  | Colección    | Íconos  | Para qué                                                                           | Ejemplo                    |
+  | :----------- | :------ | :--------------------------------------------------------------------------------- | :------------------------- |
+  | `lucide`     | 2 000 + | De uso general; nombres en inglés, en [lucide.dev/icons](https://lucide.dev/icons) | `lucide:database`          |
+  | `imma-chess` | 12      | Las piezas de ajedrez, blancas (línea) y negras (rellenas)                         | `imma-chess:caballo-negro` |
+  | `imma-ia`    | 36      | Redes neuronales, búsqueda, entrenamiento y evaluación                             | `imma-ia:busqueda-mcts`    |
+
 - **Colecciones propias**: cada archivo `.json` de la carpeta `iconos/` junto al `.md` es una
   colección en el formato de [Iconify](https://iconify.design/docs/types/iconify-json.html)
   (el de [`@iconify-json/*`](https://www.npmjs.com/search?q=%40iconify-json)), y su `prefix` es
@@ -646,8 +652,10 @@ distribuyen bajo [CC BY-NC-ND 4.0](tech_magazine/LICENSE.md), con uso no comerci
 modificarlas; para tu propia revista, pon tus portadas en una carpeta `tech_magazine/` junto al
 `.md`. Manrope, Inter, JetBrains Mono, STIX Two Text, Newsreader, Fraunces, CMU (Computer
 Modern Unicode) y Source Serif 4 se distribuyen bajo
-la [SIL Open Font License 1.1](https://openfontlicense.org), y los íconos de
-[Lucide](https://lucide.dev), bajo la [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE);
+la [SIL Open Font License 1.1](https://openfontlicense.org); los íconos de
+[Lucide](https://lucide.dev), bajo la [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE),
+y las colecciones `imma-chess` e `imma-ia` (`iconos/`), bajo la [Apache 2.0](iconos/LICENSE);
 los ejecutables incluyen
 `THIRD-PARTY-NOTICES.txt` con las licencias de todos los componentes y
-`LICENSE-tech_magazine.md` con la de las portadas.
+`LICENSE-tech_magazine.md` con la de las portadas y `LICENSE-iconos.txt` con la de esas
+colecciones.

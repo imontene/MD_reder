@@ -213,7 +213,8 @@ const GRADIENT_SHAPES = [
 export const FILL_PROBE_STEP = `(svg) => {
   const solid = (fill) => /^rgb\\(|^rgba\\((?![^)]*,\\s*0\\))/.test(fill);
   for (const shape of svg.querySelectorAll(${JSON.stringify(GRADIENT_SHAPES)})) {
-    if (shape.closest(".cluster")) continue;
+    // Subgraphs have their own finish; an icon before a label's text keeps its own colours.
+    if (shape.closest(".cluster, .label-icon")) continue;
     const fill = getComputedStyle(shape).fill;
     if (solid(fill)) shape.setAttribute("${FILL_ATTR}", fill);
   }

@@ -9,9 +9,10 @@
  * `http://…`, a word before a colon that names no collection) stays as written.
  *
  * Collections are Iconify JSON files (`{ prefix, icons, aliases?, width?, height? }`); a
- * collection's name is its `prefix`. Lucide ships with mdrender; the `.json` files in the folder
- * `iconos/` next to the document add the author's own, and one with the prefix of a shipped
- * collection replaces it.
+ * collection's name is its `prefix`. Three ship with mdrender (assets.ts, SHIPPED_ICONS): Lucide,
+ * and the author's `imma-chess` and `imma-ia`. The `.json` files in the folder `iconos/` next to
+ * the document add the document's own, and one with the prefix of a shipped collection
+ * replaces it.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -46,6 +47,42 @@ export interface IconPack {
 
 /** The document's own collections: the `.json` files of this folder, next to it. */
 export const ICON_FOLDER = "iconos";
+
+/**
+ * Runs in Mermaid's page (as source text), on a pack before it is registered: gives each drawing
+ * element of each icon its own colours and line as inline styles that win over the diagram's
+ * (Mermaid fills every path of a label's icon, as Font Awesome's are solid, and paints a node's
+ * circles and paths with the node's colours). They are worked out from the attributes the icon
+ * carries, on the element or on a group around it; with none, the fill is the text's colour.
+ */
+export const ICON_STYLES = `(pack) => {
+  const PROPS = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
+    "stroke-miterlimit", "stroke-dasharray", "fill-rule", "opacity", "fill-opacity", "stroke-opacity"];
+  const DEFAULTS = { fill: "currentColor", stroke: "none", "stroke-width": "1" };
+  const SHAPES = "path, circle, ellipse, rect, line, polyline, polygon";
+  const NS = "http://www.w3.org/2000/svg";
+  const icons = {};
+  for (const [name, icon] of Object.entries(pack.icons)) {
+    const doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + icon.body + "</svg>", "image/svg+xml");
+    const root = doc.documentElement;
+    if (doc.querySelector("parsererror")) { icons[name] = icon; continue; }
+    for (const el of root.querySelectorAll(SHAPES)) {
+      const style = [];
+      for (const prop of PROPS) {
+        let value;
+        for (let at = el; at && at !== root && value === undefined; at = at.parentElement)
+          if (at.hasAttribute(prop)) value = at.getAttribute(prop);
+        value ??= DEFAULTS[prop];
+        if (value !== undefined) style.push(prop + ": " + value + " !important");
+      }
+      style.push("filter: none !important");
+      el.setAttribute("style", style.join("; "));
+    }
+    const s = new XMLSerializer();
+    icons[name] = { ...icon, body: [...root.childNodes].map((n) => s.serializeToString(n)).join("") };
+  }
+  return { ...pack, icons };
+}`;
 
 /** An icon sits on the text's baseline, a little apart from the words after it. */
 export const ICON_CSS = " .label-icon { vertical-align: -0.15em; margin-right: 0.3em; }";

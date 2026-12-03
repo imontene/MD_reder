@@ -6,7 +6,9 @@
   `database` delante de «Datos», a la altura de la letra, en su color y como dibujo vectorial,
   en la disposición clásica y en la inteligente. Sin conexión: los íconos van dentro de
   mdrender.
-  - **Lucide** viene incluida (más de 2 000 íconos, licencia ISC).
+  - **Tres colecciones incluidas:** Lucide (más de 2 000 íconos de uso general, licencia ISC),
+    `imma-chess` (las 12 piezas de ajedrez) e `imma-ia` (36 íconos de redes neuronales,
+    búsqueda, entrenamiento y evaluación), las dos del autor, con licencia Apache 2.0.
   - **Colecciones propias:** los archivos `.json` en formato Iconify de la carpeta `iconos/`
     junto al documento. Se pueden usar varias a la vez.
   - Lo que solo se parece (`10:30`, `http://…`) queda como está. Un ícono que no existe en una

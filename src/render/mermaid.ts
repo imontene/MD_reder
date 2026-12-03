@@ -16,7 +16,13 @@ import {
 import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
-import { ICON_CSS, iconCollections, withIcons, type IconCollection } from "./mermaid-icons.js";
+import {
+  ICON_CSS,
+  ICON_STYLES,
+  iconCollections,
+  withIcons,
+  type IconCollection,
+} from "./mermaid-icons.js";
 import {
   BRIDGES_STEP,
   CLEAR_LABELS_STEP,
@@ -276,12 +282,17 @@ export async function renderMermaid(
   const iconCss = icons.pack ? ICON_CSS : "";
   const withPack = async (p: Page) => {
     if (icons.pack)
-      await p.evaluate((pack: unknown) => {
-        const { mermaid } = globalThis as unknown as {
-          mermaid: { registerIconPacks(packs: { name: string; icons: unknown }[]): void };
-        };
-        mermaid.registerIconPacks([{ name: "fak", icons: pack }]);
-      }, icons.pack);
+      await p.evaluate(
+        (pack: unknown, styles: string) => {
+          const { mermaid } = globalThis as unknown as {
+            mermaid: { registerIconPacks(packs: { name: string; icons: unknown }[]): void };
+          };
+          const own = (0, eval)(styles) as (pack: unknown) => unknown;
+          mermaid.registerIconPacks([{ name: "fak", icons: own(pack) }]);
+        },
+        icons.pack,
+        ICON_STYLES,
+      );
     return p;
   };
   const page = await withPack(

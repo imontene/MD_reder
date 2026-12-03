@@ -148,8 +148,15 @@ export const SERIF_STYLESHEETS = [
 ];
 export const KATEX_CSS = "katex/dist/katex.min.css";
 export const MERMAID_JS = "mermaid/dist/mermaid.min.js";
-/** Icon collections that ship with mdrender (Iconify JSON; render/mermaid-icons.ts). */
-export const SHIPPED_ICONS = ["@iconify-json/lucide/icons.json"];
+/**
+ * Icon collections that ship with mdrender (Iconify JSON; render/mermaid-icons.ts): Lucide (ISC)
+ * and the author's own in iconos/ (Apache 2.0, iconos/LICENSE).
+ */
+export const SHIPPED_ICONS = [
+  "@iconify-json/lucide/icons.json",
+  "mdrender/iconos/imma-chess.json",
+  "mdrender/iconos/imma-ia.json",
+];
 export const THEMES = [
   "mdrender/assets/theme.css",
   "mdrender/assets/theme-dark.css",

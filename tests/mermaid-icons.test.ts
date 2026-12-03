@@ -25,8 +25,19 @@ describe("withIcons", () => {
   const { collections } = iconCollections();
   const own = new Map([...collections, ["mio", OWN]]);
 
-  it("ships Lucide", () => {
+  it("ships Lucide, imma-chess and imma-ia, all in the text's colour", () => {
+    expect([...collections.keys()]).toEqual(["lucide", "imma-chess", "imma-ia"]);
     expect(collections.get("lucide")?.icons.database?.body).toContain("currentColor");
+    expect(Object.keys(collections.get("imma-chess")!.icons)).toHaveLength(12);
+    expect(Object.keys(collections.get("imma-ia")!.icons)).toHaveLength(36);
+    for (const prefix of ["imma-chess", "imma-ia"]) {
+      const c = collections.get(prefix)!;
+      expect(c.width).toBe(24);
+      for (const icon of Object.values(c.icons)) expect(icon.body).toContain("currentColor");
+    }
+    expect(withIcons(['A["imma-chess:rey-negro Jaque"]'], collections).sources[0]).toBe(
+      'A["fak:fa-imma-chess--rey-negro Jaque"]',
+    );
   });
 
   it("rewrites a known icon for Mermaid and packs only the icons used", () => {
@@ -117,6 +128,10 @@ describe.skipIf(!browser && !browserRequired)("icons in a converted document", (
         const icons = doc.html.match(/<svg[^>]*class="label-icon"/g) ?? [];
         expect(icons).toHaveLength(2);
         expect(doc.html).not.toMatch(/lucide:database|mio:peon|fak:fa-/);
+        // A line icon keeps its lines: no fill, the text's colour; no node gradient on it.
+        const icon = /<svg[^>]*class="label-icon"[^>]*>([\s\S]*?)<\/svg>/.exec(doc.html)![1]!;
+        expect(icon).toMatch(/style="fill: none !important; stroke: currentColor !important/);
+        expect(icon).not.toMatch(/url\(#/);
         expect(doc.html).toContain("lucide:no-existe");
         expect(doc.diagnostics.map((d) => d.message)).toContain(
           'no icon "no-existe" in the icon collection "lucide"; it stays as text',

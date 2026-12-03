@@ -41,7 +41,8 @@
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "tech_magazine"
+    "tech_magazine",
+    "iconos"
   ],
   "engines": {
     "node": ">=22.12"
