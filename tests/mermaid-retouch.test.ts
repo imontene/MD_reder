@@ -106,9 +106,13 @@ describe.skipIf(!browser && !browserRequired)("touches to the smart layout's dra
   });
 
   it("draws a short sign in a small circle", async () => {
-    expect((await draw(SIGN)).r).toBeLessThan(30);
-    // Classic keeps Mermaid's circle, sized to a label at least 120 px wide.
-    expect((await draw(SIGN, "classic")).r).toBeGreaterThan(80);
+    const smart = (await draw(SIGN)).r;
+    expect(smart).toBeLessThan(30);
+    // Classic keeps Mermaid's circle: since Mermaid 12.2 it fits the sign, with more room around
+    // it (r ≈ 27 px for a "+"; 93 px before, with every label at least 120 px wide).
+    const classic = (await draw(SIGN, "classic")).r;
+    expect(classic).toBeGreaterThan(smart + 4);
+    expect(classic).toBeLessThan(40);
   });
 
   it("moves an edge label off a node, along its edge", async () => {

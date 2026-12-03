@@ -7,9 +7,10 @@
  * - READING_ORDER: boxes and subgraphs that no edge joins to anything outside them take the
  *   places they already have in the order they are written, read top to bottom and left to
  *   right. Mermaid's layout places such islands in an order of its own.
- * - SMALL_SIGNS: a circle that holds a short sign ("+", "×") as small as its sign. Mermaid 12
- *   gives every label at least 120 px, so a "+" got a circle 186 px across; the edges that
- *   reach it are drawn on to its new border.
+ * - SMALL_SIGNS: a circle that holds a short sign ("+", "×") as small as its sign. Mermaid 12.1
+ *   gave every label at least 120 px, so a "+" got a circle 186 px across; since 12.2 the
+ *   circle fits the sign but leaves more room around it (54 px across, 40 px here). The edges
+ *   that reach it are drawn on to its new border.
  * - CLEAR_LABELS: an edge label that covers a node, a label or an arrow's tip slides along its
  *   edge to a free place.
  * - BRIDGES: where two edges cross, one leaps over the other with a small arc.
@@ -148,7 +149,7 @@ export const SMALL_SIGNS_STEP = `(svg) => {
     const fo = g.querySelector(":scope > g.label foreignObject");
     const text = (fo && fo.textContent || "").trim();
     if (!circle || !fo || !text || [...text].length > 3) continue;
-    // The sign's own glyphs (the label's box is at least 120 px wide).
+    // The sign's own glyphs (the label's box may be wider: 120 px at least in Mermaid 12.1).
     const walker = document.createTreeWalker(fo, NodeFilter.SHOW_TEXT);
     let glyphs = walker.nextNode();
     while (glyphs && !glyphs.textContent.trim()) glyphs = walker.nextNode();
