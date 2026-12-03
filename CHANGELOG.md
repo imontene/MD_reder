@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- **Mermaid 12.4.1** (antes 12.1.0), con KaTeX 0.18.10: corrige los dos avisos leves de
+  seguridad que quedaban, y `npm audit` queda sin vulnerabilidades. Pasó las pruebas de contrato
+  de la disposición inteligente. Lo único que cambia en el dibujo: en la disposición clásica, el
+  círculo de un signo corto («+», «×») se ajusta al signo y deja de medir 186 px; la disposición
+  inteligente lo sigue dejando un poco más ceñido.
+
 ## 3.1.0 — 2026-12-03
 
 Excepción a la regla de la 3.0.0: la disposición inteligente por omisión cambia el dibujo de

@@ -210,6 +210,8 @@ no chocan con los de Mermaid (`dagre`, `elk`, `swimlane`…).
   pasa al algoritmo, que no tienen garantía de estabilidad. `package.json` declara hoy
   `"mermaid": "^12.1.0"`, que acepta versiones menores nuevas. Se fija la versión exacta y se
   agregan pruebas de contrato (`mermaid-layout-contract.test.ts`, §7.1); toda actualización de Mermaid pasa por ellas.
+  Después de la 3.1.0 pasó de 12.1.0 a 12.4.1: las pruebas de contrato siguieron en verde, y solo cambió el
+  círculo de un signo corto en la disposición clásica (punto 2 de §5.8).
 
 ### 3.5 Compatibilidad con estilos futuros
 
@@ -859,8 +861,9 @@ candidato, antes de los marcos (§5.7) y de los degradados.
    El orden del texto es el número que Mermaid da a cada nodo (`flowchart-<id>-<n>`); el de un
    subgrafo, el de su primer nodo.
 
-2. **Signos pequeños** (`SMALL_SIGNS`). Mermaid 12 da a toda etiqueta un ancho mínimo de 120 px
-   (`flowchart.minNodeWidth`), y un «+» quedaba en un círculo de 186 px.
+2. **Signos pequeños** (`SMALL_SIGNS`). Mermaid 12.1 daba a toda etiqueta un ancho mínimo de
+   120 px (`flowchart.minNodeWidth`), y un «+» quedaba en un círculo de 186 px. Desde la 12.2 el
+   círculo se ajusta a la etiqueta, pero con más aire: 54 px para un «+», 40 px con el retoque.
 
    **Qué hace.** Un círculo con un signo corto (hasta tres caracteres) se reduce al tamaño de
    su signo:

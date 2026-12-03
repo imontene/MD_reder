@@ -86,7 +86,7 @@
     "markdown-it": "^15.0.3",
     "markdown-it-anchor": "^10.0.0",
     "markdown-it-footnote": "^4.0.0",
-    "mermaid": "12.1.0",
+    "mermaid": "12.4.1",
     "pdf-lib": "^1.17.1",
     "puppeteer-core": "^25.19.0",
     "tinyglobby": "^0.2.17",
