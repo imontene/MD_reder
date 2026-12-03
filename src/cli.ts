@@ -2,6 +2,7 @@ import { Command, CommanderError, Option } from "commander";
 import type { RenderSettings } from "./convert.js";
 import { setup } from "./browser/setup.js";
 import { formatReport, runDoctor } from "./doctor.js";
+import { runIcons } from "./icons.js";
 import { MdRenderError } from "./errors.js";
 import { ExitCode } from "./exit-codes.js";
 import { expandInputs, planOutputs } from "./inputs.js";
@@ -155,6 +156,7 @@ Commands:
   mdrender preview <file>  live HTML preview in the browser (see: mdrender preview --help)
   mdrender setup           download a headless Chrome if no browser is installed
   mdrender doctor          check the installation, browser and configuration
+  mdrender icons           icon collections for flowchart boxes (see: mdrender icons --help)
 
 Header/footer placeholders: {page} {pages} {title} {author} {date}; "|" separates
 left | center | right columns.
@@ -269,6 +271,34 @@ async function runDoctorCommand(argv: string[], io: Io): Promise<number> {
   return report.ok ? ExitCode.Ok : ExitCode.Usage;
 }
 
+function buildIconsProgram(io: Io): Command {
+  const program = new Command()
+    .name("mdrender icons")
+    .description(
+      "Icon collections a flowchart box can use (write collection:name before its text):\n" +
+        "the built-in ones and your own in iconos/. With a collection, its icons.",
+    )
+    .argument("[collection]", "list this collection's icons, e.g. imma-ia")
+    .option("-s, --search <text>", "find icons whose name holds the text")
+    .option("--catalog <file>", "draw the icons, each with what to write (.html or .pdf)")
+    .option("--dir <folder>", "folder whose iconos/ adds your own collections (default: .)")
+    .option("--browser <path>", "browser for a PDF catalogue (default: auto-detect)");
+  return configure(program, io);
+}
+
+async function runIconsCommand(argv: string[], io: Io): Promise<number> {
+  const program = buildIconsProgram(io);
+  const parsed = await parse(program, argv);
+  if (parsed !== undefined) return parsed;
+  const options = program.opts<{
+    search?: string;
+    catalog?: string;
+    dir?: string;
+    browser?: string;
+  }>();
+  return runIcons({ ...options, collection: program.args[0] }, io);
+}
+
 async function runPreview(argv: string[], io: Io, signal: AbortSignal): Promise<number> {
   const program = buildPreviewProgram(io);
   const parsed = await parse(program, argv);
@@ -322,6 +352,8 @@ export async function main(
     if (argv[0] === "preview") return await runPreview(argv.slice(1), io, signal);
     if (argv[0] === "setup") return await runSetup(argv.slice(1), io);
     if (argv[0] === "doctor") return await runDoctorCommand(argv.slice(1), io);
+    if (argv[0] === "icons" || argv[0] === "iconos")
+      return await runIconsCommand(argv.slice(1), io);
     return await runRender(argv, io, signal);
   } catch (error) {
     if (error instanceof MdRenderError) {

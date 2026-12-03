@@ -109,6 +109,9 @@ mdrender setup
 
 # Diagnóstico: instalación, navegador, configuración y una conversión de prueba
 mdrender doctor
+
+# Las colecciones de íconos para los diagramas, y sus íconos
+mdrender icons
 ```
 
 ### Si algo no funciona: `mdrender doctor`
@@ -582,6 +585,24 @@ flowchart LR
   proporción.
 - Lo que solo se parece (`10:30`, `http://…`, `nota:importante`) queda como está. Un nombre
   que no existe en una colección conocida (`lucide:no-existe`) también, con un aviso.
+
+**Qué colecciones e íconos hay: `mdrender icons`** (o `mdrender iconos`). Sin más, muestra las
+colecciones que puede usar un documento de la carpeta actual (las incluidas y las de su
+`iconos/`), con cuántos íconos tienen y su licencia:
+
+```bash
+mdrender icons                              # las colecciones
+mdrender icons imma-ia                      # los íconos de una, por categoría
+mdrender icons --search "rey negro"         # buscar por nombre: imma-chess:rey-negro
+mdrender icons --catalog iconos.html        # catálogo visual de todas (o .pdf para imprimirlo)
+mdrender icons imma-chess --catalog ajedrez.pdf
+```
+
+`--search` busca cada palabra al comienzo del nombre o de una de sus partes («red» encuentra
+`redo` y `red-densa`, no `credit-card`) y devuelve lo que hay que escribir en el diagrama. El
+catálogo dibuja cada ícono junto a su `coleccion:nombre`; en HTML tiene un cuadro para filtrar
+por nombre, y en PDF cada colección empieza en una página. `--dir <carpeta>` mira el `iconos/` de
+otra carpeta.
 
 Un título seguido de un diagrama o una imagen pasa con ellos a la página siguiente cuando no
 caben, en lugar de quedar solo al pie de la anterior.

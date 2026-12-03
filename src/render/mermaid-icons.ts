@@ -17,7 +17,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { SHIPPED_ICONS, readTextAsset } from "../assets.js";
+import { SHIPPED_ICONS, assetPath, readTextAsset, shippedIconInfo } from "../assets.js";
 
 /** An icon of an Iconify collection. */
 interface IconData {
@@ -35,6 +35,10 @@ export interface IconCollection {
   aliases?: Record<string, { parent: string } & Partial<IconData>>;
   width?: number;
   height?: number;
+  /** Name, author and licence, as Iconify writes them. */
+  info?: { name?: string; author?: { name?: string }; license?: { title?: string; spdx?: string } };
+  /** Groups of icon names, by title. */
+  categories?: Record<string, string[]>;
 }
 
 /** The pack Mermaid receives: Iconify JSON under the prefix `fak`. */
@@ -108,14 +112,28 @@ function isCollection(value: unknown): value is IconCollection {
  */
 export function iconCollections(baseDir?: string): {
   collections: Map<string, IconCollection>;
+  /** Names of the collections that come from `iconos/` next to the document. */
+  own: Set<string>;
   warnings: string[];
 } {
-  shipped ??= SHIPPED_ICONS.map((key) => JSON.parse(readTextAsset(key)) as IconCollection);
+  shipped ??= SHIPPED_ICONS.map((key) => {
+    const c = JSON.parse(readTextAsset(key)) as IconCollection;
+    // An @iconify-json package keeps its name and licence in info.json, next to the icons.
+    const info = shippedIconInfo(key);
+    if (info && !c.info) c.info = JSON.parse(readTextAsset(info)) as IconCollection["info"];
+    return c;
+  });
   const collections = new Map(shipped.map((c) => [c.prefix, c]));
   const warnings: string[] = [];
-  const dir = baseDir && path.join(baseDir, ICON_FOLDER);
-  if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) return { collections, warnings };
+  // mdrender's own iconos/ (in its source folder) holds shipped collections, not a document's.
+  const folder = baseDir && path.resolve(baseDir, ICON_FOLDER);
+  const dir =
+    folder && folder !== path.dirname(path.resolve(assetPath(SHIPPED_ICONS.at(-1)!)))
+      ? folder
+      : undefined;
   const own = new Set<string>();
+  if (!dir || !existsSync(dir) || !statSync(dir).isDirectory())
+    return { collections, own, warnings };
   for (const file of readdirSync(dir)
     .filter((f) => f.toLowerCase().endsWith(".json"))
     .sort()) {
@@ -145,11 +163,11 @@ export function iconCollections(baseDir?: string): {
     own.add(value.prefix);
     collections.set(value.prefix, value);
   }
-  return { collections, warnings };
+  return { collections, own, warnings };
 }
 
 /** An icon of a collection, with its own size; an alias is followed to its parent. */
-function iconOf(c: IconCollection, name: string, depth = 0): IconData | undefined {
+export function iconOf(c: IconCollection, name: string, depth = 0): IconData | undefined {
   const size = { width: c.width ?? 16, height: c.height ?? 16 };
   const own = Object.hasOwn(c.icons, name) ? c.icons[name] : undefined;
   if (own) return { ...size, ...own };

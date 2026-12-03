@@ -152,6 +152,9 @@ export const MERMAID_JS = "mermaid/dist/mermaid.min.js";
  * Icon collections that ship with mdrender (Iconify JSON; render/mermaid-icons.ts): Lucide (ISC)
  * and the author's own in iconos/ (Apache 2.0, iconos/LICENSE).
  */
+/** The info.json (name, licence) of a shipped @iconify-json collection; undefined for others. */
+export const shippedIconInfo = (key: string): string | undefined =>
+  key.startsWith("@iconify-json/") ? key.replace(/icons\.json$/, "info.json") : undefined;
 export const SHIPPED_ICONS = [
   "@iconify-json/lucide/icons.json",
   "mdrender/iconos/imma-chess.json",
@@ -213,6 +216,10 @@ export function woff2References(cssKey: string, css: string): string[] {
  */
 export function assetManifest(): Record<string, string> {
   const keys = new Set<string>([PACKAGE_JSON, ...THEMES, MERMAID_JS, ...SHIPPED_ICONS]);
+  for (const key of SHIPPED_ICONS) {
+    const info = shippedIconInfo(key);
+    if (info) keys.add(info);
+  }
   for (const { file } of CMU_FACES) keys.add(`${CMU_DIR}/${file}`);
   for (const { file } of [...INTER_FACES, ...INTER_MAGAZINE_FACES]) {
     keys.add(`${INTER_DIR}/${file}`);

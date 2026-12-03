@@ -1,6 +1,6 @@
 # Cambios
 
-## 2.25.0 — 2026-12-02
+## Sin publicar
 
 - **Íconos delante del texto en los diagramas de flujo.** `lucide:database Datos` pone el ícono
   `database` delante de «Datos», a la altura de la letra, en su color y como dibujo vectorial,
@@ -13,6 +13,10 @@
     junto al documento. Se pueden usar varias a la vez.
   - Lo que solo se parece (`10:30`, `http://…`) queda como está. Un ícono que no existe en una
     colección conocida queda como texto, con un aviso.
+- **`mdrender icons`** (o `mdrender iconos`): las colecciones que puede usar un documento, con su
+  número de íconos y su licencia; `mdrender icons <colección>` lista sus íconos por categoría;
+  `--search` los busca por nombre; `--catalog archivo.html|.pdf` los dibuja todos, cada uno con
+  lo que hay que escribir.
 
 ## 2.24.0 — 2026-12-01
 
