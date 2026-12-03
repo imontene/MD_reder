@@ -121,8 +121,8 @@ function addDocumentOptions(command: Command): Command {
     )
     .option(
       "--mermaid-layout <mode>",
-      "classic: Mermaid's layout; smart: flowcharts laid out by their shape (long chain, cycle, " +
-        "hub, subgraphs, layers) when that prints better (experimental) (default: classic)",
+      "smart: flowcharts laid out by their shape (long chain, cycle, hub, subgraphs, layers) " +
+        "when that prints better than Mermaid's layout; classic: always Mermaid's (default: smart)",
     )
     .option("--lang <tag>", "document language, e.g. es or en (default: es)")
     .option("--title <text>", "document title (shown as a title block)")

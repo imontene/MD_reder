@@ -249,12 +249,19 @@ describe.skipIf(!browser && !browserRequired)("autofit in the browser", () => {
       output,
       format: "pdf",
       config: false,
-      overrides: { mermaidAutofit: false },
+      // Classic: the smart layout draws this chain as a serpentine that fits.
+      overrides: { mermaidAutofit: false, mermaidLayout: "classic" },
     });
     expect(off.diagnostics.map((d) => d.message)).toEqual([
       expect.stringMatching(/^Mermaid diagram printed at \d+% of its size/),
     ]);
-    const on = await convertFile({ input, output, format: "pdf", config: false });
+    const on = await convertFile({
+      input,
+      output,
+      format: "pdf",
+      config: false,
+      overrides: { mermaidLayout: "classic" },
+    });
     expect(on.diagnostics).toEqual([]);
     expect(on.notes).toEqual([{ line: 1, message: expect.stringContaining("turned LR→TB") }]);
   });

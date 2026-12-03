@@ -83,9 +83,9 @@ export interface DocumentOptions {
   /** Whether autofit may turn a flowchart to the other axis (LR ↔ TB) when it reads far better. */
   mermaidFlip: MermaidFlip;
   /**
-   * "classic": Mermaid's own layout with autofit, as always. "smart": the compositional layout
-   * of docs/ESPECIFICACION_MERMAID_LAYOUT.md (Phase 7), used for a flowchart when it prints
-   * better than classic by the calibrated criterion (render/mermaid-score.ts).
+   * "smart" (the default): the compositional layout of docs/ESPECIFICACION_MERMAID_LAYOUT.md
+   * (Phase 7), used for a flowchart when it prints better than classic by the calibrated
+   * criterion (render/mermaid-score.ts). "classic": Mermaid's own layout with autofit.
    */
   mermaidLayout: MermaidLayout;
   /** Text set diagonally across every page of the PDF, in the Anti-Gravity gradient. */
@@ -174,7 +174,7 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   pageNumbers: true,
   mermaidAutofit: true,
   mermaidFlip: "auto",
-  mermaidLayout: "classic",
+  mermaidLayout: "smart",
   font: "manrope",
   justify: true,
   watermarkField: false,

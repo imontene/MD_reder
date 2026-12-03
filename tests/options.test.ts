@@ -231,7 +231,7 @@ describe("unknownOptions", () => {
 
 describe("mermaidLayout", () => {
   it("defaults to classic and accepts classic or smart in either key style and any case", () => {
-    expect(DEFAULT_OPTIONS.mermaidLayout).toBe("classic");
+    expect(DEFAULT_OPTIONS.mermaidLayout).toBe("smart");
     expect(normalizeOptions({ "mermaid-layout": "Smart" }, "front matter", "/")).toEqual({
       mermaidLayout: "smart",
     });

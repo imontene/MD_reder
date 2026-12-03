@@ -7,7 +7,7 @@ import { cacheDir, installedBrowser } from "./browser/cache.js";
 import { findBrowser } from "./browser/detect.js";
 import { findConfigFile, readConfig } from "./config.js";
 import { BrowserPool, convertFile } from "./convert.js";
-import { DEFAULT_FONT_SIZE, mergeOptions, resolveMargins } from "./options.js";
+import { DEFAULT_FONT_SIZE, DEFAULT_OPTIONS, mergeOptions, resolveMargins } from "./options.js";
 import { version } from "./version.js";
 
 export type CheckStatus = "ok" | "warn" | "fail" | "info";
@@ -188,7 +188,9 @@ function settingsCheck(options: ReturnType<typeof mergeOptions>): Check {
       (options.watermarkField ? "watermark field, " : "") +
       `language ${options.lang}, theme ` +
       path.basename(options.theme) +
-      (options.mermaidLayout === "classic" ? "" : `, mermaid layout ${options.mermaidLayout}`),
+      (options.mermaidLayout === DEFAULT_OPTIONS.mermaidLayout
+        ? ""
+        : `, mermaid layout ${options.mermaidLayout}`),
   };
 }
 

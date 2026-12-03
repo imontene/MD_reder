@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **La disposición inteligente es la de omisión, en todos los temas.** Cada diagrama de flujo
+  compite con su dibujo de Mermaid y se queda el que imprime mejor; en caso de duda, el de
+  Mermaid. Deja de ser experimental. `--mermaid-layout classic` (o `mermaidLayout: classic`)
+  vuelve a la disposición de Mermaid de siempre. `mdrender doctor` nombra la disposición solo
+  cuando no es la de omisión.
 - **Íconos delante del texto en los diagramas de flujo.** `lucide:database Datos` pone el ícono
   `database` delante de «Datos», a la altura de la letra, en su color y como dibujo vectorial,
   en la disposición clásica y en la inteligente. Sin conexión: los íconos van dentro de

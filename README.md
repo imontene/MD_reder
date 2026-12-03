@@ -15,8 +15,8 @@ Ejemplo: [`examples/ejemplo.md`](examples/ejemplo.md) → [`examples/ejemplo.pdf
 - 📄 **Markdown → PDF o HTML autocontenido** (fuentes, imágenes y diagramas incluidos).
 - ➗ **Ecuaciones** `$…$` y `$$…$$` con KaTeX, dibujadas al convertir (sin JavaScript en la salida).
 - 📊 **Diagramas Mermaid**: flujo, secuencia, clases, estados, ER, Gantt, torta, mapa mental…
-  Con `--mermaid-layout smart` (experimental), los diagramas de flujo se disponen según su forma:
-  serpentina, anillo, hub, bloques o capas.
+  Los diagramas de flujo se disponen según su forma (serpentina, anillo, hub, bloques o capas)
+  cuando así se imprimen mejor que con la disposición de Mermaid.
 - 🔤 **Manrope** para el texto (o **Inter** con `--font inter`) y **JetBrains Mono** para el
   código, incrustadas en el PDF.
 - 🧩 **GFM**: tablas, listas de tareas, tachado, notas al pie, alertas `> [!NOTE]`,
@@ -173,7 +173,7 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 | `--mermaid-theme <tema>`       | `default`, `neutral`, `dark`, `forest`, `base`                                                                                                                 | el del tema de página |
 | `--mermaid-flip <auto\|never>` | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                           | `auto`                |
 | `--no-mermaid-autofit`         | Dibujar los diagramas de flujo tal como están escritos                                                                                                         | —                     |
-| `--mermaid-layout <modo>`      | `classic` (la de Mermaid) o `smart` (según la forma del diagrama, experimental; ver abajo)                                                                     | `classic`             |
+| `--mermaid-layout <modo>`      | `smart` (según la forma del diagrama, si se imprime mejor; ver abajo) o `classic` (siempre la de Mermaid)                                                      | `smart`               |
 | `--lang <código>`              | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                     | `es`                  |
 | `--title <texto>`              | Título del documento (muestra un bloque de título)                                                                                                             | primer `# título`     |
 | `--config <archivo>`           | Archivo de configuración                                                                                                                                       | el más cercano        |
@@ -506,9 +506,10 @@ tal como está escrito.
   conviene partirlo o acortar sus etiquetas.
 - `--no-mermaid-autofit` (o `mermaidAutofit: false`) lo desactiva.
 
-**Disposición inteligente (experimental)**: con `--mermaid-layout smart` (o
-`mermaidLayout: smart` en el front matter o en `mdrender.config.json`), mdrender reconoce la forma
-de cada diagrama de flujo y lo dispone con el motor que le corresponde:
+**Disposición inteligente** (la de omisión, en todos los temas): mdrender reconoce la forma de cada
+diagrama de flujo y lo dispone con el motor que le corresponde. `--mermaid-layout classic` (o
+`mermaidLayout: classic` en el front matter o en `mdrender.config.json`) usa siempre la
+disposición de Mermaid, como hasta la versión 2.24.
 
 | Forma                                     | Disposición                                                                                                                                 |
 | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |

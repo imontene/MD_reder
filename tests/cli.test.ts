@@ -88,7 +88,7 @@ describe("main", () => {
     expect(err).toContain("--mermaid-layout");
   });
 
-  it("leaves classic untouched and explains each smart decision with --verbose", async () => {
+  it("draws smart by default, classic on request, and explains each decision with -v", async () => {
     // Flowcharts only: Mermaid draws some class-diagram lines with a random seed.
     const source = path.join(tempDir(), "flujo.md");
     const steps = Array.from(
@@ -110,9 +110,10 @@ describe("main", () => {
     };
     const plain = await convert();
     expect(plain.html).toContain("<svg");
-    expect((await convert("--mermaid-layout", "classic")).html).toBe(plain.html);
-    const smart = await convert("--mermaid-layout", "smart", "--verbose");
-    expect(smart.html).not.toBe(plain.html);
+    // smart is the default.
+    expect((await convert("--mermaid-layout", "smart")).html).toBe(plain.html);
+    expect((await convert("--mermaid-layout", "classic")).html).not.toBe(plain.html);
+    const smart = await convert("--verbose");
     expect(smart.err).toMatch(
       /:1: Mermaid smart layout: serpentine \d×\d, equal boxes \((tidier|more compact)\), scale /,
     );

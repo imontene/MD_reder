@@ -209,8 +209,9 @@ describe.skipIf(!browser && !browserRequired)("Mermaid finish in documents", () 
     expect(
       svg.match(/<path\b(?![^>]*cluster-head)[^>]*\sd="M[^"]*Q[^"]*Z"/g)?.length,
     ).toBeGreaterThanOrEqual(2);
-    // Every node shape has a gradient; the subgraph keeps its plain fill, under a header band.
-    for (const tag of shapes) expect(tag).toMatch(/fill: url\(#mermaid-1-fill-\d+\)/);
+    // Every node shape has a gradient (named apart in the smart drawing); the subgraph keeps its
+    // plain fill, under a header band.
+    for (const tag of shapes) expect(tag).toMatch(/fill: url\(#mermaid-1-(?:smart-)?fill-\d+\)/);
     expect(svg).toMatch(
       /<g class="cluster"[^>]*><rect style=""[^>]*><\/rect><path class="cluster-head"/,
     );
