@@ -678,6 +678,7 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     y PDF/X-4 con `--pad-pages 4`). En Windows, la integración continua pasó las pruebas (Node
     22 y 24) y la del ejecutable en los commits de las fases 3 y 4; falta convertir el ejemplo a
     mano con el ejecutable de Windows.
-  - Pendiente: publicar (sección 10). El código de imprenta ya está en la rama, así que la
-    3.0.0 tal como estaba prevista (solo pantalla) obligaría a publicar desde el commit de la
-    fase 2; hace falta decidir cómo publicar.
+- Publicación (3 de diciembre de 2026): se decidió publicar todo como 3.0.0, el tema de
+  pantalla y el PDF de imprenta, en lugar de separar la imprenta en la 3.1.0. El CHANGELOG avisa
+  que el PDF de imprenta aún no pasó una prueba impresa ni un verificador PDF/X-4; los arreglos
+  que salgan de esa prueba irán en versiones menores.

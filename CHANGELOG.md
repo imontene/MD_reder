@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 3.0.0 — 2026-12-03
 
 Cambios incompatibles, en todos los temas. Un documento que contenga alguna de estas
 construcciones sale distinto que en la 2.18; los demás salen igual:
@@ -46,6 +46,11 @@ Novedades:
   se imprime solo con tinta negra; no quedan enlaces, marcadores ni destinos. Sin perfil, la
   conversión explica qué pedirle a la imprenta; `--pdfx none` da el PDF con sangrado, cajas y
   color convertido pero sin intención de salida.
+
+  El PDF de imprenta está verificado con Ghostscript y qpdf, pero **todavía no con una prueba
+  impresa ni con un verificador PDF/X-4** (Acrobat o la revisión previa de la imprenta): antes
+  de la primera tirada, pide a la imprenta que revise el archivo.
+
 - **Documentación:** el README tiene una sección nueva, «Libro para la imprenta», con lo que hay
   que pedirle a la imprenta y lo que hace cada opción, y `docs/ESPECIFICACION_TEMAS.md`
   documenta el tema `popular_science` y las construcciones nuevas en todos los temas.
