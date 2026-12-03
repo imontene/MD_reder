@@ -229,6 +229,19 @@ describe("unknownOptions", () => {
   });
 });
 
+describe("icons and iconSize", () => {
+  it("leave the icons out by default; when on, about two lines tall", () => {
+    expect(DEFAULT_OPTIONS.icons).toBe(false);
+    expect(DEFAULT_OPTIONS.iconSize).toBe(2);
+    expect(normalizeOptions({ icons: true, "icon-size": "1" }, "x", "/")).toEqual({
+      icons: true,
+      iconSize: 1,
+    });
+    for (const bad of ["3", 0, "grande", 1.5])
+      expect(() => normalizeOptions({ iconSize: bad }, "x", "/")).toThrow(OptionsError);
+  });
+});
+
 describe("iconStroke", () => {
   it("defaults to 1.5 and takes a number from 0.5 to 4", () => {
     expect(DEFAULT_OPTIONS.iconStroke).toBe(1.5);

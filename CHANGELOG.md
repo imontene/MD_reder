@@ -1,5 +1,17 @@
 # Cambios
 
+## Sin publicar
+
+- **Los íconos se activan con `--icons`** (o `icons: true` en el front matter o en
+  `mdrender.config.json`). Por omisión quedan apagados: cada `coleccion:nombre` se quita del
+  texto y la caja muestra solo su texto; `-v` cuenta los que se dejaron fuera. En la 3.1 se
+  dibujaban siempre: un documento con íconos necesita ahora `--icons` para mostrarlos.
+- **Íconos grandes en las cajas.** Con los íconos activos, el de una caja mide unas dos líneas de
+  texto y va encima del texto, centrado; la caja crece para darle lugar. `--icon-size 1` (o
+  `iconSize: 1`) vuelve al ícono delante del texto, a la altura de la letra, y un diagrama puede
+  elegir el suyo con `%% @icon-size: 1` o `%% @icon-size: 2`. Los íconos de las flechas y de los
+  títulos de subgrafos siguen a la altura de la letra.
+
 ## 3.1.2 — 2026-12-03
 
 - **Íconos con líneas de 1,5.** Todos los íconos de los diagramas, de cualquier colección, se

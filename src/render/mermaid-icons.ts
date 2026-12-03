@@ -18,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { SHIPPED_ICONS, assetPath, readTextAsset, shippedIconInfo } from "../assets.js";
+import { parseDirectives } from "./mermaid-compose/directives.js";
 
 /** An icon of an Iconify collection. */
 interface IconData {
@@ -110,8 +111,24 @@ export function withStroke(body: string, stroke: number): string {
     .replace(/(stroke-width\s*:\s*)(\d*\.?\d+)/g, (_, at: string, v: string) => at + scale(v));
 }
 
-/** An icon sits on the text's baseline, a little apart from the words after it. */
-export const ICON_CSS = " .label-icon { vertical-align: -0.15em; margin-right: 0.3em; }";
+/** Size of the icons in boxes by default: about two lines of text, above the text. */
+export const DEFAULT_ICON_SIZE = 2;
+
+/** The class an icon drawn about two lines tall carries inside its drawing. */
+const LARGE = "mdr-icon-2";
+
+/**
+ * An icon sits on the text's baseline, a little apart from the words after it. A large one
+ * (marked LARGE), in a box only, is about two lines of text tall and sits above the text,
+ * centred; Mermaid measures the label with this, so the box grows to hold it.
+ */
+export const ICON_CSS =
+  " .label-icon { vertical-align: -0.15em; margin-right: 0.3em; }" +
+  ` .node .nodeLabel p:has(> .label-icon .${LARGE}),` +
+  ` .node .nodeLabel:has(> .label-icon .${LARGE}) {` +
+  " display: flex; flex-direction: column; align-items: center; gap: 0.2em; }" +
+  ` .node .label-icon:has(.${LARGE}) {` +
+  " height: 2.4em !important; width: auto; margin: 0; flex: none; order: -1; }";
 
 let shipped: IconCollection[] | undefined;
 
@@ -202,20 +219,44 @@ export function iconOf(c: IconCollection, name: string, depth = 0): IconData | u
 /** `collection:name`, not inside a word, a time, a path or an address. */
 const ICON = /(?<![\w:/.@-])([a-z][a-z0-9]*(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w:/-])/g;
 
+/** How the icons of a document are drawn. */
+export interface IconOptions {
+  /** Draw them; when false, each icon of a known collection is taken out of the text. */
+  draw?: boolean;
+  /** Line width on a 24-unit grid (default DEFAULT_ICON_STROKE). */
+  stroke?: number;
+  /** In boxes, 1 or 2 lines of text tall (default DEFAULT_ICON_SIZE); `%% @icon-size` wins. */
+  size?: 1 | 2;
+}
+
 /**
  * The diagrams' sources with each `collection:name` of a known collection rewritten for
  * Mermaid; the pack with the icons they use, their lines at `stroke` (undefined when they use
- * none); and, per source, the names of a known collection that name no icon in it.
+ * none); and, per source, the names of a known collection that name no icon in it. With
+ * `draw: false` the icons are taken out (with the space after them) and nothing is packed.
  */
 export function withIcons(
   sources: string[],
   collections: Map<string, IconCollection>,
-  stroke = DEFAULT_ICON_STROKE,
+  { draw = true, stroke = DEFAULT_ICON_STROKE, size = DEFAULT_ICON_SIZE }: IconOptions = {},
 ): { sources: string[]; pack?: IconPack; missing: string[][] } {
   const icons: Record<string, IconData> = {};
   const missing: string[][] = sources.map(() => []);
-  const out = sources.map((source, i) =>
-    source.replace(ICON, (whole, prefix: string, name: string) => {
+  if (!draw) {
+    const out = sources.map((source) =>
+      source.replace(
+        new RegExp(ICON.source + "[ \\t]?", "g"),
+        (whole, prefix: string, name: string) => {
+          const c = collections.get(prefix);
+          return c && iconOf(c, name) ? "" : whole;
+        },
+      ),
+    );
+    return { sources: out, missing };
+  }
+  const out = sources.map((source, i) => {
+    const large = (parseDirectives(source).iconSize ?? size) === 2;
+    return source.replace(ICON, (whole, prefix: string, name: string) => {
       const c = collections.get(prefix);
       if (!c) return whole;
       const icon = iconOf(c, name);
@@ -223,11 +264,13 @@ export function withIcons(
         missing[i]!.push(whole);
         return whole;
       }
-      const key = `${prefix}--${name}`;
-      icons[key] = { ...icon, body: withStroke(icon.body, stroke) };
+      // A name has no double hyphen, so `--2` cannot clash with an icon's own.
+      const key = `${prefix}--${name}${large ? "--2" : ""}`;
+      const body = withStroke(icon.body, stroke);
+      icons[key] = { ...icon, body: large ? `<g class="${LARGE}">${body}</g>` : body };
       return `fak:fa-${key}`;
-    }),
-  );
+    });
+  });
   return Object.keys(icons).length
     ? { sources: out, pack: { prefix: "fak", icons, width: 24, height: 24 }, missing }
     : { sources, missing };

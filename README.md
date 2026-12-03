@@ -185,6 +185,8 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 | `--mermaid-flip <auto\|never>`   | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                                              | `auto`                |
 | `--no-mermaid-autofit`           | Dibujar los diagramas de flujo tal como están escritos                                                                                                                            | —                     |
 | `--mermaid-layout <modo>`        | `smart` (según la forma del diagrama, si se imprime mejor; ver abajo) o `classic` (siempre la de Mermaid)                                                                         | `smart`               |
+| `--icons`                        | Dibujar los íconos `coleccion:nombre` de los diagramas de flujo (ver abajo)                                                                                                       | —                     |
+| `--icon-size <1\|2>`             | Íconos de las cajas: unas dos líneas de alto, encima del texto (`2`), o a la altura de la letra (`1`)                                                                             | `2`                   |
 | `--icon-stroke <grosor>`         | Grosor de las líneas de los íconos, en la cuadrícula de 24 de Lucide (ver abajo)                                                                                                  | `1.5`                 |
 | `--lang <código>`                | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                                        | `es`                  |
 | `--title <texto>`                | Título del documento (muestra un bloque de título)                                                                                                                                | primer `# título`     |
@@ -636,9 +638,9 @@ punto de salida.
 Ejemplo: [`examples/diagramas-inteligentes.md`](examples/diagramas-inteligentes.md) y su
 [PDF](examples/diagramas-inteligentes.pdf).
 
-**Íconos delante del texto**: en una caja de un diagrama de flujo, `coleccion:nombre` pone ese
-ícono delante del texto, a la altura de la letra, en su color y como dibujo vectorial (en los dos
-modos, `classic` y `smart`):
+**Íconos en las cajas**: con `--icons` (o `icons: true` en el front matter o en
+`mdrender.config.json`), `coleccion:nombre` en una caja de un diagrama de flujo pone ese ícono en
+su color y como dibujo vectorial (en los dos modos, `classic` y `smart`):
 
 ````markdown
 ```mermaid
@@ -646,6 +648,14 @@ flowchart LR
   A["lucide:database Datos"] --> B["lucide:brain Modelo"] --> C["mio:peon Jugada"]
 ```
 ````
+
+- **Apagados por omisión**: sin `--icons`, cada ícono se quita del texto y la caja muestra solo
+  su texto (`-v` cuenta cuántos se dejaron fuera).
+- **Tamaño**: en las cajas, el ícono mide unas dos líneas de texto y va encima del texto,
+  centrado; la caja crece para darle lugar. `--icon-size 1` (o `iconSize: 1`) lo deja delante del
+  texto, a la altura de la letra. Un diagrama puede elegir el suyo con un comentario:
+  `%% @icon-size: 1` o `%% @icon-size: 2`. Los íconos de las flechas y de los títulos de los
+  subgrafos tienen siempre la altura de la letra.
 
 - **Colecciones incluidas:**
 

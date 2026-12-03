@@ -179,7 +179,8 @@ li code b { color: var(--ink); font-weight: 700; }
   section { break-before: page; } section:first-of-type { break-before: auto; } }
 </style></head><body>
 <h1>Icon catalogue</h1>
-<p>Write the text under an icon before a box's text in a Mermaid flowchart, e.g.
+<p>Write the text under an icon before a box's text in a Mermaid flowchart and convert with
+<code>--icons</code>, e.g.
 <code>A["${escape(collections[0] ? `${collections[0].prefix}:${iconGroups(sets.get(collections[0].prefix)!)[0]?.names[0] ?? "name"}` : "collection:name")} Text"]</code>.</p>
 <input id="filter" type="search" placeholder="Filter by name…" aria-label="Filter icons by name">
 ${sections.join("\n")}
@@ -280,7 +281,8 @@ export async function runIcons(options: IconsOptions, io: Io): Promise<number> {
     [
       formatTable(rows),
       "",
-      `Write collection:name before a box's text in a flowchart, e.g. A["lucide:database Data"].`,
+      `Write collection:name before a box's text in a flowchart, e.g. A["lucide:database Data"],`,
+      "and convert with --icons (or icons: true in the front matter or mdrender.config.json).",
       "  mdrender icons <collection>       list its icons",
       "  mdrender icons --search <text>    find icons by name",
       "  mdrender icons --catalog <file>   draw them all (.html or .pdf)",

@@ -468,25 +468,38 @@ export async function renderDocument(
     const theme = effectiveMermaidTheme(options);
     const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
     const room = diagramRoom(options, margin, paged);
-    // Icons before the text: the shipped collections and the document's own (iconos/).
+    // Icons before the text: the shipped collections and the document's own (iconos/). Off
+    // (the default), they are taken out of the text, with a note for -v.
     const icons = iconCollections(baseDir);
-    diagnostics.push(
-      ...icons.warnings.map((message) => ({ severity: "warning" as const, message })),
-    );
-    withIcons(
-      md.mermaid.map((b) => b.source),
-      icons.collections,
-    ).missing.forEach((names, i) => {
-      for (const name of names)
-        diagnostics.push({
-          severity: "warning",
-          line: md.mermaid[i]!.line,
-          message: `no icon "${name.split(":")[1]}" in the icon collection "${name.split(":")[0]}"; it stays as text`,
-        });
-    });
+    const sources = md.mermaid.map((b) => b.source);
+    if (options.icons) {
+      diagnostics.push(
+        ...icons.warnings.map((message) => ({ severity: "warning" as const, message })),
+      );
+      withIcons(sources, icons.collections).missing.forEach((names, i) => {
+        for (const name of names)
+          diagnostics.push({
+            severity: "warning",
+            line: md.mermaid[i]!.line,
+            message: `no icon "${name.split(":")[1]}" in the icon collection "${name.split(":")[0]}"; it stays as text`,
+          });
+      });
+    } else {
+      const drawn = withIcons(sources, icons.collections);
+      drawn.sources.forEach((source, i) => {
+        const left = source.match(/fak:fa-/g)?.length ?? 0;
+        if (left)
+          notes.push({
+            line: md.mermaid[i]!.line,
+            message: `icons are off: ${left} left out of the diagram (--icons or icons: true draws them)`,
+          });
+      });
+    }
     const results = await renderMermaid(session, md.mermaid, {
       icons: icons.collections,
       iconStroke: options.iconStroke,
+      drawIcons: options.icons,
+      iconSize: options.iconSize,
       theme,
       widthPx: columns?.text ?? room.width,
       wideWidthPx: columns?.wide,

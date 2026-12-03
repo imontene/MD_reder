@@ -75,6 +75,14 @@ describe("parseDirectives", () => {
     expect(d.layout).toBeUndefined();
     expect(d.ignored).toEqual(["%% @layout: dagre", "%% @colour: red"]);
   });
+
+  it("reads the size of the icons in boxes, 1 or 2", () => {
+    expect(parseDirectives("%% @icon-size: 1\nA").iconSize).toBe(1);
+    expect(parseDirectives("%% @Icon-Size: 2\nA").iconSize).toBe(2);
+    expect(parseDirectives("%% @icon-size: 3\nA")).toEqual({
+      ignored: ["%% @icon-size: 3"],
+    });
+  });
 });
 
 describe("unsupported", () => {

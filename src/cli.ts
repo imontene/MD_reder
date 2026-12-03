@@ -65,6 +65,8 @@ const DOCUMENT_FLAGS = [
   "mermaidAutofit",
   "mermaidFlip",
   "mermaidLayout",
+  "icons",
+  "iconSize",
   "iconStroke",
   "lang",
   "title",
@@ -156,6 +158,12 @@ function addDocumentOptions(command: Command): Command {
       "--mermaid-layout <mode>",
       "smart: flowcharts laid out by their shape (long chain, cycle, hub, subgraphs, layers) " +
         "when that prints better than Mermaid's layout; classic: always Mermaid's (default: smart)",
+    )
+    .option("--icons", "draw collection:name icons in flowcharts (without it they are left out)")
+    .option(
+      "--icon-size <lines>",
+      "icons in flowchart boxes: 2, about two lines of text tall above the text; 1, the " +
+        "height of the text before it (default: 2)",
     )
     .option(
       "--icon-stroke <width>",

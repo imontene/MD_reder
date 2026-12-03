@@ -142,6 +142,10 @@ export interface MermaidRenderOptions {
   icons?: Map<string, IconCollection>;
   /** Line width of the icons, on a 24-unit grid as Lucide's 2 (default: DEFAULT_ICON_STROKE). */
   iconStroke?: number;
+  /** Draw the icons (default); when false they are taken out of the text. */
+  drawIcons?: boolean;
+  /** Icons in boxes 1 or 2 lines of text tall (default: DEFAULT_ICON_SIZE). */
+  iconSize?: 1 | 2;
   /**
    * Called with the drawings the smart layout weighed for each flowchart, in the order they
    * compete, and the engine its archetype's alternative drew (or undefined). Tools only.
@@ -284,9 +288,9 @@ export async function renderMermaid(
   const icons = withIcons(
     blocks.map((b) => b.source),
     options.icons ?? iconCollections().collections,
-    options.iconStroke,
+    { draw: options.drawIcons, stroke: options.iconStroke, size: options.iconSize },
   );
-  if (icons.pack) blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
+  blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
   const iconCss = icons.pack ? ICON_CSS : "";
   const withPack = async (p: Page) => {
     if (icons.pack)

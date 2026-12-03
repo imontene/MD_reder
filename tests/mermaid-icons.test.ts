@@ -41,7 +41,7 @@ describe("withIcons", () => {
       for (const icon of Object.values(c.icons)) expect(icon.body).toContain("currentColor");
     }
     expect(withIcons(['A["imma-chess:rey-negro Jaque"]'], collections).sources[0]).toBe(
-      'A["fak:fa-imma-chess--rey-negro Jaque"]',
+      'A["fak:fa-imma-chess--rey-negro--2 Jaque"]',
     );
   });
 
@@ -49,13 +49,42 @@ describe("withIcons", () => {
     const { sources, pack } = withIcons(
       ['flowchart LR\n  A["lucide:database Datos"] --> B["mio:pawn Jugada"]'],
       own,
+      { size: 1 },
     );
     expect(sources[0]).toContain('A["fak:fa-lucide--database Datos"]');
     expect(sources[0]).toContain('B["fak:fa-mio--pawn Jugada"]');
     expect(Object.keys(pack!.icons).sort()).toEqual(["lucide--database", "mio--pawn"]);
     // An alias takes its parent's drawing; each icon keeps its own size.
     expect(pack!.icons["mio--pawn"]).toMatchObject({ body: OWN.icons.peon!.body, width: 24 });
-    expect(withIcons(['A["mio:ancho X"]'], own).pack!.icons["mio--ancho"]?.width).toBe(48);
+    expect(withIcons(['A["mio:ancho X"]'], own, { size: 1 }).pack!.icons["mio--ancho"]?.width).toBe(
+      48,
+    );
+  });
+
+  it("draws them about two lines tall by default, or one line where the diagram asks", () => {
+    const big = withIcons(['A["mio:peon Jugada"]'], own);
+    expect(big.sources[0]).toBe('A["fak:fa-mio--peon--2 Jugada"]');
+    expect(big.pack!.icons["mio--peon--2"]!.body).toBe(
+      `<g class="mdr-icon-2">${OWN.icons.peon!.body}</g>`,
+    );
+    const small = withIcons(['%% @icon-size: 1\nA["mio:peon Jugada"]'], own);
+    expect(small.sources[0]).toContain('A["fak:fa-mio--peon Jugada"]');
+    expect(small.pack!.icons["mio--peon"]!.body).toBe(OWN.icons.peon!.body);
+    // The directive wins over the document's size, either way.
+    expect(withIcons(['%% @icon-size: 2\nA["mio:peon X"]'], own, { size: 1 }).sources[0]).toContain(
+      "fak:fa-mio--peon--2",
+    );
+  });
+
+  it("takes the icons out of the text when they are off", () => {
+    const { sources, pack, missing } = withIcons(
+      ['A["lucide:database Datos"] -- "mio:pawn sigue" --> B["lucide:no-existe Fin 10:30"]'],
+      own,
+      { draw: false },
+    );
+    expect(sources[0]).toBe('A["Datos"] -- "sigue" --> B["lucide:no-existe Fin 10:30"]');
+    expect(pack).toBeUndefined();
+    expect(missing).toEqual([[]]);
   });
 
   it("leaves alone what only looks like an icon", () => {
@@ -94,12 +123,10 @@ describe("withStroke", () => {
     const { collections } = iconCollections();
     const source = ['A["lucide:database Datos"]'];
     expect(collections.get("lucide")!.icons.database!.body).toContain('stroke-width="2"');
-    expect(withIcons(source, collections).pack!.icons["lucide--database"]!.body).toContain(
-      'stroke-width="1.5"',
-    );
-    expect(withIcons(source, collections, 2).pack!.icons["lucide--database"]!.body).toContain(
-      'stroke-width="2"',
-    );
+    const body = (stroke?: number) =>
+      withIcons(source, collections, { stroke, size: 1 }).pack!.icons["lucide--database"]!.body;
+    expect(body()).toContain('stroke-width="1.5"');
+    expect(body(2)).toContain('stroke-width="2"');
   });
 });
 
@@ -138,7 +165,7 @@ describe("iconCollections", () => {
 const browser = testBrowser();
 
 describe.skipIf(!browser && !browserRequired)("icons in a converted document", () => {
-  it("draws them before the text, as vector, and warns about a missing one", async () => {
+  it("draws them as vector when on, and warns about a missing one", async () => {
     const dir = tempDir();
     mkdirSync(path.join(dir, "iconos"));
     writeFileSync(path.join(dir, "iconos", "mio.json"), JSON.stringify(OWN));
@@ -154,7 +181,7 @@ describe.skipIf(!browser && !browserRequired)("icons in a converted document", (
       for (const layout of ["classic", "smart"] as const) {
         const doc = await renderDocument(
           input,
-          { config: false, overrides: { mermaidLayout: layout } },
+          { config: false, overrides: { mermaidLayout: layout, icons: true } },
           pool,
           true,
         );
@@ -166,11 +193,33 @@ describe.skipIf(!browser && !browserRequired)("icons in a converted document", (
         expect(icon).toMatch(/style="fill: none !important; stroke: currentColor !important/);
         expect(icon).toContain("stroke-width: 1.5 !important");
         expect(icon).not.toMatch(/url\(#/);
+        // About two lines tall by default, above the text: the box's label is a column.
+        expect(icon).toContain('class="mdr-icon-2"');
+        expect(doc.html).toMatch(/\.node \.label-icon:has\(\.mdr-icon-2\)\{[^}]*height:2\.4em/);
         expect(doc.html).toContain("lucide:no-existe");
         expect(doc.diagnostics.map((d) => d.message)).toContain(
           'no icon "no-existe" in the icon collection "lucide"; it stays as text',
         );
       }
+    } finally {
+      await pool.close();
+    }
+  });
+
+  it("leaves them out by default, with a note for -v", async () => {
+    const input = path.join(tempDir(), "doc.md");
+    writeFileSync(
+      input,
+      '```mermaid\nflowchart LR\n  A["lucide:database Datos"] --> B[Fin]\n```\n',
+    );
+    const pool = new BrowserPool();
+    try {
+      const doc = await renderDocument(input, { config: false }, pool, true);
+      expect(doc.html).not.toMatch(/class="label-icon"|lucide:database/);
+      expect(doc.html).toContain("Datos");
+      expect(doc.notes.map((n) => n.message)).toContain(
+        "icons are off: 1 left out of the diagram (--icons or icons: true draws them)",
+      );
     } finally {
       await pool.close();
     }
