@@ -1,5 +1,69 @@
 # Cambios
 
+## 3.0.0 — 2026-12-03
+
+Cambios incompatibles, en todos los temas. Un documento que contenga alguna de estas
+construcciones sale distinto que en la 2.24; los demás salen igual:
+
+- **Título propio en los avisos:** `> [!NOTE] En pocas palabras` es un aviso con ese título (como
+  en Obsidian); hasta la 2.24 era una cita normal que mostraba «[!NOTE] En pocas palabras». Para
+  conservar la cita, escapa el corchete: `> \[!NOTE] …`.
+- **Títulos sin número:** `{-}` o `{.unnumbered}` al final de un título (como en Pandoc) se
+  quita y deja el título sin número en los temas que numeran secciones; hasta la 2.24 se
+  imprimía tal cual. Para conservarlo, escapa la llave: `\{-}`.
+- **Notas laterales:** `> [!SIDE]`, `> [!TERM] Término` y `> [!PULL]` (nota, definición y cita
+  destacada) son avisos sencillos, pensados para la columna lateral del tema de libro que viene;
+  hasta la 2.24 eran citas normales que mostraban el marcador. Para conservar la cita, escapa el
+  corchete: `> \[!SIDE] …`.
+- **Leyenda numerada de un diagrama:** en `academic_basic`, `preprint` y `open_access`, un
+  párrafo `Figura: …` (o `Figure: …`) justo antes o después de un diagrama pasa a ser su leyenda,
+  numerada como las figuras («Figura 2: …»), igual que `Table: …` con las tablas; hasta la 2.24
+  era un párrafo normal. Para conservar el párrafo, escapa los dos puntos: `Figura\: …`.
+
+Novedades:
+
+- **Tema `popular_science`:** libros de divulgación ilustrados, en carta. Texto en Literata (en
+  el repositorio, con su licencia OFL) y leyendas, recuadros y rótulos en Inter. Cada `# Título`
+  es un capítulo que abre en una página propia, con la imagen y el epígrafe que lo siguen; una
+  columna lateral recibe las leyendas, `[!SIDE]`, `[!TERM]` y `[!PULL]`; las notas se reúnen al
+  final de cada capítulo; figuras y tablas se numeran por capítulo («Figura 1.2»). Portada,
+  créditos y dedicatoria salen del front matter (`publisher`, `edition`, `isbn`, `copyright`,
+  `credits`, `dedication`, `running-title`, `accent-secondary`), y el índice lleva los números
+  de página: el libro se imprime dos veces, la primera para ubicar cada capítulo. El HTML es de
+  lectura continua. Ejemplo: [`examples/libro-divulgacion.md`](examples/libro-divulgacion.md).
+- **PDF de imprenta del tema `popular_science`** (`--target print`, o `both` para los dos PDF):
+  `libro.print.pdf` con páginas en espejo (la columna lateral va siempre en el margen exterior),
+  capítulos, dedicatoria e índice en página impar con páginas en blanco donde hace falta,
+  sangrado (`--bleed`, 3 mm por defecto) con TrimBox y BleedBox, marcas de corte
+  (`--crop-marks`), páginas de relleno al final hasta un múltiplo de `--pad-pages` (2 por
+  defecto), texto en negro puro, sin enlaces, y avisos para las imágenes de menos de 300 ppp a
+  su tamaño impreso. Estas opciones dependen de la imprenta, no del libro: se dan en la línea de
+  órdenes o en `mdrender.config.json`, y el front matter las ignora con un aviso.
+- **PDF/X-4 para la imprenta:** el PDF de imprenta es PDF/X-4 (versión 1.6, intención de salida,
+  metadatos XMP coherentes con `Info`) con el perfil CMYK que dé la imprenta
+  (`--output-profile archivo.icc`, y `--output-condition` para el nombre de la condición de
+  impresión, como `FOGRA39`). Los colores pasan de RGB del dispositivo a sRGB y el texto negro
+  se imprime solo con tinta negra; no quedan enlaces, marcadores ni destinos. Sin perfil, la
+  conversión explica qué pedirle a la imprenta; `--pdfx none` da el PDF con sangrado, cajas y
+  color convertido pero sin intención de salida.
+
+  El PDF de imprenta está verificado con Ghostscript y qpdf, pero **todavía no con una prueba
+  impresa ni con un verificador PDF/X-4** (Acrobat o la revisión previa de la imprenta): antes
+  de la primera tirada, pide a la imprenta que revise el archivo.
+
+- **Documentación:** el README tiene una sección nueva, «Libro para la imprenta», con lo que hay
+  que pedirle a la imprenta y lo que hace cada opción, y `docs/ESPECIFICACION_TEMAS.md`
+  documenta el tema `popular_science` y las construcciones nuevas en todos los temas.
+- **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
+  lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
+  columnas.
+- **Dependencias actualizadas por avisos de seguridad:** `markdown-it` 15.0.3 (dos casos de
+  tiempo cuadrático con HTML en línea y con definiciones de enlace largas), DOMPurify 3.5.1 dentro
+  de `mermaid` y `puppeteer-core` 25.19.0 (con `ws` 8.23.1). También las herramientas de desarrollo
+  (`cross-spawn`, `minimatch`, ESLint). `mermaid` sigue fijado en 12.1.0: la 12.4.1 cambia el tamaño
+  del círculo en la disposición clásica y no pasa las pruebas de los retoques. Quedan dos avisos
+  leves de la copia de KaTeX que trae Mermaid, que se corrigen al subir Mermaid.
+
 ## 2.24.0 — 2026-12-01
 
 - **La disposición inteligente prefiere la letra grande.** Entre dos dibujos válidos gana el que

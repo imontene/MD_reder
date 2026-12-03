@@ -6,8 +6,10 @@ import type { Diagnostic } from "../diagnostics.js";
 import { DEFAULT_LANG } from "../i18n.js";
 import { alerts } from "./alerts.js";
 import { codeBlocks } from "./code-blocks.js";
-import { inlineChildLines, type MermaidBlock, type RenderEnv } from "./env.js";
+import { inlineChildLines, type Chapter, type MermaidBlock, type RenderEnv } from "./env.js";
 import { captions } from "./captions.js";
+import { chapterNotes } from "./chapter-notes.js";
+import { chapters } from "./chapters.js";
 import { sections, type SectionNumbering } from "./sections.js";
 import { figures } from "./figures.js";
 import { highlightCode } from "./highlight.js";
@@ -33,6 +35,8 @@ export interface MarkdownResult {
   headings: Heading[];
   /** The document has a `[[toc]]` marker (its placeholder is in `html`). */
   hasTocMarker: boolean;
+  /** The book's chapters, with `chapters`; empty otherwise. */
+  chapters: Chapter[];
 }
 
 export interface MarkdownOptions {
@@ -48,6 +52,8 @@ export interface MarkdownOptions {
   captions?: boolean;
   /** Number the sections: "1", "1.1" (plain) or "1.", "1.1." (dotted). */
   numberSections?: SectionNumbering;
+  /** A book: chapters with openers, notes per chapter, boxes and side notes. */
+  chapters?: boolean;
 }
 
 export function createMarkdown(): MarkdownIt {
@@ -61,6 +67,9 @@ export function createMarkdown(): MarkdownIt {
   md.use(footnote);
   md.use(taskLists);
   md.use(alerts);
+  // After markdown-it-anchor and alerts: chapters need the headings' ids and the alerts.
+  md.use(chapters);
+  md.use(chapterNotes);
   md.use(tocMarker);
   md.use(sections);
   md.use(keepWithHeading);
@@ -94,6 +103,8 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): M
     figures: options.figures,
     captions: options.captions,
     numberSections: options.numberSections,
+    chapters: options.chapters,
+    chapterList: [],
   };
   const tokens = md.parse(source, env);
 
@@ -119,5 +130,6 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): M
     hasMath: env.hasMath,
     headings,
     hasTocMarker: env.hasTocMarker,
+    chapters: env.chapterList,
   };
 }

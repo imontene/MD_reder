@@ -28,8 +28,9 @@ Ejemplo: [`examples/ejemplo.md`](examples/ejemplo.md) → [`examples/ejemplo.pdf
 - 🎨 Estilo **Anti-Gravity** por defecto (con variante oscura), los temas clásicos **claro** y
   **oscuro**, el tema **académico** a dos columnas (`academic_basic`), el de **revista de
   tecnología** con portada (`tech_magazine`, con variante oscura), el de **preprint** al estilo
-  arXiv en Computer Modern (`preprint`), el de **revista de acceso abierto** (`open_access`), o
-  tu propio CSS.
+  arXiv en Computer Modern (`preprint`), el de **revista de acceso abierto** (`open_access`), el
+  de **libro de divulgación** ilustrado con PDF para la imprenta (`popular_science`), o tu
+  propio CSS.
 - 🔌 **Sin conexión**: todo va empaquetado; por defecto no descarga nada de internet.
 - 💻 **Windows 10/11 y Linux** (x64; arm64 en Linux), probado en ambos en cada cambio.
 
@@ -104,6 +105,9 @@ mdrender documento.md --theme antigravity-dark
 mdrender documento.md --theme light
 mdrender documento.md --theme mi-tema.css
 
+# Un libro: PDF de pantalla y PDF/X-4 para la imprenta (libro.pdf y libro.print.pdf)
+mdrender libro.md --theme popular_science --target both --output-profile imprenta.icc
+
 # Descargar un navegador si no tienes Chrome, Edge ni Chromium
 mdrender setup
 
@@ -142,44 +146,51 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 
 ### Opciones
 
-| Opción                         | Descripción                                                                                                                                                    | Por defecto           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `-o, --output <ruta>`          | Archivo de salida, o carpeta con varios archivos                                                                                                               | junto al `.md`        |
-| `-f, --format <pdf\|html>`     | Formato de salida                                                                                                                                              | `pdf`                 |
-| `--page-size <tamaño>`         | `Letter`, `A4`, `Legal` (también `A3`, `A5`, `Tabloid`)                                                                                                        | `Letter`              |
-| `--margin <valor>`             | Las cuatro márgenes como en CSS: `10mm`, `15mm 20mm`…                                                                                                          | `10mm`                |
-| `--margin-top <medida>`        | Margen superior, p. ej. `15mm` (prevalece sobre `--margin`)                                                                                                    | `10mm`                |
-| `--margin-right <medida>`      | Margen derecho                                                                                                                                                 | `10mm`                |
-| `--margin-bottom <medida>`     | Margen inferior                                                                                                                                                | `10mm`                |
-| `--margin-left <medida>`       | Margen izquierdo                                                                                                                                               | `10mm`                |
-| `--orientation <orientación>`  | `portrait` (vertical) o `landscape` (horizontal)                                                                                                               | `portrait`            |
-| `--landscape`                  | Atajo de `--orientation landscape`                                                                                                                             | —                     |
-| `--toc`                        | Tabla de contenidos al inicio (o donde pongas `[[toc]]`)                                                                                                       | —                     |
-| `--toc-depth <n>`              | Nivel de título más profundo en la tabla de contenidos                                                                                                         | `3`                   |
-| `--header <texto>`             | Encabezado de página (ver abajo)                                                                                                                               | —                     |
-| `--footer <texto>`             | Pie de página (ver abajo)                                                                                                                                      | `{page} / {pages}`    |
-| `--no-page-numbers`            | Sin el pie con números de página                                                                                                                               | —                     |
-| `--font <manrope\|inter>`      | Tipografía del texto (ver abajo)                                                                                                                               | `manrope`             |
-| `--no-justify`                 | Párrafos alineados a la izquierda en el PDF (ver abajo)                                                                                                        | justificado           |
-| `--watermark <texto>`          | Marca de agua en diagonal en cada página del PDF, con el degradado Anti-Gravity                                                                                | —                     |
-| `--watermark-field`            | Campos de luz con el degradado arriba a la izquierda y abajo a la derecha de cada página del PDF                                                               | —                     |
-| `--density <densidad>`         | `normal` o `compact` (menos espacio entre líneas y bloques)                                                                                                    | `normal`              |
-| `--font-size <tamaño>`         | Tamaño del texto en `pt` o `px`, de 6 a 24 pt; p. ej. `10pt`                                                                                                   | `10.5pt`              |
-| `--theme <tema\|css>`          | `antigravity`, `antigravity-dark`, `light`, `dark`, `academic_basic`, `tech_magazine`, `tech_magazine-dark`, `preprint`, `open_access` o un `.css` (ver abajo) | `antigravity`         |
-| `--css <archivo.css>`          | CSS adicional (se puede repetir)                                                                                                                               | —                     |
-| `--mermaid-theme <tema>`       | `default`, `neutral`, `dark`, `forest`, `base`                                                                                                                 | el del tema de página |
-| `--mermaid-flip <auto\|never>` | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                           | `auto`                |
-| `--no-mermaid-autofit`         | Dibujar los diagramas de flujo tal como están escritos                                                                                                         | —                     |
-| `--mermaid-layout <modo>`      | `classic` (la de Mermaid) o `smart` (según la forma del diagrama, experimental; ver abajo)                                                                     | `classic`             |
-| `--lang <código>`              | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                     | `es`                  |
-| `--title <texto>`              | Título del documento (muestra un bloque de título)                                                                                                             | primer `# título`     |
-| `--config <archivo>`           | Archivo de configuración                                                                                                                                       | el más cercano        |
-| `--no-config`                  | Ignorar `mdrender.config.json`                                                                                                                                 | —                     |
-| `--browser <ruta>`             | Ruta a Chrome/Edge/Chromium (o variable `MDRENDER_BROWSER`)                                                                                                    | autodetección         |
-| `--allow-remote`               | Permitir que el PDF descargue imágenes/CSS de internet                                                                                                         | bloqueado             |
-| `-w, --watch`                  | Regenerar al guardar                                                                                                                                           | —                     |
-| `-q, --quiet`                  | Mostrar solo advertencias y errores                                                                                                                            | —                     |
-| `-v, --verbose`                | Mostrar también configuración, navegador y tiempos                                                                                                             | —                     |
+| Opción                           | Descripción                                                                                                                                                                       | Por defecto           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `-o, --output <ruta>`            | Archivo de salida, o carpeta con varios archivos                                                                                                                                  | junto al `.md`        |
+| `-f, --format <pdf\|html>`       | Formato de salida                                                                                                                                                                 | `pdf`                 |
+| `--page-size <tamaño>`           | `Letter`, `A4`, `Legal` (también `A3`, `A5`, `Tabloid`)                                                                                                                           | `Letter`              |
+| `--margin <valor>`               | Las cuatro márgenes como en CSS: `10mm`, `15mm 20mm`…                                                                                                                             | `10mm`                |
+| `--margin-top <medida>`          | Margen superior, p. ej. `15mm` (prevalece sobre `--margin`)                                                                                                                       | `10mm`                |
+| `--margin-right <medida>`        | Margen derecho                                                                                                                                                                    | `10mm`                |
+| `--margin-bottom <medida>`       | Margen inferior                                                                                                                                                                   | `10mm`                |
+| `--margin-left <medida>`         | Margen izquierdo                                                                                                                                                                  | `10mm`                |
+| `--orientation <orientación>`    | `portrait` (vertical) o `landscape` (horizontal)                                                                                                                                  | `portrait`            |
+| `--landscape`                    | Atajo de `--orientation landscape`                                                                                                                                                | —                     |
+| `--toc`                          | Tabla de contenidos al inicio (o donde pongas `[[toc]]`)                                                                                                                          | —                     |
+| `--toc-depth <n>`                | Nivel de título más profundo en la tabla de contenidos                                                                                                                            | `3`                   |
+| `--header <texto>`               | Encabezado de página (ver abajo)                                                                                                                                                  | —                     |
+| `--footer <texto>`               | Pie de página (ver abajo)                                                                                                                                                         | `{page} / {pages}`    |
+| `--no-page-numbers`              | Sin el pie con números de página                                                                                                                                                  | —                     |
+| `--font <manrope\|inter>`        | Tipografía del texto (ver abajo)                                                                                                                                                  | `manrope`             |
+| `--no-justify`                   | Párrafos alineados a la izquierda en el PDF (ver abajo)                                                                                                                           | justificado           |
+| `--watermark <texto>`            | Marca de agua en diagonal en cada página del PDF, con el degradado Anti-Gravity                                                                                                   | —                     |
+| `--watermark-field`              | Campos de luz con el degradado arriba a la izquierda y abajo a la derecha de cada página del PDF                                                                                  | —                     |
+| `--density <densidad>`           | `normal` o `compact` (menos espacio entre líneas y bloques)                                                                                                                       | `normal`              |
+| `--font-size <tamaño>`           | Tamaño del texto en `pt` o `px`, de 6 a 24 pt; p. ej. `10pt`                                                                                                                      | `10.5pt`              |
+| `--theme <tema\|css>`            | `antigravity`, `antigravity-dark`, `light`, `dark`, `academic_basic`, `tech_magazine`, `tech_magazine-dark`, `preprint`, `open_access`, `popular_science` o un `.css` (ver abajo) | `antigravity`         |
+| `--target <screen\|print\|both>` | Solo `popular_science`: PDF de pantalla, de imprenta (`nombre.print.pdf`) o los dos (ver [Libro para la imprenta](#libro-para-la-imprenta))                                       | `screen`              |
+| `--bleed <medida>`               | PDF de imprenta: sangrado por lado, hasta 10 mm                                                                                                                                   | `3mm`                 |
+| `--crop-marks`                   | PDF de imprenta: marcas de corte                                                                                                                                                  | —                     |
+| `--pad-pages <n>`                | PDF de imprenta: páginas en blanco al final hasta un múltiplo de n                                                                                                                | `2`                   |
+| `--output-profile <archivo.icc>` | PDF de imprenta: perfil CMYK de la imprenta, para PDF/X-4                                                                                                                         | —                     |
+| `--output-condition <texto>`     | PDF de imprenta: condición de impresión, p. ej. `FOGRA39`                                                                                                                         | la del perfil         |
+| `--pdfx <x4\|none>`              | PDF de imprenta: PDF/X-4, o sin intención de salida                                                                                                                               | `x4`                  |
+| `--css <archivo.css>`            | CSS adicional (se puede repetir)                                                                                                                                                  | —                     |
+| `--mermaid-theme <tema>`         | `default`, `neutral`, `dark`, `forest`, `base`                                                                                                                                    | el del tema de página |
+| `--mermaid-flip <auto\|never>`   | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                                              | `auto`                |
+| `--no-mermaid-autofit`           | Dibujar los diagramas de flujo tal como están escritos                                                                                                                            | —                     |
+| `--mermaid-layout <modo>`        | `classic` (la de Mermaid) o `smart` (según la forma del diagrama, experimental; ver abajo)                                                                                        | `classic`             |
+| `--lang <código>`                | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                                        | `es`                  |
+| `--title <texto>`                | Título del documento (muestra un bloque de título)                                                                                                                                | primer `# título`     |
+| `--config <archivo>`             | Archivo de configuración                                                                                                                                                          | el más cercano        |
+| `--no-config`                    | Ignorar `mdrender.config.json`                                                                                                                                                    | —                     |
+| `--browser <ruta>`               | Ruta a Chrome/Edge/Chromium (o variable `MDRENDER_BROWSER`)                                                                                                                       | autodetección         |
+| `--allow-remote`                 | Permitir que el PDF descargue imágenes/CSS de internet                                                                                                                            | bloqueado             |
+| `-w, --watch`                    | Regenerar al guardar                                                                                                                                                              | —                     |
+| `-q, --quiet`                    | Mostrar solo advertencias y errores                                                                                                                                               | —                     |
+| `-v, --verbose`                  | Mostrar también configuración, navegador y tiempos                                                                                                                                | —                     |
 
 **Página**: por defecto hoja **Letter vertical con márgenes de 10 mm**. Las medidas aceptan
 `mm`, `cm`, `in` o `px`. `--margin` fija las cuatro márgenes a la vez y `--margin-top`,
@@ -296,6 +307,29 @@ abstract:
   Resultados: …
   Conclusiones: …
 ```
+
+**Libro de divulgación** (`--theme popular_science`): un libro ilustrado en carta, para leer en
+pantalla o imprimir. Ejemplo: [`examples/libro-divulgacion.md`](examples/libro-divulgacion.md)
+→ [`examples/libro-divulgacion.pdf`](examples/libro-divulgacion.pdf).
+
+- **Portada, créditos y dedicatoria** desde el front matter (`title`, `subtitle`, `author`,
+  `publisher`, `edition`, `isbn`, `copyright`, `credits`, `dedication`), y un **índice con
+  números de página** (`[[toc]]`): el libro se imprime dos veces, la primera para ubicar cada
+  capítulo.
+- Cada `# Título` es un **capítulo** que abre en una página propia, oscura y a sangre: «Capítulo
+  1», el título, el epígrafe (una cita justo después del título) y la imagen que siga al título,
+  que cubre la página. `# Prólogo {-}` es un capítulo sin número.
+- Una **columna lateral** recibe las leyendas de figuras y tablas, notas (`> [!SIDE] Título`),
+  definiciones (`> [!TERM] Término`) y citas destacadas (`> [!PULL]`); `#wide` en una imagen y
+  ` ```mermaid wide ` en un diagrama los extienden sobre ella.
+- **Recuadros** de color con título (`> [!NOTE] En pocas palabras`), figuras y tablas numeradas
+  por capítulo («Figura 1.2»), y las **notas reunidas al final de cada capítulo**.
+- Literata en el texto (incrustada en el PDF) e Inter en leyendas, recuadros y rótulos; cabecera
+  con el título del libro y el del capítulo; `accent` y `accent-secondary` cambian los colores, y
+  `running-title` el título de las cabeceras.
+- El HTML es de lectura continua. Para la imprenta, ver
+  [Libro para la imprenta](#libro-para-la-imprenta); la sintaxis completa está en la
+  [especificación](docs/ESPECIFICACION_TEMAS.md#7-tema-popular_science).
 
 **Revista de tecnología** (`--theme tech_magazine`, o `tech_magazine-dark` con la página en
 negro): el aspecto de una revista de divulgación tecnológica. Ejemplo:
@@ -463,6 +497,51 @@ keywords: [catálisis, cinética]
 (`{author}`) y los metadatos del PDF muestran los nombres sin esas marcas. Los párrafos del
 resumen se separan con una línea en blanco.
 
+## Libro para la imprenta
+
+Con el tema `popular_science`, `--target print` produce `libro.print.pdf`, preparado para una
+imprenta, y `--target both` lo produce junto al PDF de pantalla en una sola conversión. Las
+opciones de imprenta van en la línea de comandos o en `mdrender.config.json`, no en el front
+matter: dependen de la imprenta, no del libro.
+
+```bash
+mdrender libro.md --target both --output-profile imprenta.icc --output-condition FOGRA39
+```
+
+**Qué pedirle a la imprenta** antes de convertir:
+
+1. **Tamaño final**: el tema está pensado para carta (8,5 × 11 in).
+2. **Formato del archivo**: ¿aceptan PDF/X-4? Si no, `--pdfx none` da un PDF con sangrado y
+   cajas de corte, sin intención de salida.
+3. **Sangrado y marcas**: ¿3 mm (`--bleed 3mm`, por defecto) o 0,125 in (`--bleed 0.125in`)?
+   ¿Quieren marcas de corte (`--crop-marks`)?
+4. **Perfil de color**: el archivo `.icc` del perfil CMYK de su máquina y papel (por ejemplo
+   GRACoL2013, PSO Coated v3 o uno propio) y el nombre de la condición de impresión. Es
+   obligatorio para PDF/X-4: sin él, mdrender termina con un error que lo explica.
+5. **Negro**: mdrender imprime el texto negro solo con tinta negra. ¿Aplican sobreimpresión?
+6. **Pliegos**: ¿el total de páginas debe ser múltiplo de 4, 8, 16 o 32? (`--pad-pages`).
+7. **Encuadernación y margen interior**, prueba de color o ejemplar de prueba, y cómo quieren
+   la cubierta (mdrender no la genera).
+
+**Qué hace mdrender** en el PDF de imprenta:
+
+- Páginas en espejo: la columna lateral y el número de página van siempre en el margen
+  exterior. Los capítulos, la dedicatoria y el índice abren en página impar, con páginas en
+  blanco donde hace falta, y al final se añaden páginas en blanco hasta el múltiplo de
+  `--pad-pages` (2 por defecto).
+- Cada página lleva su tamaño final (TrimBox) y el sangrado (BleedBox); las aperturas llegan
+  hasta el borde del sangrado.
+- El texto negro va solo en tinta negra y los demás colores en sRGB, que la imprenta convierte
+  con su perfil. No quedan enlaces, marcadores ni destinos.
+- Con `--pdfx x4` (por defecto), el archivo es PDF/X-4: versión 1.6, intención de salida con el
+  perfil de la imprenta y metadatos XMP.
+- Avisa de cada imagen de mapa de bits que imprimirá a menos de 300 ppp (las imprentas piden
+  300); por debajo de 150 ppp se verá borrosa. Los SVG y los diagramas no tienen ese problema.
+
+**Antes de enviarlo**: pide a la imprenta una revisión previa del archivo (preflight) o
+revísalo con la verificación PDF/X-4 de Acrobat Pro, y, para la primera tirada, una prueba
+impresa.
+
 ## Ecuaciones y diagramas
 
 | Sintaxis                          | Resultado                               |
@@ -558,7 +637,15 @@ caben, en lugar de quedar solo al pie de la anterior.
 ## Más Markdown
 
 - **Alertas** estilo GitHub: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
-  `[!CAUTION]`, con el título traducido según el idioma.
+  `[!CAUTION]`, con el título traducido según el idioma, o con un título propio en la misma
+  línea: `> [!NOTE] En pocas palabras`. `> [!SIDE] Título`, `> [!TERM] Término` y `> [!PULL]`
+  son una nota, una definición y una cita destacada (en `popular_science`, en la columna
+  lateral). Para escribir el marcador tal cual: `> \[!NOTE] …`.
+- **Títulos sin número**: `## Anexo {-}` (o `{.unnumbered}`) no se numera en los temas que
+  numeran secciones. Para escribir la llave tal cual: `\{-}`.
+- **Leyenda de un diagrama**: un párrafo `Figura: …` (o `Figure: …`) justo antes o después de
+  un diagrama es su leyenda, numerada en los temas que numeran figuras. ` ```mermaid wide ` pide
+  un diagrama ancho.
 - **Notas al pie**: `Texto[^1]` y `[^1]: La nota.`
 - **Imágenes locales** (`![](img/foto.png)` o `<img src="img/foto.png" width="200">`) con rutas
   relativas al `.md`, aunque tengan espacios o acentos: se incrustan en el resultado.
@@ -620,7 +707,10 @@ El código, [MIT](LICENSE). Las portadas de revista que trae el paquete (`tech_m
 distribuyen bajo [CC BY-NC-ND 4.0](tech_magazine/LICENSE.md), con uso no comercial y sin
 modificarlas; para tu propia revista, pon tus portadas en una carpeta `tech_magazine/` junto al
 `.md`. Manrope, Inter, JetBrains Mono, STIX Two Text, Newsreader, Fraunces, CMU (Computer
-Modern Unicode) y Source Serif 4 se distribuyen bajo
-la [SIL Open Font License 1.1](https://openfontlicense.org); los ejecutables incluyen
+Modern Unicode), Source Serif 4 y Literata se distribuyen bajo
+la [SIL Open Font License 1.1](https://openfontlicense.org); Literata va en el repositorio como
+instancias estáticas ([`src/assets/fonts/literata/`](src/assets/fonts/literata/), generadas por
+[`scripts/fonts/literata.py`](scripts/fonts/literata.py)). El perfil de color
+[`sRGB-v2-magic.icc`](src/assets/icc/) es de dominio público (CC0). Los ejecutables incluyen
 `THIRD-PARTY-NOTICES.txt` con las licencias de todos los componentes y
 `LICENSE-tech_magazine.md` con la de las portadas.

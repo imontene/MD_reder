@@ -26,6 +26,7 @@ export const SECTION_NUMBER_CLASS = "secnum";
  *   table of contents and the PDF bookmarks. Deeper headings are not numbered.
  * - A numbered list in a section titled "Referencias" (References, Bibliografía…) is the list of
  *   references: it gets the class "references", and that title is not numbered.
+ * - A heading marked `{-}` (chapters.ts) is not numbered either.
  */
 const headingText = (inline: Token | undefined): string =>
   (inline?.children ?? [])
@@ -74,7 +75,7 @@ export function sections(md: MarkdownIt): void {
       const open = tokens[i]!;
       if (open.type !== "heading_open" || open.level !== 0) continue;
       const depth = open.tag === "h2" ? 0 : open.tag === "h3" ? 1 : -1;
-      if (depth === -1 || referenceHeadings.has(open)) continue;
+      if (depth === -1 || referenceHeadings.has(open) || open.meta?.unnumbered) continue;
       counts[depth]!++;
       if (depth === 0) counts[1] = 0;
       const parts = depth === 0 ? [counts[0]] : [counts[0], counts[1]];

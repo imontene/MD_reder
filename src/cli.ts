@@ -53,6 +53,13 @@ const DOCUMENT_FLAGS = [
   "fontSize",
   "css",
   "theme",
+  "target",
+  "bleed",
+  "cropMarks",
+  "padPages",
+  "outputProfile",
+  "outputCondition",
+  "pdfx",
   "mermaidTheme",
   "mermaidAutofit",
   "mermaidFlip",
@@ -104,10 +111,35 @@ function addDocumentOptions(command: Command): Command {
     .option(
       "--theme <theme>",
       "antigravity, antigravity-dark, light, dark, academic_basic, tech_magazine, " +
-        "tech_magazine-dark, preprint, open_access, or a .css file replacing the theme " +
-        "(default: antigravity)",
+        "tech_magazine-dark, preprint, open_access, popular_science, or a .css file " +
+        "replacing the theme (default: antigravity)",
     )
     .option("--css <file>", "extra stylesheet (repeatable)", collect)
+    .option(
+      "--target <target>",
+      "popular_science: screen PDF, print (name.print.pdf, for the printer) or both (default: screen)",
+    )
+    .option(
+      "--bleed <length>",
+      "printer's PDF: bleed on each side, e.g. 3mm or 0.125in (default: 3mm)",
+    )
+    .option("--crop-marks", "printer's PDF: crop marks outside the bleed")
+    .option(
+      "--pad-pages <n>",
+      "printer's PDF: blank pages at the end up to a multiple of n (default: 2)",
+    )
+    .option(
+      "--output-profile <file.icc>",
+      "printer's PDF: the printer's CMYK ICC profile, for PDF/X-4 (ask the printer for it)",
+    )
+    .option(
+      "--output-condition <name>",
+      "printer's PDF: printing condition, e.g. FOGRA39 (default: the profile's description)",
+    )
+    .option(
+      "--pdfx <level>",
+      "printer's PDF: x4 (PDF/X-4, needs --output-profile) or none (default: x4)",
+    )
     .option(
       "--mermaid-theme <theme>",
       `Mermaid theme: ${MERMAID_THEMES.join(", ")} ` +

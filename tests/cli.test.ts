@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
 import { ExitCode } from "../src/exit-codes.js";
 import { version } from "../src/version.js";
-import { fixture, tempDir } from "./helpers.js";
+import { fixture, iccProfile, tempDir } from "./helpers.js";
 
 async function run(args: string[]) {
   let out = "";
@@ -176,6 +176,28 @@ describe("main", () => {
     html = readFileSync(path.join(dir, "doc.html"), "utf8");
     expect(html).toContain('<html lang="es">');
     expect(html).not.toContain("--marca");
+  });
+
+  it("makes a printer's PDF only of a book in PDF", async () => {
+    const html = await run([
+      fixture("book.md"),
+      "-f",
+      "html",
+      "-o",
+      tempDir(),
+      "--target",
+      "print",
+    ]);
+    expect(html.code).toBe(ExitCode.Usage);
+    expect(html.err).toContain("--target print makes a printer's PDF");
+    const bad = await run([fixture("book.md"), "--target", "both", "--pad-pages", "0"]);
+    expect(bad.code).toBe(ExitCode.Usage);
+    expect(bad.err).toContain("--pad-pages must be a whole number from 1 to 64");
+    const display = path.join(tempDir(), "pantalla.icc");
+    writeFileSync(display, iccProfile("sRGB", { colourSpace: "RGB", deviceClass: "mntr" }));
+    const rgb = await run([fixture("book.md"), "--target", "print", "--output-profile", display]);
+    expect(rgb.code).toBe(ExitCode.Usage);
+    expect(rgb.err).toContain("needs the CMYK output profile of the press and paper");
   });
 
   it("lets --orientation win over --landscape and validates new layout flags", async () => {

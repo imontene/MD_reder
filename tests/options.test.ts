@@ -270,3 +270,86 @@ describe("headerFooterSpaceWarnings", () => {
     expect(headerFooterSpaceWarnings(margins("2mm", "2mm"), false, false)).toEqual([]);
   });
 });
+
+describe("printer's PDF options", () => {
+  it("prints for the screen by default, with 3 mm of bleed and pages in pairs", () => {
+    expect(mergeOptions({})).toMatchObject({
+      target: "screen",
+      bleed: "3mm",
+      cropMarks: false,
+      padPages: 2,
+    });
+  });
+
+  it("validates the target, the bleed and the page multiple", () => {
+    const raw = { target: "both", bleed: "0.125in", "crop-marks": true, "pad-pages": "16" };
+    expect(normalizeOptions(raw, "cli", "/")).toEqual({
+      target: "both",
+      bleed: "0.125in",
+      cropMarks: true,
+      padPages: 16,
+    });
+    expect(() => normalizeOptions({ target: "paper" }, "cli", "/")).toThrow(OptionsError);
+    expect(() => normalizeOptions({ bleed: "11mm" }, "cli", "/")).toThrow(/at most 10mm/);
+    expect(() => normalizeOptions({ bleed: "ancho" }, "cli", "/")).toThrow(OptionsError);
+    expect(() => normalizeOptions({ padPages: 0 }, "cli", "/")).toThrow(/from 1 to 64/);
+    expect(() => normalizeOptions({ padPages: 2.5 }, "cli", "/")).toThrow(OptionsError);
+  });
+
+  it("reads the printer's profile relative to where it is given, and the PDF/X level", () => {
+    expect(mergeOptions({}).pdfx).toBe("x4");
+    const raw = {
+      "output-profile": "perfiles/FOGRA39.icc",
+      "output-condition": "FOGRA39",
+      pdfx: "none",
+    };
+    expect(normalizeOptions(raw, "cli", "/libro")).toEqual({
+      outputProfile: path.resolve("/libro", "perfiles/FOGRA39.icc"),
+      outputCondition: "FOGRA39",
+      pdfx: "none",
+    });
+    expect(() => normalizeOptions({ pdfx: "x1a" }, "cli", "/")).toThrow(OptionsError);
+  });
+});
+
+describe("popular_science options", () => {
+  it("sets the book's page, type and contents by default", () => {
+    expect(mergeOptions({ theme: "popular_science" })).toMatchObject({
+      pageSize: "Letter",
+      margin: "24mm 22.9mm 26mm 24mm",
+      fontSize: "10.25pt",
+      font: "inter",
+      justify: true,
+      tocDepth: 1,
+      mermaidTheme: "neutral",
+    });
+  });
+
+  it("reads the book's front matter fields", () => {
+    const raw = {
+      theme: "popular_science",
+      publisher: "Editorial",
+      edition: "Primera edición",
+      isbn: 9780000000000,
+      copyright: "© 2026",
+      credits: "Diseño: A.",
+      dedication: "A B.",
+      "running-title": "Corto",
+      "accent-secondary": "#e4572e",
+    };
+    expect(normalizeOptions(raw, "fm", "/")).toEqual({
+      theme: "popular_science",
+      publisher: "Editorial",
+      edition: "Primera edición",
+      isbn: "9780000000000",
+      copyright: "© 2026",
+      credits: "Diseño: A.",
+      dedication: "A B.",
+      runningTitle: "Corto",
+      accentSecondary: "#e4572e",
+    });
+    expect(() => normalizeOptions({ accentSecondary: "not a colour!" }, "fm", "/")).toThrow(
+      OptionsError,
+    );
+  });
+});

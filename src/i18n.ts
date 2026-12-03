@@ -14,6 +14,12 @@ export interface Strings {
   and: string;
   /** "de" in "3 de 8", the page count of a footer. */
   pageOf: string;
+  /** Label of a chapter's number in its opener ("Capítulo 1"). */
+  chapter: string;
+  /** Title of the notes of an unnumbered chapter ("Notas: Prólogo"). */
+  notes: string;
+  /** Title of a chapter's notes; {n} is the chapter's number. */
+  chapterNotes: string;
   /** The open_access theme's first page: badge and labels of the sidebar. */
   openAccess: OpenAccessStrings;
   alerts: Record<AlertType, string>;
@@ -42,6 +48,9 @@ const STRINGS: Record<string, Strings> = {
     correspondingAuthor: "Corresponding author.",
     and: "and",
     pageOf: "of",
+    chapter: "Chapter",
+    notes: "Notes",
+    chapterNotes: "Notes to chapter {n}",
     openAccess: {
       badge: "Open access",
       citation: "Citation",
@@ -71,6 +80,9 @@ const STRINGS: Record<string, Strings> = {
     correspondingAuthor: "Autor para correspondencia.",
     and: "y",
     pageOf: "de",
+    chapter: "Capítulo",
+    notes: "Notas",
+    chapterNotes: "Notas del capítulo {n}",
     openAccess: {
       badge: "Acceso abierto",
       citation: "Cita",
@@ -100,6 +112,9 @@ const STRINGS: Record<string, Strings> = {
     correspondingAuthor: "Autor correspondente.",
     and: "e",
     pageOf: "de",
+    chapter: "Capítulo",
+    notes: "Notas",
+    chapterNotes: "Notas do capítulo {n}",
     openAccess: {
       badge: "Acesso aberto",
       citation: "Citação",
@@ -129,6 +144,9 @@ const STRINGS: Record<string, Strings> = {
     correspondingAuthor: "Auteur correspondant.",
     and: "et",
     pageOf: "sur",
+    chapter: "Chapitre",
+    notes: "Notes",
+    chapterNotes: "Notes du chapitre {n}",
     openAccess: {
       badge: "Accès libre",
       citation: "Citation",
@@ -158,6 +176,9 @@ const STRINGS: Record<string, Strings> = {
     correspondingAuthor: "Korrespondierender Autor.",
     and: "und",
     pageOf: "von",
+    chapter: "Kapitel",
+    notes: "Anmerkungen",
+    chapterNotes: "Anmerkungen zu Kapitel {n}",
     openAccess: {
       badge: "Open Access",
       citation: "Zitierweise",

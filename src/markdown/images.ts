@@ -74,7 +74,11 @@ export function inlineLocalImages(md: MarkdownIt): void {
     const token = tokens[idx]!;
     const src = String(token.attrGet("src") ?? "");
     const dataUri = src && env?.baseDir ? embed(src, env, tokenLine(token)) : undefined;
-    if (dataUri) token.attrSet("src", dataUri);
+    if (dataUri) {
+      token.attrSet("src", dataUri);
+      // A book names its embedded pictures in the printer's resolution check (convert.ts).
+      if (env?.chapters) token.attrSet("data-source", src);
+    }
     return fallback(tokens, idx, options, env, self);
   };
 

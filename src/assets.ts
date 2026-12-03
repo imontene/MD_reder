@@ -146,6 +146,24 @@ export const SERIF_STYLESHEETS = [
   "@fontsource/stix-two-text/700.css",
   "@fontsource/stix-two-text/700-italic.css",
 ];
+/**
+ * Literata, the text of the popular_science theme: static instances of the Google Fonts variable
+ * font, built by scripts/fonts/literata.py (small caps and old-style figures included). Each
+ * optical size is its own family: Text for the body, Small for notes, Display for titles.
+ */
+export const LITERATA_DIR = "mdrender/assets/fonts/literata";
+export const LITERATA_FACES = [
+  { family: "Literata Text", weight: 400, style: "normal", file: "literata-text-400.woff2" },
+  { family: "Literata Text", weight: 400, style: "italic", file: "literata-text-400i.woff2" },
+  { family: "Literata Text", weight: 600, style: "normal", file: "literata-text-600.woff2" },
+  { family: "Literata Text", weight: 600, style: "italic", file: "literata-text-600i.woff2" },
+  { family: "Literata Small", weight: 400, style: "normal", file: "literata-small-400.woff2" },
+  { family: "Literata Small", weight: 400, style: "italic", file: "literata-small-400i.woff2" },
+  { family: "Literata Display", weight: 600, style: "normal", file: "literata-display-600.woff2" },
+  { family: "Literata Display", weight: 400, style: "italic", file: "literata-display-400i.woff2" },
+] as const;
+/** sRGB ICC profile (Compact-ICC-Profiles, CC0) declaring the RGB colour of print PDFs. */
+export const SRGB_ICC = "mdrender/assets/icc/sRGB-v2-magic.icc";
 export const KATEX_CSS = "katex/dist/katex.min.css";
 export const MERMAID_JS = "mermaid/dist/mermaid.min.js";
 export const THEMES = [
@@ -158,6 +176,7 @@ export const THEMES = [
   "mdrender/assets/theme-tech-magazine-dark.css",
   "mdrender/assets/theme-preprint.css",
   "mdrender/assets/theme-open-access.css",
+  "mdrender/assets/theme-popular-science.css",
   "mdrender/assets/density-compact.css",
 ];
 export const PACKAGE_JSON = "mdrender/package.json";
@@ -205,6 +224,8 @@ export function woff2References(cssKey: string, css: string): string[] {
 export function assetManifest(): Record<string, string> {
   const keys = new Set<string>([PACKAGE_JSON, ...THEMES, MERMAID_JS]);
   for (const { file } of CMU_FACES) keys.add(`${CMU_DIR}/${file}`);
+  for (const { file } of LITERATA_FACES) keys.add(`${LITERATA_DIR}/${file}`);
+  keys.add(SRGB_ICC);
   for (const { file } of [...INTER_FACES, ...INTER_MAGAZINE_FACES]) {
     keys.add(`${INTER_DIR}/${file}`);
   }

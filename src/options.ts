@@ -31,6 +31,7 @@ export const BUILTIN_THEMES = [
   "tech_magazine-dark",
   "preprint",
   "open_access",
+  "popular_science",
 ] as const;
 export type BuiltinTheme = (typeof BUILTIN_THEMES)[number];
 
@@ -52,6 +53,28 @@ export const TEXT_FONTS = ["manrope", "inter"] as const;
 export type TextFont = (typeof TEXT_FONTS)[number];
 
 export const DENSITIES = ["normal", "compact"] as const;
+
+/** PDF to produce (popular_science theme): for screens, for the printer, or both. */
+export const TARGETS = ["screen", "print", "both"] as const;
+export type Target = (typeof TARGETS)[number];
+
+/** Standard of the printer's PDF: PDF/X-4, or none (bleed and boxes, no output intent). */
+export const PDFX_LEVELS = ["x4", "none"] as const;
+export type PdfxLevel = (typeof PDFX_LEVELS)[number];
+
+/**
+ * Options that depend on the printer, not on the book: read from the command line and the config
+ * file, never from the front matter.
+ */
+export const PRINT_OPTIONS = [
+  "target",
+  "bleed",
+  "cropMarks",
+  "padPages",
+  "outputProfile",
+  "outputCondition",
+  "pdfx",
+] as const;
 export type Density = (typeof DENSITIES)[number];
 
 /** Rendering options, merged from defaults < config file < front matter < command line. */
@@ -129,8 +152,13 @@ export interface DocumentOptions {
   coverText?: CoverTextPosition;
   /** Magazine themes: colour of the cover text; the magazine's own setting for a cover wins. */
   coverInk?: CoverInk;
-  /** Magazine and open_access themes: accent colour (headings, rules, labels), e.g. "#2f6bff". */
+  /**
+   * Magazine, open_access and popular_science themes: accent colour (headings, rules, labels),
+   * e.g. "#2f6bff".
+   */
   accent?: string;
+  /** Popular_science theme: second accent (title page bar, section breaks, pull quotes). */
+  accentSecondary?: string;
   /** Number the `##` and `###` sections ("1 Introducción", "1.1 …"); on by default in preprint. */
   numberSections?: boolean;
   /** Preprint theme: text set sideways in the left margin of page 1, e.g. an arXiv identifier. */
@@ -154,6 +182,32 @@ export interface DocumentOptions {
   /** Short title and authors of the running head (and the citation's authors). */
   shortTitle?: string;
   shortAuthors?: string;
+  /** Popular_science theme: the book's publisher, on the title page and the copyright page. */
+  publisher?: string;
+  /** Popular_science theme: the copyright page (edition, ISBN, copyright line, free text). */
+  edition?: string;
+  isbn?: string;
+  copyright?: string;
+  /** Paragraphs separated by blank lines: design, illustrations, printing… */
+  credits?: string;
+  /** Popular_science theme: a page of its own after the copyright page. */
+  dedication?: string;
+  /** Popular_science theme: the book's title in the running heads; `title` when unset. */
+  runningTitle?: string;
+  /** Popular_science theme: the screen PDF, the printer's PDF (`name.print.pdf`) or both. */
+  target: Target;
+  /** Printer's PDF: bleed on each side of the trimmed page, e.g. "3mm" or "0.125in". */
+  bleed: string;
+  /** Printer's PDF: crop marks outside the bleed. */
+  cropMarks: boolean;
+  /** Printer's PDF: blank pages at the end up to a multiple of this number. */
+  padPages: number;
+  /** Printer's PDF: the printer's CMYK ICC profile, embedded as the PDF/X output intent. */
+  outputProfile?: string;
+  /** Printer's PDF: the printing condition, e.g. "FOGRA39"; the profile's description if unset. */
+  outputCondition?: string;
+  /** Printer's PDF: PDF/X-4 (needs `outputProfile`) or none. */
+  pdfx: PdfxLevel;
 }
 
 /** An author of `authors:`; `affiliations` are numbers in the `affiliations` list. */
@@ -182,6 +236,11 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   theme: "antigravity",
   css: [],
   lang: DEFAULT_LANG,
+  target: "screen",
+  bleed: "3mm",
+  cropMarks: false,
+  padPages: 2,
+  pdfx: "x4",
 };
 
 /** The magazine themes: two columns in Inter, with 16 mm side margins (the cover bleeds). */
@@ -211,6 +270,20 @@ const OPEN_ACCESS_DEFAULTS: Partial<DocumentOptions> = {
 };
 
 /**
+ * The popular_science theme: an illustrated book on US Letter, Literata for the text (the theme
+ * sets it) and Inter for captions, boxes and labels; margins top, outer, bottom, inner.
+ */
+const POPULAR_SCIENCE_DEFAULTS: Partial<DocumentOptions> = {
+  pageSize: "Letter",
+  margin: "24mm 22.9mm 26mm 24mm",
+  fontSize: "10.25pt",
+  font: "inter",
+  justify: true,
+  tocDepth: 1,
+  mermaidTheme: "neutral",
+};
+
+/**
  * Defaults of a built-in theme, applied under every other layer: the academic theme sets its
  * two columns in smaller type on wider margins, with Inter for titles, captions and labels.
  */
@@ -220,6 +293,7 @@ export const THEME_DEFAULTS: Partial<Record<BuiltinTheme, Partial<DocumentOption
   "tech_magazine-dark": MAGAZINE_DEFAULTS,
   preprint: PREPRINT_DEFAULTS,
   open_access: OPEN_ACCESS_DEFAULTS,
+  popular_science: POPULAR_SCIENCE_DEFAULTS,
 };
 
 export class OptionsError extends MdRenderError {
@@ -357,6 +431,15 @@ const length: Validator = (value, describe) => {
   throw new OptionsError(`${describe} must be a length in mm, cm, in or px, e.g. "10mm"`);
 };
 
+const MM_PER_UNIT: Record<string, number> = { mm: 1, cm: 10, in: 25.4, px: 25.4 / 96 };
+
+/** A length ("3mm", "0.125in") in millimetres. */
+export function lengthToMm(value: string): number {
+  const match = /^(\d+(?:\.\d+)?)(mm|cm|in|px)$/.exec(value.trim());
+  if (!match) throw new Error(`invalid length: ${value}`);
+  return Number(match[1]) * MM_PER_UNIT[match[2]!]!;
+}
+
 /** Text size of the built-in themes (theme.css), when --font-size is not given. */
 export const DEFAULT_FONT_SIZE = "10.5pt";
 
@@ -443,6 +526,7 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   coverText: oneOf(COVER_TEXT_POSITIONS),
   coverInk: oneOf(COVER_INKS),
   accent: color,
+  accentSecondary: color,
   numberSections: bool,
   preprintStamp: text,
   authors,
@@ -460,6 +544,29 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   citation: text,
   shortTitle: text,
   shortAuthors: text,
+  publisher: text,
+  edition: text,
+  isbn: text,
+  copyright: text,
+  credits: text,
+  dedication: text,
+  runningTitle: text,
+  target: oneOf(TARGETS),
+  bleed: (value, describe, baseDir) => {
+    const bleed = length(value, describe, baseDir) as string;
+    if (lengthToMm(bleed) <= 10) return bleed;
+    throw new OptionsError(`${describe} must be at most 10mm, e.g. "3mm" or "0.125in"`);
+  },
+  cropMarks: bool,
+  padPages: (value, describe) => {
+    const pages = Number(value);
+    if (Number.isInteger(pages) && pages >= 1 && pages <= 64) return pages;
+    throw new OptionsError(`${describe} must be a whole number from 1 to 64, e.g. 2, 4 or 16`);
+  },
+  outputProfile: (value, describe, baseDir) =>
+    path.resolve(baseDir, (text(value, describe, baseDir) as string).trim()),
+  outputCondition: text,
+  pdfx: oneOf(PDFX_LEVELS),
 };
 
 /**
