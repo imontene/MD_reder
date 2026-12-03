@@ -486,6 +486,7 @@ export async function renderDocument(
     });
     const results = await renderMermaid(session, md.mermaid, {
       icons: icons.collections,
+      iconStroke: options.iconStroke,
       theme,
       widthPx: columns?.text ?? room.width,
       wideWidthPx: columns?.wide,

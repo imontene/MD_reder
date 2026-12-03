@@ -1,5 +1,14 @@
 # Cambios
 
+## Sin publicar
+
+- **Íconos con líneas de 1,5.** Todos los íconos de los diagramas, de cualquier colección, se
+  dibujan con líneas de 1,5 en la cuadrícula de 24 de Lucide, en lugar de 2: más livianos junto
+  al texto. `--icon-stroke <grosor>` (o `iconStroke` en el front matter o en
+  `mdrender.config.json`, de 0,5 a 4) lo cambia; `--icon-stroke 2` vuelve al grosor de Lucide.
+  Cada línea se escala en la misma proporción. `mdrender icons --catalog` también acepta
+  `--icon-stroke`.
+
 ## 3.1.0 — 2026-12-03
 
 Excepción a la regla de la 3.0.0: la disposición inteligente por omisión cambia el dibujo de

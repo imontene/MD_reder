@@ -88,6 +88,28 @@ export const ICON_STYLES = `(pack) => {
   return { ...pack, icons };
 }`;
 
+/** Lucide's line width on its 24-unit grid: `iconStroke` is measured against it. */
+const LUCIDE_STROKE = 2;
+
+/** The icons' line width by default, on that grid: a little lighter than Lucide's 2. */
+export const DEFAULT_ICON_STROKE = 1.5;
+
+/**
+ * An icon's drawing with each line width it writes (attribute or style) scaled by
+ * `stroke / 2`: with 1.5, Lucide's 2 becomes 1.5 on any grid, and a finer line stays finer.
+ */
+export function withStroke(body: string, stroke: number): string {
+  const k = stroke / LUCIDE_STROKE;
+  if (k === 1) return body;
+  const scale = (v: string) => String(Number((Number(v) * k).toFixed(3)));
+  return body
+    .replace(
+      /(\sstroke-width\s*=\s*)(["'])(\d*\.?\d+)/g,
+      (_, at: string, q: string, v: string) => at + q + scale(v),
+    )
+    .replace(/(stroke-width\s*:\s*)(\d*\.?\d+)/g, (_, at: string, v: string) => at + scale(v));
+}
+
 /** An icon sits on the text's baseline, a little apart from the words after it. */
 export const ICON_CSS = " .label-icon { vertical-align: -0.15em; margin-right: 0.3em; }";
 
@@ -182,12 +204,13 @@ const ICON = /(?<![\w:/.@-])([a-z][a-z0-9]*(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-
 
 /**
  * The diagrams' sources with each `collection:name` of a known collection rewritten for
- * Mermaid; the pack with the icons they use (undefined when they use none); and, per source,
- * the names of a known collection that name no icon in it.
+ * Mermaid; the pack with the icons they use, their lines at `stroke` (undefined when they use
+ * none); and, per source, the names of a known collection that name no icon in it.
  */
 export function withIcons(
   sources: string[],
   collections: Map<string, IconCollection>,
+  stroke = DEFAULT_ICON_STROKE,
 ): { sources: string[]; pack?: IconPack; missing: string[][] } {
   const icons: Record<string, IconData> = {};
   const missing: string[][] = sources.map(() => []);
@@ -201,7 +224,7 @@ export function withIcons(
         return whole;
       }
       const key = `${prefix}--${name}`;
-      icons[key] = icon;
+      icons[key] = { ...icon, body: withStroke(icon.body, stroke) };
       return `fak:fa-${key}`;
     }),
   );
