@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 3.1.3 — 2026-12-03
 
 - **Los íconos se activan con `--icons`** (o `icons: true` en el front matter o en
   `mdrender.config.json`). Por omisión quedan apagados: cada `coleccion:nombre` se quita del
