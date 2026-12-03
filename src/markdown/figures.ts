@@ -26,7 +26,8 @@ export function figures(md: MarkdownIt): void {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length; i++) {
       const image = loneImage(tokens, i);
-      if (!image) continue;
+      // A chapter opener's picture (chapters.ts) is not a figure.
+      if (!image || tokens[i]!.meta?.openerImage) continue;
       const src = String(image.attrGet("src") ?? "");
       const wide = WIDE.test(src);
       if (wide) image.attrSet("src", src.replace(WIDE, ""));

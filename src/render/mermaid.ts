@@ -117,6 +117,11 @@ export interface MermaidRenderOptions {
   theme?: MermaidTheme;
   /** Width of the text column, so diagrams are laid out at their printed size. */
   widthPx?: number;
+  /**
+   * Width of a wide diagram (` ```mermaid wide `), when it differs from `widthPx`: the book's
+   * text and side columns together.
+   */
+  wideWidthPx?: number;
   /** Text size of the document in CSS pixels, so diagram labels match the body text. */
   fontPx?: number;
   /** Tallest a diagram may print (the page's text height), in CSS px; Infinity for HTML. */
@@ -295,13 +300,18 @@ export async function renderMermaid(
       );
     return p;
   };
+  // The page is as wide as the widest diagram it lays out: a book's wide ones take the side
+  // column too.
+  const pageWidthPx = Math.max(widthPx, options.wideWidthPx ?? 0);
   const page = await withPack(
-    await openMermaidPage(session, { font, widthPx, smart: smartLayout }),
+    await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: smartLayout }),
   );
   /** A second page for the smart engines, opened when a flowchart first needs it. */
   let engines: Page | undefined;
   const enginePage = async () =>
-    (engines ??= await withPack(await openMermaidPage(session, { font, widthPx, smart: true })));
+    (engines ??= await withPack(
+      await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: true }),
+    ));
   try {
     /**
      * Drawings already made for this diagram, by source, wrapping width and extra CSS: the smart
@@ -638,7 +648,7 @@ export async function renderMermaid(
       unfinished = new Map();
       const id = `mermaid-${i + 1}`;
       const fit: Fit = {
-        width: widthPx,
+        width: block.wide && options.wideWidthPx ? options.wideWidthPx : widthPx,
         height: block.afterHeading ? pageHeightPx - HEADING_ALLOWANCE_EM * fontPx : pageHeightPx,
       };
       const written = await render(block.source, id, undefined, "", false);

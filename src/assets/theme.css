@@ -664,6 +664,26 @@ div.math-error {
   --alert-color: var(--alert-caution);
 }
 
+/* Side notes, terms and pull quotes (> [!SIDE], [!TERM], [!PULL]): a side column in the
+   popular_science theme, plain notes in the others. */
+.markdown-alert-side,
+.markdown-alert-term {
+  --alert-color: var(--color-border);
+  font-size: 0.92em;
+  color: var(--color-muted);
+}
+
+.markdown-alert-side .markdown-alert-title,
+.markdown-alert-term .markdown-alert-title {
+  color: var(--color-text);
+}
+
+.markdown-alert-pull {
+  --alert-color: var(--color-accent);
+  font-size: 1.15em;
+  font-style: italic;
+}
+
 /* Footnotes */
 .footnote-ref a,
 .footnote-backref {

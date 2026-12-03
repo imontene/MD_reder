@@ -4,7 +4,10 @@ import { deflateSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import { convertFile } from "../src/convert.js";
-import { browserRequired, fixture, tempDir, testBrowser } from "./helpers.js";
+import { LITERATA_FACES } from "../src/assets.js";
+import { BrowserSession } from "../src/render/browser.js";
+import { popularScienceFontFaceCss } from "../src/render/fonts.js";
+import { browserRequired, fixture, iccProfile, tempDir, testBrowser } from "./helpers.js";
 
 const browser = testBrowser();
 
@@ -206,6 +209,40 @@ describe.skipIf(!browser && !browserRequired)("PDF rendering", () => {
     const { info } = (await doc.getMetadata()) as { info: { Title?: string } };
     await close();
     expect(info.Title).toBe("Documento de prueba");
+  });
+});
+
+describe.skipIf(!browser && !browserRequired)("Literata", () => {
+  it("embeds each static instance as TrueType, never as Type 3", async () => {
+    const samples = LITERATA_FACES.map(
+      ({ family, weight, style }) =>
+        `<p style="font-family: '${family}'; font-weight: ${weight}; font-style: ${style}">` +
+        `Capítulo 1912 <span style="font-variant: small-caps">versalitas</span> αβγ</p>`,
+    ).join("");
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+      ${popularScienceFontFaceCss()}
+      body { font-synthesis: none; font-variant-numeric: oldstyle-nums; }
+      </style></head><body>${samples}</body></html>`;
+    const session = await BrowserSession.open(browser!);
+    try {
+      const raw = Buffer.from((await session.printPdf(html, {})).pdf).toString("latin1");
+      for (const name of [
+        "LiterataText-Regular",
+        "LiterataText-Italic",
+        "LiterataText-SemiBold",
+        "LiterataText-SemiBoldItalic",
+        "LiterataSmall-Regular",
+        "LiterataSmall-Italic",
+        "LiterataDisplay-SemiBold",
+        "LiterataDisplay-Italic",
+      ]) {
+        expect(raw).toMatch(new RegExp(`/BaseFont /[A-Z]{6}\\+${name}\\b`));
+      }
+      expect(raw).not.toMatch(/\/Subtype\s*\/Type3/);
+      expect(raw).not.toMatch(SYSTEM_FONT);
+    } finally {
+      await session.close();
+    }
   });
 });
 
@@ -702,5 +739,241 @@ describe.skipIf(!browser && !browserRequired)("wide tables in the magazine's col
     expect(find("Ancha").x).toBeGreaterThan(width / 2);
     // The widest wraps its cells rather than running off the page: its last column is printed.
     expect(find("ULTIMA").right).toBeLessThan(width);
+  });
+});
+
+describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
+  it("prints the book with its first pages, page numbers in the contents and notes per chapter", async () => {
+    const output = path.join(tempDir(), "book.pdf");
+    const result = await convertFile({ input: fixture("book.md"), output, format: "pdf" });
+    expect(result.diagnostics).toEqual([]);
+    const raw = readFileSync(output).toString("latin1");
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+LiterataText-Regular/);
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+LiterataDisplay-SemiBold/);
+    expect(raw).toMatch(/\/BaseFont \/[A-Z]{6}\+Inter-SemiBold/);
+    expect(raw).not.toMatch(/\/Subtype\s*\/Type3/);
+    expect(raw).not.toMatch(SYSTEM_FONT);
+    expect(await pageSize(output)).toEqual([0, 0, 612, 792]);
+
+    const { doc, close } = await openPdf(output);
+    const pages: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      const text = content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+      pages.push(text.replace(/\s+/g, " ").trim());
+    }
+    await close();
+    const pageOf = (text: string) => pages.findIndex((page) => page.includes(text)) + 1;
+    // Letter-spaced capitals come out one letter at a time: compare them without spaces.
+    const spaced = (page: string | undefined) => (page ?? "").replaceAll(" ", "").toUpperCase();
+
+    // Title, copyright, dedication and contents, each on its own page.
+    expect(pages[0]).toContain("Libro de prueba");
+    expect(spaced(pages[0])).toContain("EDITORIALC");
+    expect(pages[1]).toContain("© 2026 Autora B");
+    expect(pages[2]).toContain("Para quien lea.");
+    expect(spaced(pages[3])).toContain("CONTENIDO");
+
+    // The contents give the page each chapter opens on (its title, in the opener).
+    const opener1 = pageOf("«Una cita.»");
+    const opener2 = pages.findIndex((page, i) => i > 3 && page.includes("Segundo capítulo")) + 1;
+    const bibliography = pages.findIndex((page, i) => i > 3 && page.includes("Bibliografía")) + 1;
+    expect(opener1).toBeGreaterThan(4);
+    expect(pages[3]).toMatch(
+      new RegExp(
+        `Primer capítulo ${opener1} .*Segundo capítulo ${opener2} .*Bibliografía ${bibliography}`,
+      ),
+    );
+    expect(pages.join(" ")).not.toContain("000");
+
+    // The opener is a page of its own; the chapter's text follows, under a running head.
+    expect(pages[opener1 - 1]).not.toContain("Texto del primer capítulo");
+    const text1 = pageOf("Texto del primer capítulo");
+    expect(text1).toBe(opener1 + 1);
+    expect(spaced(pages[text1 - 1])).toContain("LIBRODEPRUEBA");
+    expect(spaced(pages[text1 - 1])).toContain("1·PRIMERCAPÍTULO");
+    // Each chapter's notes close it, before the next opener.
+    const notesOf = (n: number) =>
+      pages.findIndex((page) => spaced(page).includes(`NOTASDELCAPÍTULO${n}`)) + 1;
+    expect(notesOf(1)).toBe(text1);
+    expect(notesOf(1)).toBeLessThan(opener2);
+    expect(notesOf(2)).toBeGreaterThan(opener2);
+  });
+
+  it("writes the book as continuous HTML, without page numbers in the contents", async () => {
+    const output = path.join(tempDir(), "book.html");
+    const result = await convertFile({ input: fixture("book.md"), output, format: "html" });
+    expect(result.diagnostics).toEqual([]);
+    const html = readFileSync(output, "utf8");
+    expect(html).toContain('<header class="doc-header book-title">');
+    expect(html).toContain('<nav class="toc book-toc" id="ps-contents">');
+    expect(html).not.toContain('class="toc-page');
+    expect(html).toContain('<section class="chapter" id="cap-1" data-chapter="1">');
+    expect(html).toContain("<title>Libro de prueba</title>");
+  });
+
+  it("prints the printer's PDF: chapters on right-hand pages, side notes on the outer side", async () => {
+    const output = path.join(tempDir(), "book.pdf");
+    const profile = path.join(path.dirname(output), "imprenta.icc");
+    writeFileSync(profile, iccProfile("Coated FOGRA39 (ISO 12647-2:2004)"));
+    const result = await convertFile({
+      input: fixture("book.md"),
+      output,
+      format: "pdf",
+      overrides: {
+        target: "both",
+        cropMarks: true,
+        padPages: 4,
+        outputProfile: profile,
+        outputCondition: "FOGRA39",
+      },
+    });
+    // The fixture's opener picture is 240 × 80 px, for a page 11 inches high.
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      expect.stringMatching(
+        /^print: "img\/gradiente\.png" prints at \d+ ppi and will look blurred/,
+      ),
+    ]);
+    const printOutput = path.join(path.dirname(output), "book.print.pdf");
+    expect(result.outputs).toEqual([output, printOutput]);
+    expect(await pageSize(output)).toEqual([0, 0, 612, 792]);
+
+    const { decodePDFRawStream, PDFArray, PDFDocument, PDFName, PDFRawStream } =
+      await import("pdf-lib");
+    const printedBytes = readFileSync(printOutput);
+    const printed = await PDFDocument.load(printedBytes, { updateMetadata: false });
+
+    // PDF/X-4: version, output intent, metadata; no device RGB, black text in black ink.
+    const raw = printedBytes.toString("latin1");
+    expect(raw.startsWith("%PDF-1.6")).toBe(true);
+    expect(raw).toContain("<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>");
+    const intents = printed.catalog.lookup(PDFName.of("OutputIntents"), PDFArray);
+    expect(String(intents.lookup(0))).toContain("/OutputConditionIdentifier (FOGRA39)");
+    expect(printed.getTitle()).toBe("Libro de prueba");
+    expect(printed.catalog.get(PDFName.of("Outlines"))).toBeUndefined();
+    let content = "";
+    for (const [, object] of printed.context.enumerateIndirectObjects()) {
+      if (!(object instanceof PDFRawStream)) continue;
+      const kind = String(object.dict.get(PDFName.of("Subtype")) ?? "");
+      if (
+        kind === "/Image" ||
+        object.dict.has(PDFName.of("N")) ||
+        object.dict.has(PDFName.of("Length1"))
+      )
+        continue;
+      if (kind === "/XML" || String(object.dict.get(PDFName.of("Type"))) === "/ObjStm") continue;
+      content += Buffer.from(decodePDFRawStream(object).decode()).toString("latin1");
+    }
+    expect(content).toMatch(/\bTj\b/);
+    expect(content).not.toMatch(/\s(rg|RG)\s/);
+    expect(content).toContain("0 0 0 1 k");
+    expect(content).toMatch(/\/PsRGB cs [\d.]+ [\d.]+ [\d.]+ sc/);
+    // The colour operators Chromium's output uses once converted (render/pdfx.ts): a new one
+    // means Chromium changed and the conversion must be checked again.
+    const colourOperators = new Set(
+      [...content.matchAll(/(?<=\s)(rg|RG|g|G|k|K|cs|CS|sc|SC|scn|SCN)(?=\s)/g)].map((m) => m[1]),
+    );
+    const known = ["CS", "K", "SC", "SCN", "cs", "k", "sc", "scn"];
+    expect([...colourOperators].filter((op) => !known.includes(op!))).toEqual([]);
+    const objects = [...printed.context.enumerateIndirectObjects()].map(([, object]) =>
+      String(object instanceof PDFRawStream ? object.dict : object),
+    );
+    expect(objects.join("\n")).not.toMatch(/\/(ColorSpace|CS) \/DeviceRGB/);
+    const boxOf = (i: number, name: string) =>
+      printed
+        .getPage(i)
+        .node.lookup(PDFName.of(name), PDFArray)
+        .asArray()
+        .map((n) => (n as import("pdf-lib").PDFNumber).asNumber());
+    const trims = printed.getPages().map((_, i) => boxOf(i, "TrimBox"));
+    expect(printed.getPageCount() % 4).toBe(0);
+    for (const [i, trim] of trims.entries()) {
+      // Letter, with 3 mm of bleed and room for the crop marks around it.
+      expect(trim[2]! - trim[0]!).toBeCloseTo(612, 0);
+      expect(trim[3]! - trim[1]!).toBeCloseTo(792, 0);
+      const bleed = boxOf(i, "BleedBox");
+      expect(bleed[2]! - bleed[0]!).toBeCloseTo(612 + 17, 0);
+      const media = boxOf(i, "MediaBox");
+      expect(media[2]! - media[0]!).toBeGreaterThan(bleed[2]! - bleed[0]! + 40);
+      expect(printed.getPage(i).node.get(PDFName.of("Annots"))).toBeUndefined();
+    }
+
+    const { doc, close } = await openPdf(printOutput);
+    const pages: { text: string; items: { str: string; x: number }[] }[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      const items = content.items
+        .filter((item) => "str" in item)
+        .map((item) => ({
+          str: (item as { str: string }).str,
+          x: ((item as { transform: number[] }).transform[4] ?? 0) - trims[i - 1]![0]!,
+        }));
+      pages.push({
+        text: items
+          .map((item) => item.str)
+          .join(" ")
+          .replace(/\s+/g, " "),
+        items,
+      });
+    }
+    await close();
+    const pageOf = (text: string, from = 0) =>
+      pages.findIndex((page, i) => i >= from && page.text.includes(text)) + 1;
+
+    // Title, copyright, dedication; a blank page, without folio; the contents and each chapter
+    // on the right.
+    expect(pageOf("Libro de prueba")).toBe(1);
+    expect(pageOf("Para quien lea.")).toBe(3);
+    expect(pages[3]!.text.trim()).toBe("");
+    const contents =
+      pages.findIndex((page) => page.text.replaceAll(" ", "").includes("CONTENIDO")) + 1;
+    expect(contents).toBe(5);
+    const opener1 = pageOf("«Una cita.»");
+    const opener2 = pageOf("Segundo capítulo", contents);
+    expect(opener1 % 2).toBe(1);
+    expect(opener2 % 2).toBe(1);
+    expect(pages[contents - 1]!.text).toMatch(
+      new RegExp(`Primer capítulo ${opener1} .*Segundo capítulo ${opener2}`),
+    );
+
+    // Chapter 1's text falls on a left-hand page: its side note sits left of the text there.
+    const text1 = pageOf("Texto del primer capítulo");
+    expect(text1 % 2).toBe(0);
+    const xOf = (page: number, text: string) =>
+      pages[page - 1]!.items.find((item) => item.str.includes(text))!.x;
+    expect(xOf(text1, "Término")).toBeLessThan(xOf(text1, "Texto del primer"));
+    // The folio of a left-hand page is on its left, inside the trimmed page.
+    const folio = xOf(text1, String(text1));
+    expect(folio).toBeGreaterThan(0);
+    expect(folio).toBeLessThan(xOf(text1, "Texto del primer"));
+  });
+
+  it("makes the printer's PDF only of a book, as PDF, and from the command line", async () => {
+    const dir = tempDir();
+    await expect(
+      convertFile({
+        input: fixture("book.md"),
+        output: path.join(dir, "book.html"),
+        format: "html",
+        overrides: { target: "print" },
+      }),
+    ).rejects.toThrow(/--target print makes a printer's PDF/);
+    await expect(
+      convertFile({
+        input: fixture("book.md"),
+        output: path.join(dir, "book.pdf"),
+        format: "pdf",
+        overrides: { target: "print" },
+      }),
+    ).rejects.toThrow(/needs the printer's CMYK colour profile/);
+
+    const input = path.join(dir, "fm.md");
+    writeFileSync(input, "---\ntheme: popular_science\ntarget: print\n---\n\n# Uno\n\nTexto.\n");
+    const result = await convertFile({ input, output: path.join(dir, "fm.html"), format: "html" });
+    expect(result.options.target).toBe("screen");
+    expect(result.outputs).toEqual([path.join(dir, "fm.html")]);
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      expect.stringMatching(/^"target" is ignored in the front matter/),
+    ]);
   });
 });

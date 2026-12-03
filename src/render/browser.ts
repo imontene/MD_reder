@@ -34,6 +34,8 @@ export function shouldRetryWithoutSandbox(
 
 export interface PrintOptions {
   format?: PDFOptions["format"];
+  /** Paper of another size than `format`'s, e.g. the printer's sheet with its bleed. */
+  paper?: { width: string; height: string };
   landscape?: boolean;
   margin?: { top: string; right: string; bottom: string; left: string };
   /** Chrome header/footer templates; both omitted means no header or footer. */
@@ -50,7 +52,48 @@ export interface PrintOptions {
    */
   textWidthPx?: number;
   cleanSoftHyphens?: boolean;
+  /** Also measure the printed size of each raster image (see IMAGE_SIZES); needs `textWidthPx`. */
+  measureImages?: boolean;
 }
+
+/** A raster image as laid out for print, to work out its resolution on paper. */
+export interface ImageMeasure {
+  /** The file as written in the Markdown (books), else the alt text. */
+  source: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  /** Printed size in CSS px (96 per inch). */
+  width: number;
+  height: number;
+  /** A chapter opener's picture, which fills the page whatever its laid-out size. */
+  opener: boolean;
+}
+
+/**
+ * Each raster image of the page with its pixels and its laid-out size. SVG pictures are vector
+ * and left out. Runs as our own code in the print page, after FIGURE_FIT.
+ */
+export const IMAGE_SIZES = `(width) => {
+  const root = document.documentElement;
+  root.style.width = width + "px";
+  try {
+    return [...document.querySelectorAll("img")]
+      .filter((img) => img.naturalWidth > 0 && !/^data:image\\/svg|\\.svg([?#]|$)/i.test(img.src))
+      .map((img) => {
+        const box = img.getBoundingClientRect();
+        return {
+          source: img.dataset.source || img.alt || "",
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          width: box.width,
+          height: box.height,
+          opener: img.closest(".opener-image") !== null,
+        };
+      });
+  } finally {
+    root.style.width = "";
+  }
+}`;
 
 /**
  * Tables too wide for their column. In a document set in columns (magazine themes), a table
@@ -249,13 +292,14 @@ export class BrowserSession {
   async printPdf(
     html: string,
     options: PrintOptions,
-  ): Promise<{ pdf: Uint8Array; blocked: string[] }> {
+  ): Promise<{ pdf: Uint8Array; blocked: string[]; images?: ImageMeasure[] }> {
     const margin = options.margin ?? { top: "10mm", right: "10mm", bottom: "10mm", left: "10mm" };
     const headerFooter =
       options.headerTemplate !== undefined || options.footerTemplate !== undefined;
     const page = await this.browser.newPage();
     page.setDefaultTimeout(this.timeout);
     const blocked = await restrictNetwork(page, options.allowRemote ?? false);
+    let images: ImageMeasure[] | undefined;
     try {
       await page.setJavaScriptEnabled(false);
       await page.setContent(html, { waitUntil: "load" });
@@ -267,10 +311,15 @@ export class BrowserSession {
         await page.setViewport({ width: Math.ceil(width), height: 1000 });
         await page.evaluate(`(${WIDE_TABLES})(${width})`);
         await page.evaluate(`(${FIGURE_FIT})(${width})`);
+        if (options.measureImages) {
+          images = (await page.evaluate(`(${IMAGE_SIZES})(${width})`)) as ImageMeasure[];
+        }
         if (options.cleanSoftHyphens) await page.evaluate(`(${SOFT_HYPHEN_CLEANUP})(${width})`);
       }
       const pdf = await page.pdf({
-        format: options.format ?? "A4",
+        ...(options.paper
+          ? { width: options.paper.width, height: options.paper.height }
+          : { format: options.format ?? "A4" }),
         landscape: options.landscape ?? false,
         margin,
         printBackground: true,
@@ -282,7 +331,7 @@ export class BrowserSession {
         tagged: true,
         timeout: this.timeout,
       });
-      return { pdf, blocked: [...new Set(blocked)] };
+      return { pdf, blocked: [...new Set(blocked)], images };
     } catch (error) {
       throw new RenderError(`failed to render PDF: ${(error as Error).message}`);
     } finally {

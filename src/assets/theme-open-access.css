@@ -347,8 +347,14 @@ blockquote {
   break-inside: avoid;
 }
 
-.figure:not(.figure-labelled) {
+.figure:not(.figure-labelled),
+.mermaid-diagram:has(> figcaption.caption-numbered) {
   counter-increment: figure;
+}
+
+/* A diagram's caption written "Figura: …" (markdown/captions.ts) is numbered like a figure's. */
+.mermaid-diagram figcaption.caption-numbered::before {
+  content: var(--label-figure) " " counter(figure) ". ";
 }
 
 .figure img {

@@ -64,6 +64,17 @@ function justified(containers: string[]): boolean {
 
 const LIST_CONTAINERS = new Set(["bullet_list_open", "ordered_list_open", "list_item_open"]);
 
+const SIDE_ALERTS = new Set(["side", "term", "pull"]);
+
+/** A book's side notes and epigraphs, which are not justified. */
+const unjustifiedBlock = (token: Token, env: RenderEnv): boolean =>
+  env.chapters === true &&
+  token.type === "blockquote_open" &&
+  (SIDE_ALERTS.has(token.meta?.alert as string) ||
+    String(token.attrGet("class") ?? "")
+      .split(" ")
+      .includes("epigraph"));
+
 function hyphenateInline(inline: Token, hyphenate: (text: string) => string): void {
   let inAutolink = 0;
   for (const child of inline.children ?? []) {
@@ -89,11 +100,16 @@ export function hyphenation(md: MarkdownIt): void {
       const token = state.tokens[i]!;
       if (token.type === "paragraph_open") {
         const inline = state.tokens[i + 1];
-        if (justified(containers) && inline?.type === "inline") hyphenateInline(inline, hyphenate);
+        // An alert's own title (alerts.ts) is a heading, not text.
+        const title = token.meta?.alertTitle === true;
+        if (!title && justified(containers) && inline?.type === "inline") {
+          hyphenateInline(inline, hyphenate);
+        }
       } else if (token.type === "paragraph_close") {
         continue;
       } else if (token.nesting === 1) {
-        containers.push(token.type);
+        // In a book, side notes and epigraphs are set ragged (chapters.ts, alerts.ts).
+        containers.push(unjustifiedBlock(token, state.env as RenderEnv) ? "ragged" : token.type);
       } else if (token.nesting === -1) {
         containers.pop();
       }

@@ -4,6 +4,8 @@ import {
   INTER_DIR,
   INTER_FACES,
   INTER_MAGAZINE_FACES,
+  LITERATA_DIR,
+  LITERATA_FACES,
   MANROPE_STYLESHEETS,
   MONO_STYLESHEETS,
   NEWSREADER_STYLESHEETS,
@@ -27,6 +29,8 @@ import type { TextFont } from "../options.js";
  * Code: JetBrains Mono from Fontsource (split into unicode-range subsets).
  * Serif (academic theme only): STIX Two Text from Fontsource, the text face of the STIX fonts
  * made for scientific publishing.
+ * Popular science theme: static instances of Literata (scripts/fonts/literata.py) at three
+ * optical sizes, with its small caps and old-style figures.
  * Magazine themes: Inter Light and ExtraBold besides the text weights, Newsreader from
  * Fontsource for the drop caps, pull quotes and standfirst, and Fraunces SemiBold for the key
  * ideas (`> [!NOTE]`).
@@ -118,20 +122,39 @@ export function magazineFontFaceCss(): string {
   return magazine;
 }
 
-let preprint: string | undefined;
+type FileFace = { family: string; weight: number; style: string; file: string };
 
-/** @font-face rules of the preprint theme: CMU Serif and CMU Typewriter, files embedded. */
-export function preprintFontFaceCss(): string {
-  preprint ??= CMU_FACES.map(
-    ({ family, weight, style, file }) => `@font-face {
+/** One @font-face per file of a folder of static fonts, files embedded. */
+const fileFaces = (dir: string, faces: readonly FileFace[]): string =>
+  faces
+    .map(
+      ({ family, weight, style, file }) => `@font-face {
   font-family: "${family}";
   font-style: ${style};
   font-weight: ${weight};
   font-display: block;
-  src: url(${woff2DataUri(`${CMU_DIR}/${file}`)}) format("woff2");
+  src: url(${woff2DataUri(`${dir}/${file}`)}) format("woff2");
 }`,
-  ).join("\n");
+    )
+    .join("\n");
+
+let preprint: string | undefined;
+
+/** @font-face rules of the preprint theme: CMU Serif and CMU Typewriter, files embedded. */
+export function preprintFontFaceCss(): string {
+  preprint ??= fileFaces(CMU_DIR, CMU_FACES);
   return preprint;
+}
+
+let popularScience: string | undefined;
+
+/**
+ * @font-face rules of the popular_science theme: Literata Text, Small and Display, files
+ * embedded. Inter, its other family, comes with the text font (`--font inter`).
+ */
+export function popularScienceFontFaceCss(): string {
+  popularScience ??= fileFaces(LITERATA_DIR, LITERATA_FACES);
+  return popularScience;
 }
 
 let openAccess: string | undefined;

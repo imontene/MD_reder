@@ -1,8 +1,8 @@
 ---
-title: Especificación de Markdown para los temas academic_basic, tech_magazine, preprint y open_access
+title: Especificación de Markdown para los temas academic_basic, tech_magazine, preprint, open_access y popular_science
 subtitle: Qué debe cumplir un documento para verse bien con cada tema
 author: mdrender
-date: 2026-11-04
+date: 2026-12-02
 ---
 
 ## 1. Alcance
@@ -10,12 +10,13 @@ date: 2026-11-04
 Este documento define cómo escribir un archivo Markdown (`.md`) para convertirlo con mdrender
 usando uno de estos temas:
 
-| Tema             | Aspecto                                                       | Variante oscura      |
-| ---------------- | ------------------------------------------------------------- | -------------------- |
-| `academic_basic` | Artículo de revista científica, a dos columnas                | no                   |
-| `tech_magazine`  | Revista de divulgación tecnológica, con portada a sangre      | `tech_magazine-dark` |
-| `preprint`       | Preprint al estilo arXiv: artículo LaTeX en Computer Modern   | no                   |
-| `open_access`    | Artículo de revista de acceso abierto, con barra de metadatos | no                   |
+| Tema              | Aspecto                                                       | Variante oscura      |
+| ----------------- | ------------------------------------------------------------- | -------------------- |
+| `academic_basic`  | Artículo de revista científica, a dos columnas                | no                   |
+| `tech_magazine`   | Revista de divulgación tecnológica, con portada a sangre      | `tech_magazine-dark` |
+| `preprint`        | Preprint al estilo arXiv: artículo LaTeX en Computer Modern   | no                   |
+| `open_access`     | Artículo de revista de acceso abierto, con barra de metadatos | no                   |
+| `popular_science` | Libro de divulgación ilustrado, en carta, con columna lateral | no                   |
 
 Ninguno de ellos es el tema por defecto: hay que pedirlo con `theme:` en el front matter, con
 `--theme` en la línea de comandos o en `mdrender.config.json`.
@@ -82,7 +83,24 @@ Todos los temas admiten todo lo que admite mdrender: párrafos, títulos `##` a 
 enlaces, listas (también de tareas), citas, alertas `> [!NOTE]` (`TIP`, `IMPORTANT`, `WARNING`,
 `CAUTION`), tablas GFM, código con resaltado, ecuaciones `$…$` y `$$…$$` (KaTeX), diagramas
 ` ```mermaid `, notas al pie `[^1]`, imágenes locales o en `data:` y `[[toc]]`. Cada tema da a
-algunos de ellos un significado propio, descrito en las secciones 3 y 4.
+algunos de ellos un significado propio, descrito en las secciones 3 a 7.
+
+### 2.5.1 Construcciones que añadió la versión 3.0
+
+Valen en todos los temas:
+
+| Construcción                                         | Resultado                                                                                                                                                  |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `> [!NOTE] En pocas palabras`                        | Aviso con ese título en lugar del rótulo traducido («Nota»). Vale para los cinco tipos. Es la convención de Obsidian                                       |
+| `## Título {-}` o `## Título {.unnumbered}`          | El marcador se quita. En los temas que numeran secciones, la sección queda sin número                                                                      |
+| `> [!SIDE] Título`, `> [!TERM] Término`, `> [!PULL]` | Nota, definición y cita destacada. En `popular_science` van a la columna lateral; en los demás temas se ven como avisos sencillos con su título            |
+| ` ```mermaid wide `                                  | Diagrama ancho: en `popular_science` ocupa también la columna lateral; en `academic_basic` y los temas de revista los diagramas ya ocupan las dos columnas |
+| `Figura: …` o `Figure: …` junto a un diagrama        | Leyenda del diagrama, en el párrafo justo antes o justo después. `academic_basic`, `preprint`, `open_access` y `popular_science` la numeran                |
+
+Hasta la 2.24, los títulos de aviso, `{-}`, los tres avisos nuevos y `Figura:` se mostraban tal
+cual. Para conservar el texto literal, se escapa el
+primer signo: `> \[!NOTE] …`, `## Título \{-}`, `Figura\: …`. GitHub, que no conoce los títulos
+de aviso, muestra `> [!NOTE] Título` como una cita normal.
 
 ### 2.6 Imágenes como figuras
 
@@ -659,27 +677,185 @@ Fuente de financiamiento.
 
 Ejemplo completo: [`examples/acceso-abierto.md`](../examples/acceso-abierto.md).
 
-## 7. Lista de comprobación
+## 7. Tema `popular_science`
+
+### 7.1 Uso previsto
+
+Libros de divulgación científica ilustrados, en tamaño carta: cada capítulo abre en una página
+propia (oscura y a sangre si es numerado o tiene imagen), una columna lateral recibe leyendas,
+notas, definiciones y citas destacadas, los recuadros son de color, las notas se reúnen al final
+de cada capítulo y el índice lleva números de página. Texto en Literata; leyendas, recuadros y
+rótulos en Inter. El PDF para pantalla es el de siempre; el de imprenta se pide con `--target`
+(7.6).
+
+### 7.2 Front matter
+
+| Campo              | Tipo                           | Uso                                                                             |
+| ------------------ | ------------------------------ | ------------------------------------------------------------------------------- |
+| `theme`            | **debe** ser `popular_science` | o `--theme popular_science`                                                     |
+| `title`            | **debe**, para la portada      | Título del libro. Nunca se toma del primer `# Título`, que es un capítulo       |
+| `subtitle`         | texto                          | Portada                                                                         |
+| `author`           | texto                          | Portada y página de créditos                                                    |
+| `publisher`        | texto                          | Portada y página de créditos                                                    |
+| `edition`          | texto                          | Página de créditos                                                              |
+| `isbn`             | texto                          | Página de créditos, tal cual (no se comprueba el dígito de control)             |
+| `copyright`        | texto                          | Página de créditos                                                              |
+| `credits`          | texto                          | Párrafos libres de la página de créditos (diseño, ilustraciones…)               |
+| `dedication`       | texto                          | Página de dedicatoria                                                           |
+| `running-title`    | texto                          | Título de las cabeceras de página; por defecto, `title`                         |
+| `accent`           | color CSS                      | Números, rótulos y filetes. Por defecto `#0e7c7b`                               |
+| `accent-secondary` | color CSS                      | Separadores y barra de la portada. Por defecto `#e4572e`                        |
+| `lang`             | código BCP 47                  | Rótulos («Capítulo», «Contenido», «Notas del capítulo») y partición de palabras |
+
+Reglas:
+
+- La página de créditos aparece si hay `edition`, `isbn`, `copyright` o `credits`; la
+  dedicatoria, solo con `dedication`.
+- `credits` admite varios párrafos separados por una línea en blanco (usar `|` en YAML).
+- Las opciones de imprenta (7.6) **no** se aceptan en el front matter: dependen de la imprenta,
+  no del libro. Si aparecen, se ignoran con un aviso.
+
+Valores por defecto del tema: carta, márgenes de 24 mm (interior), 22,9 mm (exterior), 24 mm
+(arriba) y 26 mm (abajo), texto de 10,25 pt justificado con partición de palabras, índice de
+capítulos (`toc-depth: 1`) y diagramas en el tema `neutral` de Mermaid.
+
+### 7.3 Estructura del cuerpo
+
+```markdown
+[[toc]]
+
+# Prólogo {-}
+
+Texto del prólogo, sin número de capítulo.
+
+# Una regla hecha de luz
+
+![Anillos concéntricos sobre fondo verde azulado](img/apertura-1.svg)
+
+> «Somos una forma de que el universo se conozca a sí mismo.»
+>
+> — Carl Sagan, _Cosmos_
+
+Texto del capítulo.[^1]
+
+## Una sección
+
+> [!TERM] Megapársec
+> Unos 3,26 millones de años luz.
+
+[^1]: Una nota, que se imprime al final del capítulo.
+
+[[backmatter]]
+
+# Agradecimientos
+```
+
+- Cada `# Título` **es un capítulo**: empieza página y lleva su título en las cabeceras. Las
+  secciones van con `##` y `###`.
+- `[[toc]]` pone el índice en una página propia, después de la portada, los créditos y la
+  dedicatoria.
+- La **imagen de apertura** es una imagen sola en su párrafo **justo después** del título.
+  Cubre toda la página (se recorta para llenarla); su texto alternativo la describe, no es una
+  leyenda. Una imagen justo encima del título no se toma como apertura y da un aviso.
+- El **epígrafe** es una cita justo después del título o de la imagen de apertura; un último
+  párrafo que empieza con «—» es la atribución.
+- Los capítulos que siguen a `[[backmatter]]` no se numeran (agradecimientos, bibliografía).
+- Cada nota `[^id]` pertenece al capítulo donde se llama por primera vez y se numera dentro de
+  él. Una nota llamada desde otro capítulo, o definida y nunca llamada, da un aviso.
+
+### 7.4 Qué hace el tema con cada elemento
+
+| Elemento                                | Resultado en el PDF                                                                                  |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `title` y los campos de 7.2             | Portada, página de créditos y dedicatoria, cada una en su página                                     |
+| `[[toc]]`                               | «Contenido», con el número de página de cada capítulo                                                |
+| `# Título`                              | Apertura oscura a página completa: «Capítulo 1», el título, el epígrafe y la imagen a sangre         |
+| `# Título {-}` sin imagen               | El título arriba de una página de texto, sin número (prólogo, bibliografía)                          |
+| `## Título`, `### Título`               | `##` en Literata Display; `###` en Inter, mayúsculas pequeñas espaciadas en el acento; no se numeran |
+| Párrafos                                | Literata, justificados, con sangría de primera línea; el primero del capítulo empieza en versalitas  |
+| `> [!SIDE] Título`                      | Nota en la columna lateral, con el título en el color de acento                                      |
+| `> [!TERM] Término`                     | Definición en la columna lateral: el término en negrita y debajo la definición                       |
+| `> [!PULL]`                             | Cita destacada en la columna lateral, en cursiva y en el color de acento                             |
+| `> [!NOTE] Título` (y los otros tipos)  | Recuadro de color a lo ancho del texto, con su título                                                |
+| Imagen sola                             | «Figura 1.2» (por capítulo), con la leyenda en la columna lateral                                    |
+| Imagen con `#wide`, ` ```mermaid wide ` | Figura o diagrama que ocupa también la columna lateral, con la leyenda debajo                        |
+| `Figura: …` junto a un diagrama         | Leyenda numerada del diagrama, como la de una figura                                                 |
+| `Table: …` junto a una tabla            | «Tabla 1.1», con la leyenda en la columna lateral                                                    |
+| `[^id]`                                 | Número volado; las notas se imprimen bajo «Notas del capítulo N», al final de cada capítulo          |
+| `---`                                   | Separador «• • •» en el segundo acento                                                               |
+| Cabeceras y folio                       | Título del libro arriba a la izquierda y del capítulo arriba a la derecha; número de página abajo    |
+
+En el HTML, el libro es de lectura continua: el índice no lleva números de página, las aperturas
+son bandas oscuras y las notas laterales van entre los párrafos, con una línea a la izquierda.
+
+### 7.5 Limitaciones conocidas
+
+- El diseño está pensado para carta en vertical. La columna lateral mide siempre 44 mm más 7 mm
+  de separación, así que en un papel más chico la columna de texto queda muy estrecha.
+- Un elemento de la columna lateral más largo que el texto que lo acompaña empuja hacia abajo
+  al siguiente; varios seguidos pueden terminar lejos del párrafo que los menciona.
+- La imagen de apertura se recorta para llenar la página: lo importante **debe** quedar lejos
+  de los bordes. Un SVG de apertura no usa las fuentes del libro (2.6).
+- El índice se calcula imprimiendo el libro dos veces: la conversión tarda el doble que la de un
+  documento del mismo tamaño.
+
+### 7.6 PDF de imprenta
+
+`--target print` produce `libro.print.pdf` para la imprenta; `--target both`, el de pantalla y
+el de imprenta en una sola conversión. Estas opciones solo se dan en la línea de comandos o en
+`mdrender.config.json`:
+
+| Opción                         | Por defecto            | Uso                                                                                   |
+| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------- |
+| `--target screen\|print\|both` | `screen`               | PDF de pantalla, de imprenta o los dos                                                |
+| `--bleed <longitud>`           | `3mm`                  | Sangrado por lado (hasta 10 mm). Muchas imprentas americanas piden `0.125in`          |
+| `--crop-marks`                 | no                     | Marcas de corte fuera del sangrado                                                    |
+| `--pad-pages <n>`              | `2`                    | Páginas en blanco al final hasta un múltiplo de n (4, 8, 16 o 32 si se arman pliegos) |
+| `--output-profile <archivo>`   | —                      | Perfil ICC CMYK de la imprenta: **debe** darse con PDF/X-4                            |
+| `--output-condition <texto>`   | descripción del perfil | Condición de impresión, como `FOGRA39` o `CGATS21_CRPC6`                              |
+| `--pdfx x4\|none`              | `x4`                   | `none`: sin intención de salida, para imprentas que no piden PDF/X                    |
+
+El PDF de imprenta:
+
+- tiene páginas en espejo: la columna lateral y el folio van siempre en el margen exterior;
+- abre los capítulos, la dedicatoria y el índice en página impar, con páginas en blanco sin
+  folio donde hace falta;
+- lleva TrimBox (página final) y BleedBox (con el sangrado); las aperturas llegan al sangrado;
+- tiene el texto en negro puro, impreso solo con tinta negra, y los demás colores en sRGB;
+- no lleva enlaces, marcadores ni destinos;
+- avisa de cada imagen de mapa de bits que imprime a menos de 300 ppp, y con más fuerza por
+  debajo de 150 ppp (los SVG y los diagramas son vectoriales);
+- con `--pdfx x4`, es PDF/X-4 (versión 1.6, intención de salida con el perfil, metadatos XMP).
+
+Ejemplo completo: [`examples/libro-divulgacion.md`](../examples/libro-divulgacion.md).
+
+## 8. Lista de comprobación
 
 Antes de convertir, conviene revisar:
 
-| Comprobación                                                     | `academic_basic` | `tech_magazine` | `preprint` | `open_access` |
-| ---------------------------------------------------------------- | :--------------: | :-------------: | :--------: | :-----------: |
-| `theme` en el front matter o en la línea de comandos             |        ✓         |        ✓        |     ✓      |       ✓       |
-| `title` presente (bloque de título o portada)                    |        ✓         |        ✓        |     ✓      |       ✓       |
-| Secciones con `##`, sin `#` en el cuerpo                         |        ✓         |        ✓        |     ✓      |       ✓       |
-| Cada `^n^` de `author` tiene su entrada en `affiliations`        |        ✓         |        —        |     ✓      |       ✓       |
-| Ecuaciones `$$…$$` que caben en una columna                      |        ✓         |        —        |     —      |       —       |
-| El cuerpo empieza con un párrafo de texto                        |        —         |        ✓        |     —      |       —       |
-| Existe `tech_magazine/<magazine-name>/` con imágenes numeradas   |        —         |        ✓        |     —      |       —       |
-| `cover` fijo si el PDF debe salir siempre igual                  |        —         |        ✓        |     —      |       —       |
-| Recuadros con la primera línea en negrita                        |        —         |        ✓        |     —      |       —       |
-| Imágenes solas en su párrafo, con texto alternativo como leyenda |        ✓         |        ✓        |     ✓      |       ✓       |
-| Cifras y unidades unidas con espacio irrompible (`90 %`)         |        ✓         |        ✓        |     ✓      |       ✓       |
-| Lista de referencias bajo un título «Referencias»                |        —         |        —        |     ✓      |       ✓       |
-| `preprint-stamp` solo con un identificador real                  |        —         |        —        |     ✓      |       —       |
-| Nombre, logotipo y DOI que no imiten a una revista real          |        —         |        —        |     —      |       ✓       |
+| Comprobación                                                                           | `academic_basic` | `tech_magazine` | `preprint` | `open_access` | `popular_science` |
+| -------------------------------------------------------------------------------------- | :--------------: | :-------------: | :--------: | :-----------: | :---------------: |
+| `theme` en el front matter o en la línea de comandos                                   |        ✓         |        ✓        |     ✓      |       ✓       |         ✓         |
+| `title` presente (bloque de título o portada)                                          |        ✓         |        ✓        |     ✓      |       ✓       |         ✓         |
+| Secciones con `##`, sin `#` en el cuerpo                                               |        ✓         |        ✓        |     ✓      |       ✓       |         —         |
+| Cada `^n^` de `author` tiene su entrada en `affiliations`                              |        ✓         |        —        |     ✓      |       ✓       |         —         |
+| Ecuaciones `$$…$$` que caben en una columna                                            |        ✓         |        —        |     —      |       —       |         —         |
+| El cuerpo empieza con un párrafo de texto                                              |        —         |        ✓        |     —      |       —       |         —         |
+| Existe `tech_magazine/<magazine-name>/` con imágenes numeradas                         |        —         |        ✓        |     —      |       —       |         —         |
+| `cover` fijo si el PDF debe salir siempre igual                                        |        —         |        ✓        |     —      |       —       |         —         |
+| Recuadros con la primera línea en negrita                                              |        —         |        ✓        |     —      |       —       |         —         |
+| Imágenes solas en su párrafo, con texto alternativo como leyenda                       |        ✓         |        ✓        |     ✓      |       ✓       |         ✓         |
+| Cifras y unidades unidas con espacio irrompible (`90 %`)                               |        ✓         |        ✓        |     ✓      |       ✓       |         ✓         |
+| Lista de referencias bajo un título «Referencias»                                      |        —         |        —        |     ✓      |       ✓       |         —         |
+| `preprint-stamp` solo con un identificador real                                        |        —         |        —        |     ✓      |       —       |         —         |
+| Nombre, logotipo y DOI que no imiten a una revista real                                |        —         |        —        |     —      |       ✓       |         —         |
+| Cada capítulo con `# Título`; `{-}` en los que no llevan número                        |        —         |        —        |     —      |       —       |         ✓         |
+| Imagen de apertura justo después del `# Título`, con lo importante lejos de los bordes |        —         |        —        |     —      |       —       |         ✓         |
+| Cada nota llamada en el capítulo donde está su texto                                   |        —         |        —        |     —      |       —       |         ✓         |
+| Perfil CMYK de la imprenta para el PDF de imprenta (`--output-profile`)                |        —         |        —        |     —      |       —       |         ✓         |
 
 Avisos que puede dar la conversión con estos temas (salen por la consola y el PDF se genera
 igual): imagen no encontrada, número de portada inexistente, revista sin imágenes y
-`magazine.json` no válido.
+`magazine.json` no válido; en `popular_science`, imagen encima de un título de capítulo, nota
+llamada desde otro capítulo o nunca llamada, imagen de baja resolución para la imprenta y opción
+de imprenta en el front matter.

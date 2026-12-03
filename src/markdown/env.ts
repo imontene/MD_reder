@@ -8,6 +8,8 @@ export interface MermaidBlock {
   line?: number;
   /** Printed together with the heading just above it (see markdown/keep-with-heading.ts). */
   afterHeading?: boolean;
+  /** Marked `mermaid wide`: laid out across the side column too. */
+  wide?: boolean;
 }
 
 /** Per-document state shared by the Markdown plugins during one render. */
@@ -35,6 +37,25 @@ export interface RenderEnv extends Env {
   numberSections?: SectionNumbering;
   /** Set when the document places its table of contents with a `[[toc]]` marker. */
   hasTocMarker: boolean;
+  /**
+   * A book (the popular_science theme): each `# Título` opens a chapter with its opener, notes
+   * are printed at the end of each chapter and alerts become boxes and side notes (chapters.ts,
+   * chapter-notes.ts, alerts.ts).
+   */
+  chapters?: boolean;
+  /** The chapters found, in order (with `chapters`). */
+  chapterList: Chapter[];
+}
+
+export interface Chapter {
+  /** Chapter number; unset for unnumbered chapters (`# Prólogo {-}`, or after `[[backmatter]]`). */
+  number?: number;
+  /** Title as plain text, for running heads. */
+  title: string;
+  /** `id` of the chapter's `<section>`: "cap-1", or "cap-" and the heading's id when unnumbered. */
+  id: string;
+  /** `id` of the chapter's `h1`. */
+  headingId: string;
 }
 
 /** 1-based line of a token, from markdown-it's 0-based `[start, end)` line map. */

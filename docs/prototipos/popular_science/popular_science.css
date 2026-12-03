@@ -1,0 +1,795 @@
+/*
+ * Prototype of the popular_science theme: an illustrated popular-science book.
+ * Loaded after theme.css: --theme light --css this (render.mjs embeds the fonts).
+ *
+ * Screen version, US Letter: one text column of 118 mm and a side column of 44 mm on the
+ * right for captions, pull quotes and key terms. Chapters open on a full page.
+ *
+ * Literata (static instances of the variable font: Chromium embeds variable fonts as Type 3)
+ * for the text; Inter for captions, boxes, labels, running heads and folios.
+ */
+
+@font-face {
+  font-family: "Literata Text";
+  src: url("fonts/literata-text-400.woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Literata Text";
+  src: url("fonts/literata-text-400i.woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Literata Text";
+  src: url("fonts/literata-text-600.woff2");
+  font-weight: 600 700;
+}
+@font-face {
+  font-family: "Literata Text";
+  src: url("fonts/literata-text-600i.woff2");
+  font-weight: 600 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Literata Small";
+  src: url("fonts/literata-small-400.woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Literata Small";
+  src: url("fonts/literata-small-400i.woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Literata Display";
+  src: url("fonts/literata-display-600.woff2");
+  font-weight: 600 700;
+}
+@font-face {
+  font-family: "Literata Display";
+  src: url("fonts/literata-display-400i.woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+/* "Inter Book": Inter's own static files (render.mjs points these at node_modules/inter-ui). */
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-Regular.woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-Italic.woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-Medium.woff2");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-SemiBold.woff2");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-SemiBoldItalic.woff2");
+  font-weight: 600;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-Bold.woff2");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Inter Book";
+  src: url("inter/Inter-BoldItalic.woff2");
+  font-weight: 700;
+  font-style: italic;
+}
+
+:root {
+  --ps-text: "Literata Text", Georgia, serif;
+  --ps-small: "Literata Small", "Literata Text", Georgia, serif;
+  --ps-display: "Literata Display", "Literata Text", Georgia, serif;
+  --ps-sans: "Inter Book", "Inter", system-ui, sans-serif;
+
+  --ps-ink: #1c2329;
+  --ps-muted: #5b6670;
+  --ps-accent: #0e7c7b;
+  --ps-accent-2: #e4572e;
+  --ps-tint: #e7f3f1;
+  --ps-rule: #c9d3d6;
+  --ps-opener: #0b2233;
+
+  /* Page geometry (US Letter): margins, text column, gap and side column. */
+  --ps-text-width: 118mm;
+  --ps-gap: 7mm;
+  --ps-side-width: 44mm;
+  --ps-side-reach: calc(var(--ps-gap) + var(--ps-side-width));
+
+  --color-text: var(--ps-ink);
+  --color-heading: var(--ps-ink);
+  --color-muted: var(--ps-muted);
+  --color-link: var(--ps-accent);
+  --color-border: var(--ps-rule);
+  --color-subtle-bg: var(--ps-tint);
+  --color-accent: var(--ps-accent);
+}
+
+/* ---------------------------------------------------------------- Pages */
+
+@page {
+  size: 215.9mm 279.4mm;
+  margin: 24mm 22.9mm 26mm 24mm;
+  @top-left {
+    content: "La forma del tiempo";
+    font:
+      600 6.8pt/1 "Inter Book",
+      sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-feature-settings: "case";
+    color: #5b6670;
+    vertical-align: bottom;
+    padding-bottom: 9mm;
+  }
+  @bottom-right {
+    content: counter(page);
+    font:
+      600 8.5pt/1 "Inter Book",
+      sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: #0e7c7b;
+    vertical-align: top;
+    padding-top: 10mm;
+  }
+}
+
+/* Running head: the chapter on the right (the final theme writes one per chapter). */
+@page chapter-1 {
+  @top-right {
+    content: "1 · Una regla hecha de luz";
+    font:
+      600 6.8pt/1 "Inter Book",
+      sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #5b6670;
+    vertical-align: bottom;
+    padding-bottom: 9mm;
+  }
+}
+@page chapter-2 {
+  @top-right {
+    content: "2 · Lo que no vemos";
+    font:
+      600 6.8pt/1 "Inter Book",
+      sans-serif;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #5b6670;
+    vertical-align: bottom;
+    padding-bottom: 9mm;
+  }
+}
+
+/* Title page, contents and chapter openers: no running head or folio. */
+@page title {
+  margin: 0;
+  @top-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+@page contents {
+  @top-left {
+    content: none;
+  }
+}
+@page opener {
+  margin: 0;
+  @top-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Text */
+
+html {
+  font-size: 10.25pt;
+}
+
+body {
+  font-family: var(--ps-text);
+  line-height: 1.5;
+  font-kerning: normal;
+  font-synthesis: none;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-feature-settings: "kern", "liga";
+  hyphens: auto;
+}
+
+p {
+  margin: 0;
+  text-align: justify;
+  text-wrap: pretty;
+  widows: 2;
+  orphans: 2;
+}
+
+.chapter p + p,
+.chapter p + .side + p {
+  text-indent: 1.4em;
+}
+
+/* The first line of a chapter in small caps. */
+.chapter > p:first-of-type::first-line {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.03em;
+}
+
+em,
+i {
+  font-style: italic;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+sup.note-ref {
+  font: 600 0.66em/0 var(--ps-sans);
+  vertical-align: 0.45em;
+  padding-left: 0.08em;
+}
+
+sup.note-ref a {
+  color: var(--ps-accent);
+}
+
+/* Section break (---): three dots in the second accent. */
+hr {
+  height: auto;
+  margin: 5mm 0;
+  background: none;
+  border: 0;
+  text-align: center;
+  break-after: avoid;
+}
+
+hr::after {
+  content: "• • •";
+  color: var(--ps-accent-2);
+  letter-spacing: 0.6em;
+  font-size: 8.5pt;
+}
+
+/* ---------------------------------------------------------------- Headings */
+
+h1,
+h2,
+h3,
+h4 {
+  border: 0;
+  padding: 0;
+  letter-spacing: 0;
+  color: var(--ps-ink);
+}
+
+h2 {
+  font: 600 13.5pt/1.2 var(--ps-display);
+  margin: 7mm 0 2.5mm;
+}
+
+h3 {
+  font: 600 8pt/1.3 var(--ps-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--ps-accent);
+  margin: 5mm 0 1.5mm;
+}
+
+/* ---------------------------------------------------------------- Title page */
+
+.doc-header {
+  page: title;
+  position: relative;
+  border: 0;
+  height: 279.4mm;
+  margin: 0;
+  padding: 0 22.9mm 0 24mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: linear-gradient(var(--ps-accent-2), var(--ps-accent-2)) 24mm 64mm / 16mm 1.6mm
+    no-repeat;
+  break-after: page;
+}
+
+.doc-header .doc-title {
+  font: 600 40pt/1.02 var(--ps-display);
+  margin: 0 0 6mm;
+  border: 0;
+  padding: 0;
+  text-wrap: balance;
+  position: absolute;
+  top: 74mm;
+  max-width: 150mm;
+}
+
+.doc-header .doc-subtitle {
+  position: absolute;
+  top: 150mm;
+  max-width: 120mm;
+  font: italic 400 15pt/1.35 var(--ps-display);
+  color: var(--ps-muted);
+  margin: 0;
+}
+
+.doc-header .doc-meta {
+  border: 0;
+  padding: 0;
+  font: 600 9pt/1.4 var(--ps-sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ps-ink);
+  margin: 0 0 30mm;
+}
+
+/* ---------------------------------------------------------------- Contents */
+
+.toc {
+  page: contents;
+  margin: 0;
+  padding: 40mm 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  break-after: page;
+  width: var(--ps-text-width);
+  counter-reset: chapter;
+}
+
+.toc-title {
+  font: 600 8pt/1 var(--ps-sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ps-accent-2);
+  margin: 0 0 12mm;
+}
+
+.toc > ul > li {
+  counter-increment: chapter;
+  display: grid;
+  grid-template-columns: 14mm 1fr;
+  align-items: baseline;
+  padding: 4mm 0;
+  border-top: 0.6pt solid var(--ps-rule);
+  margin: 0;
+}
+
+.toc > ul > li::before {
+  content: counter(chapter);
+  font: 600 22pt/1 var(--ps-display);
+  font-variant-numeric: lining-nums;
+  color: var(--ps-accent);
+}
+
+.toc > ul > li > a {
+  font: 600 15pt/1.25 var(--ps-display);
+  color: var(--ps-ink);
+}
+
+/* ---------------------------------------------------------------- Chapters */
+
+.chapter {
+  padding-right: var(--ps-side-reach);
+}
+
+.chapter-1 {
+  page: chapter-1;
+}
+.chapter-2 {
+  page: chapter-2;
+}
+
+/* Opener: a full page, the illustration behind, number, title and epigraph over it. */
+.opener {
+  page: opener;
+  position: relative;
+  height: 279.4mm;
+  margin: 0 calc(-1 * var(--ps-side-reach)) 0 0;
+  padding: 0 22.9mm 30mm 24mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: #fff;
+  background: var(--ps-opener);
+  break-after: page;
+  overflow: hidden;
+}
+
+.opener > p:has(> img:only-child) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 279.4mm; /* not inset: 0, which stops at the padding in a fragmented page */
+  margin: 0;
+}
+
+.opener img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none; /* mdrender caps images at the text area's height */
+  object-fit: cover;
+  display: block;
+}
+
+.opener > :not(p:has(> img:only-child)) {
+  position: relative;
+}
+
+.opener .chapter-number {
+  font: 600 7.5pt/1 var(--ps-sans);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #f4a261;
+  margin: 0 0 4mm;
+  text-align: left;
+}
+
+.opener .chapter-number b {
+  display: block;
+  font: 600 120pt/0.8 var(--ps-display);
+  letter-spacing: 0;
+  color: #fff;
+  margin-top: 6mm;
+  font-variant-numeric: lining-nums;
+}
+
+.opener h1 {
+  font: 600 34pt/1.05 var(--ps-display);
+  color: #fff;
+  margin: 0 0 8mm;
+  max-width: 150mm;
+  text-wrap: balance;
+}
+
+/* Epigraph: the quote right under the chapter title. */
+.opener blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: 105mm;
+  color: #d7e9e7;
+}
+
+.opener blockquote p {
+  font: italic 400 12pt/1.4 var(--ps-display);
+  text-align: left;
+  text-indent: 0;
+}
+
+.opener blockquote p + p {
+  font: 600 7pt/1.3 var(--ps-sans);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-top: 2.5mm;
+  text-indent: 0;
+}
+
+.opener blockquote p + p em {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 1.1em;
+}
+
+/* ---------------------------------------------------------------- Side column */
+
+.side {
+  float: right;
+  clear: right;
+  width: var(--ps-side-width);
+  margin: 0.4mm calc(-1 * var(--ps-side-reach)) 3mm 0;
+  font: 400 7.6pt/1.42 var(--ps-sans);
+  color: var(--ps-muted);
+  text-align: left;
+  hyphens: none;
+  text-indent: 0;
+  break-inside: avoid;
+}
+
+.side p {
+  text-align: left;
+  text-indent: 0;
+}
+
+.side p + p {
+  margin-top: 1.5mm;
+  text-indent: 0;
+}
+
+.side strong {
+  font-weight: 700;
+  color: var(--ps-ink);
+}
+
+/* "In this chapter": the chapter's questions, beside its first page. */
+.side.in-chapter {
+  border-top: 0.6pt solid var(--ps-rule);
+  padding-top: 2mm;
+}
+
+.side.in-chapter ol {
+  margin: 0;
+  padding-left: 4mm;
+}
+
+.side.in-chapter li + li {
+  margin-top: 1.2mm;
+}
+
+.side-title {
+  display: block;
+  font: 700 6.8pt/1 var(--ps-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--ps-accent);
+  margin-bottom: 2mm;
+}
+
+/* Key term. */
+.side.term strong {
+  display: block;
+  margin-bottom: 0.6mm;
+}
+
+/* Pull quote. */
+.side.pull {
+  font: italic 400 13pt/1.3 var(--ps-display);
+  color: var(--ps-accent);
+  border-top: 2.2pt solid var(--ps-accent-2);
+  padding-top: 3mm;
+  margin-top: 1.5mm;
+}
+
+/* Caption of a figure, table or diagram. */
+.side.caption {
+  border-top: 0.6pt solid var(--ps-rule);
+  padding-top: 2mm;
+}
+
+.side.caption strong {
+  color: var(--ps-accent);
+}
+
+/* ---------------------------------------------------------------- Boxes */
+
+.box {
+  clear: right;
+  background: var(--ps-tint);
+  border-top: 2.2pt solid var(--ps-accent);
+  padding: 4mm 5mm 4.2mm;
+  margin: 5mm 0;
+  font: 400 8.6pt/1.5 var(--ps-sans);
+  break-inside: avoid;
+}
+
+.box p {
+  text-align: left;
+  hyphens: none;
+  text-indent: 0;
+}
+
+.box p + p {
+  margin-top: 1.6mm;
+  text-indent: 0;
+}
+
+.box > p:first-child > strong:first-child {
+  display: block;
+  font: 700 7pt/1 var(--ps-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--ps-accent);
+  margin-bottom: 2mm;
+}
+
+.box .math-display {
+  margin: 2mm 0 0;
+}
+
+/* ---------------------------------------------------------------- Figures, math, tables */
+
+.math-display {
+  margin: 3mm 0;
+}
+
+.katex {
+  font-size: 1.08em;
+}
+
+figure.fig {
+  margin: 3mm 0 5mm;
+  break-inside: avoid;
+}
+
+figure.fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+figure.fig figcaption {
+  float: right;
+  width: var(--ps-side-width);
+  margin-right: calc(-1 * var(--ps-side-reach));
+  font: 400 7.6pt/1.42 var(--ps-sans);
+  color: var(--ps-muted);
+  border-top: 0.6pt solid var(--ps-rule);
+  padding-top: 2mm;
+  text-align: left;
+  hyphens: none;
+}
+
+figure.fig figcaption strong {
+  color: var(--ps-accent);
+  font-weight: 700;
+}
+
+.fig-label {
+  font: 600 13px var(--ps-sans);
+  fill: var(--ps-ink);
+}
+
+.fig-axis {
+  font: 400 12px var(--ps-sans);
+  fill: var(--ps-muted);
+}
+
+table {
+  width: 100%;
+  margin: 3mm 0 5mm;
+  font: 400 8.4pt/1.4 var(--ps-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  border-collapse: collapse;
+  border-top: 1.2pt solid var(--ps-ink);
+  border-bottom: 1.2pt solid var(--ps-ink);
+}
+
+th,
+td {
+  border: 0;
+  padding: 1.4mm 2mm;
+  text-align: left;
+}
+
+th {
+  background: none;
+  font-weight: 700;
+  font-size: 7pt;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ps-accent);
+  border-bottom: 0.6pt solid var(--ps-ink);
+}
+
+tbody tr:nth-child(2n) {
+  background: none;
+}
+
+tbody tr + tr td {
+  border-top: 0.4pt solid var(--ps-rule);
+}
+
+/* Diagrams: Mermaid in Inter, on the text column. */
+.mermaid-diagram {
+  margin: 3mm 0 5mm;
+}
+
+/* Wide: text and side column together (diagrams and tables that need the room). Its caption
+   goes underneath, lined up with the side column. */
+.wide {
+  clear: right;
+  margin: 3mm calc(-1 * var(--ps-side-reach)) 5mm 0;
+  break-inside: avoid;
+}
+
+.wide > .mermaid-diagram {
+  margin: 0;
+}
+
+.wide > .caption {
+  width: var(--ps-side-width);
+  margin: 2mm 0 0 auto;
+  font: 400 7.6pt/1.42 var(--ps-sans);
+  color: var(--ps-muted);
+  text-align: left;
+  hyphens: none;
+  border-top: 0.6pt solid var(--ps-rule);
+  padding-top: 2mm;
+}
+
+.wide > .caption strong {
+  color: var(--ps-accent);
+  font-weight: 700;
+}
+
+/* Diagram labels are not body text. */
+.mermaid-diagram p {
+  text-align: center;
+  text-indent: 0;
+  hyphens: none;
+}
+
+/* ---------------------------------------------------------------- Chapter notes */
+
+.notes {
+  clear: both;
+  margin-top: 8mm;
+  border-top: 0.6pt solid var(--ps-rule);
+  padding-top: 3mm;
+  font: 400 8.2pt/1.45 var(--ps-small);
+  break-before: avoid;
+}
+
+.notes .notes-title {
+  font: 700 7pt/1 var(--ps-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-feature-settings: "case";
+  color: var(--ps-accent);
+  margin: 0 0 2.5mm;
+}
+
+.notes ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: note;
+}
+
+.notes li {
+  counter-increment: note;
+  position: relative;
+  padding-left: 6mm;
+  margin: 0 0 1.4mm;
+  text-align: justify;
+}
+
+.notes li::before {
+  content: counter(note);
+  position: absolute;
+  left: 0;
+  font: 700 0.9em/1.6 var(--ps-sans);
+  color: var(--ps-accent);
+}
+
+.notes li p {
+  text-indent: 0;
+}

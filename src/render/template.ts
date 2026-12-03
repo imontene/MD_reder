@@ -5,6 +5,7 @@ import {
   fontFaceCss,
   magazineFontFaceCss,
   openAccessFontFaceCss,
+  popularScienceFontFaceCss,
   preprintFontFaceCss,
   serifFontFaceCss,
 } from "./fonts.js";
@@ -37,6 +38,7 @@ const THEME_FILES: Record<BuiltinTheme, string[]> = {
   "tech_magazine-dark": ["theme.css", "theme-tech-magazine.css", "theme-tech-magazine-dark.css"],
   preprint: ["theme.css", "theme-preprint.css"],
   open_access: ["theme.css", "theme-open-access.css"],
+  popular_science: ["theme.css", "theme-popular-science.css"],
 };
 
 /** Stylesheets of a built-in theme, with the fonts it adds to the text and code ones. */
@@ -46,6 +48,7 @@ export function builtinThemeCss(theme: BuiltinTheme): string[] {
   if (isMagazineTheme(theme)) return [magazineFontFaceCss(), ...css];
   if (theme === "preprint") return [preprintFontFaceCss(), ...css];
   if (theme === "open_access") return [openAccessFontFaceCss(), ...css];
+  if (theme === "popular_science") return [popularScienceFontFaceCss(), ...css];
   return css;
 }
 
