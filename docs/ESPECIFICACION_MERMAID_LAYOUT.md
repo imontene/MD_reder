@@ -210,7 +210,7 @@ no chocan con los de Mermaid (`dagre`, `elk`, `swimlane`…).
   pasa al algoritmo, que no tienen garantía de estabilidad. `package.json` declara hoy
   `"mermaid": "^12.1.0"`, que acepta versiones menores nuevas. Se fija la versión exacta y se
   agregan pruebas de contrato (`mermaid-layout-contract.test.ts`, §7.1); toda actualización de Mermaid pasa por ellas.
-  Después de la 3.1.0 pasó de 12.1.0 a 12.4.1: las pruebas de contrato siguieron en verde, y solo cambió el
+  La 3.1.1 pasó de 12.1.0 a 12.4.1: las pruebas de contrato siguieron en verde, y solo cambió el
   círculo de un signo corto en la disposición clásica (punto 2 de §5.8).
 
 ### 3.5 Compatibilidad con estilos futuros

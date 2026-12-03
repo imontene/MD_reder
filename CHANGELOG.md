@@ -1,12 +1,13 @@
 # Cambios
 
-## Sin publicar
+## 3.1.1 — 2026-12-03
 
 - **Mermaid 12.4.1** (antes 12.1.0), con KaTeX 0.18.10: corrige los dos avisos leves de
   seguridad que quedaban, y `npm audit` queda sin vulnerabilidades. Pasó las pruebas de contrato
-  de la disposición inteligente. Lo único que cambia en el dibujo: en la disposición clásica, el
-  círculo de un signo corto («+», «×») se ajusta al signo y deja de medir 186 px; la disposición
-  inteligente lo sigue dejando un poco más ceñido.
+  de la disposición inteligente. Lo único que cambia en el dibujo son los círculos con poco
+  texto: se ajustan a él, en las dos disposiciones. Antes toda etiqueta medía al menos 120 px, y
+  un círculo con «Procesar» o un «+» medía 186 px de ancho; ahora unos 93 y 54 px. La
+  disposición inteligente sigue dejando el de un signo corto un poco más ceñido (40 px).
 
 ## 3.1.0 — 2026-12-03
 
