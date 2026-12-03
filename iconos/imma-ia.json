@@ -1,0 +1,175 @@
+{
+  "prefix": "imma-ia",
+  "info": {
+    "name": "imma ia",
+    "total": 36,
+    "author": {
+      "name": "imontene",
+      "url": "https://github.com/imontene/MD_reder"
+    },
+    "license": {
+      "title": "Apache 2.0",
+      "spdx": "Apache-2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    "height": 24
+  },
+  "categories": {
+    "Arquitectura de la red": [
+      "capa-convolucional",
+      "batchnorm",
+      "tanh",
+      "red-densa",
+      "relu",
+      "tensor",
+      "aplanado",
+      "bloque-residual",
+      "mezcla-de-corrientes",
+      "concatenacion",
+      "politica",
+      "valor"
+    ],
+    "Ajedrez, búsqueda y datos": [
+      "posicion",
+      "reglas",
+      "partida-de-maestros",
+      "autojuego",
+      "busqueda-mcts",
+      "muestreo",
+      "seleccion",
+      "corpus",
+      "replay-buffer",
+      "anclas",
+      "objetivo-y-perdida",
+      "entrenamiento"
+    ],
+    "Evaluación y decisiones de campaña": [
+      "prerregistro",
+      "piloto",
+      "diagnostico",
+      "duelo-pareado",
+      "resultado-e-incertidumbre",
+      "decision",
+      "checkpoint",
+      "campeon"
+    ],
+    "Infraestructura y operación": [
+      "computo",
+      "procesos-y-servidor",
+      "tiempo-y-presupuesto",
+      "trazabilidad"
+    ]
+  },
+  "width": 24,
+  "height": 24,
+  "icons": {
+    "anclas": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"5\" r=\"3\" /><path d=\"M12 8v14M7 11h10M2 14c0 4.5 4 8 10 8s10-3.5 10-8M2 14l3 2m17-2-3 2\" /></g>"
+    },
+    "aplanado": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"10\" height=\"10\" rx=\"1.5\" /><path d=\"M7 2v10M2 7h10M16 6h1a3 3 0 0 1 3 3v4m-2-2 2 2 2-2\" /><rect x=\"2\" y=\"17\" width=\"20\" height=\"5\" rx=\"1.5\" /><path d=\"M7 17v5m5-5v5m5-5v5\" /></g>"
+    },
+    "autojuego": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 10c1-5 4.5-8 10-8 3 0 5.5 1.4 7 4m0-4v4h-4M22 14c-1 5-4.5 8-10 8-3 0-5.5-1.4-7-4m0 4v-4h4\" /><circle cx=\"12\" cy=\"9\" r=\"2\" /><path d=\"M11 11c0 2-1 3-2 4v1h6v-1c-1-1-2-2-2-4\" /></g>"
+    },
+    "batchnorm": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 17c6 0 5.5-15 10-15s4 15 10 15\" /><path d=\"M2 22h20M12 18v4\" /></g>"
+    },
+    "bloque-residual": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"10\" width=\"10\" height=\"12\" rx=\"2\" /><path d=\"M2 16h5m10 0h5M3 16V5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v11\" /></g>"
+    },
+    "busqueda-mcts": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"4\" r=\"2\" /><path d=\"M12 6v3M5 13v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2M5 17v2l-3 3m3-3 3 3\" /><circle cx=\"5\" cy=\"15\" r=\"2\" /><circle cx=\"19.5\" cy=\"15\" r=\"2.5\" /></g>"
+    },
+    "campeon": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m2 7 5.5 5L12 2l4.5 10L22 7l-2.5 11h-15zM5 22h14\" /></g>"
+    },
+    "capa-convolucional": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 7V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3\" /><path d=\"M7 2v16M12.5 2v5M2 7h16M2 12.5h5\" /><rect x=\"11\" y=\"11\" width=\"11\" height=\"11\" rx=\"2\" /><path d=\"M16.5 11v11M11 16.5h11\" /></g>"
+    },
+    "checkpoint": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V10zM13 2v8h9\" /><path d=\"M7 2v12l2.5-2 2.5 2v-3\" /></g>"
+    },
+    "computo": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\" /><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" rx=\"1\" /><path d=\"M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3\" /></g>"
+    },
+    "concatenacion": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 2h3c4 0 3 5 7 5M2 12h10M2 22h3c4 0 3-5 7-5\" /><rect x=\"12\" y=\"4.5\" width=\"10\" height=\"15\" rx=\"1.5\" /><path d=\"M12 9.5h10M12 14.5h10\" /></g>"
+    },
+    "corpus": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"15\" height=\"15\" rx=\"2\" /><path d=\"M6 7h7m-7 4h4M7 22h12a3 3 0 0 0 3-3V7\" /></g>"
+    },
+    "decision": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"19.5\" r=\"2.5\" /><path d=\"M12 17v-4L2 3m0 5V2h6M12 13 22 3m-6-1h6v6\" /></g>"
+    },
+    "diagnostico": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10\" cy=\"10\" r=\"8\" /><path d=\"m16 16 6 6M5.5 11H8l2-4 2.3 6 1.5-2.5h1\" /></g>"
+    },
+    "duelo-pareado": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"6.5\" cy=\"5\" r=\"3\" /><circle cx=\"17.5\" cy=\"10\" r=\"3\" /><path d=\"M5.4 8c0 3-1 5-3.4 7v2h9v-2c-2.4-2-3.4-4-3.4-7M16.4 13c0 3-1 5-3.4 7v2h9v-2c-2.4-2-3.4-4-3.4-7\" /></g>"
+    },
+    "entrenamiento": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 2c2 12 6 20 13 20 3 0 5-2 7-5M10 4l8 9m0-6v6h-6\" /></g>"
+    },
+    "mezcla-de-corrientes": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 5h3c6 0 8 14 14 14h3M2 19h3c2.5 0 4.2-2.4 5.5-4.7M14 9c1.8-3 3.2-4 5-4h3\" /><path d=\"m19 2 3 3-3 3m0 8 3 3-3 3\" /></g>"
+    },
+    "muestreo": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"3\" /><circle cx=\"7\" cy=\"7\" r=\"0.65\" /><circle cx=\"12\" cy=\"12\" r=\"0.65\" /><circle cx=\"17\" cy=\"17\" r=\"0.65\" /></g>"
+    },
+    "objetivo-y-perdida": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\" /><circle cx=\"12\" cy=\"12\" r=\"5\" /><path d=\"M14 10h.01\" /></g>"
+    },
+    "partida-de-maestros": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 22H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M6 7h6m-6 5h4m-4 5h3\" /><circle cx=\"17.5\" cy=\"11\" r=\"2.5\" /><path d=\"M16.5 14c0 3-1 4.5-3 6v2H22v-2c-2-1.5-3.5-3-3.5-6\" /></g>"
+    },
+    "piloto": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2h8m-6 0v7L2.5 18.5A3 3 0 0 0 2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2 3 3 0 0 0-.5-1.5L14 9V2M5.5 15h13\" /></g>"
+    },
+    "politica": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 22h20\" /><path d=\"M4 17v-4h3v4m4 0V7h3v10m4 0V2h3v15\" /></g>"
+    },
+    "posicion": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2\" /><path d=\"M9 2v20m6-20v20M2 9h20M2 15h20\" /><circle cx=\"18.5\" cy=\"5.5\" r=\"1\" /></g>"
+    },
+    "prerregistro": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"2\" width=\"10\" height=\"5\" rx=\"1.5\" /><path d=\"M7 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M7 12h1m4 0h5M7 17h1m4 0h5\" /></g>"
+    },
+    "procesos-y-servidor": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 2v5h16V2M12 2v11\" /><rect x=\"2\" y=\"13\" width=\"20\" height=\"9\" rx=\"2\" /><path d=\"M6 17.5h.01m4 0h3\" /></g>"
+    },
+    "red-densa": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4.5h10M7 19.5h10M6.3 6.3l11.4 11.4M6.3 17.7 17.7 6.3\" /><circle cx=\"4.5\" cy=\"4.5\" r=\"2.5\" /><circle cx=\"4.5\" cy=\"19.5\" r=\"2.5\" /><circle cx=\"19.5\" cy=\"4.5\" r=\"2.5\" /><circle cx=\"19.5\" cy=\"19.5\" r=\"2.5\" /></g>"
+    },
+    "reglas": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12\" /><path d=\"m8 10 4 4L22 4\" /></g>"
+    },
+    "relu": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 22h9L22 2\" /></g>"
+    },
+    "replay-buffer": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12a10 10 0 1 1-10-10c3.5 0 6 1.5 8 4m0-4v4h-4\" /><path d=\"M7 10h9m-9 4h9\" /></g>"
+    },
+    "resultado-e-incertidumbre": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2v3m0 14v3M2 8v8m20-8v8M2 12h7m6 0h7\" /><circle cx=\"12\" cy=\"12\" r=\"3\" /></g>"
+    },
+    "seleccion": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 2v2m6.5-2v2M15.5 2v2M22 2v2M3 8l4 4 4-4m2 0 4 4 4-4M7 16l5 6 5-6\" /></g>"
+    },
+    "tanh": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2v4m0 12v4M2 12h5m10 0h5\" /><path d=\"M2 19h2c4.5 0 5.8-2.6 8-7s3.5-7 8-7h2\" /></g>"
+    },
+    "tensor": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m2 7 10-5 10 5-10 5z\" /><path d=\"m2 12 10 5 10-5M2 17l10 5 10-5\" /></g>"
+    },
+    "tiempo-y-presupuesto": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 2h6m-3 0v3m6 2 2-2\" /><rect x=\"2\" y=\"5\" width=\"20\" height=\"17\" rx=\"8.5\" /><path d=\"M12 13.5l4-4\" /></g>"
+    },
+    "trazabilidad": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M6 7h5\" /><path d=\"M10 15a6 6 0 0 1 12 0c0 2-.2 3.5-1 5M13 16v-1a3 3 0 0 1 6 0c0 3-.5 5.5-1.5 7M16 15c0 2.5-.2 4-1 5\" /></g>"
+    },
+    "valor": {
+      "body": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 16h20M2 12v10m20-10v10\" /><path d=\"m11 2 6 0-3 6z\" /></g>"
+    }
+  }
+}

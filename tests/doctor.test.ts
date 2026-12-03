@@ -37,14 +37,14 @@ describe("mdrender doctor", () => {
     expect(byName(report.checks, "Settings")!.detail).not.toContain("mermaid layout");
   });
 
-  it("names the Mermaid layout in the settings when it is not classic", async () => {
+  it("names the Mermaid layout in the settings when it is not the default (smart)", async () => {
     const dir = tempDir();
     writeFileSync(
       path.join(dir, "mdrender.config.json"),
-      JSON.stringify({ mermaidLayout: "smart" }),
+      JSON.stringify({ mermaidLayout: "classic" }),
     );
     const report = await runDoctor({ cwd: dir, render: false, env: { PATH: "" } });
-    expect(byName(report.checks, "Settings")!.detail).toMatch(/, mermaid layout smart$/);
+    expect(byName(report.checks, "Settings")!.detail).toMatch(/, mermaid layout classic$/);
   });
 
   it("fails on an invalid config file", async () => {

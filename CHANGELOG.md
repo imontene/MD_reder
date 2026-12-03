@@ -1,5 +1,33 @@
 # Cambios
 
+## 3.1.0 — 2026-12-03
+
+Excepción a la regla de la 3.0.0: la disposición inteligente por omisión cambia el dibujo de
+algunos diagramas de flujo, que en rigor sería un cambio incompatible, pero sale en una versión
+menor. Para conservar el dibujo de la 2.x y la 3.0, usa `--mermaid-layout classic` (o
+`mermaidLayout: classic` en el front matter o en `mdrender.config.json`).
+
+- **La disposición inteligente es la de omisión, en todos los temas.** Cada diagrama de flujo
+  compite con su dibujo de Mermaid y se queda el que imprime mejor; en caso de duda, el de
+  Mermaid. Deja de ser experimental. `--mermaid-layout classic` (o `mermaidLayout: classic`)
+  vuelve a la disposición de Mermaid de siempre. `mdrender doctor` nombra la disposición solo
+  cuando no es la de omisión.
+- **Íconos delante del texto en los diagramas de flujo.** `lucide:database Datos` pone el ícono
+  `database` delante de «Datos», a la altura de la letra, en su color y como dibujo vectorial,
+  en la disposición clásica y en la inteligente. Sin conexión: los íconos van dentro de
+  mdrender.
+  - **Tres colecciones incluidas:** Lucide (más de 2 000 íconos de uso general, licencia ISC),
+    `imma-chess` (las 12 piezas de ajedrez) e `imma-ia` (36 íconos de redes neuronales,
+    búsqueda, entrenamiento y evaluación), las dos del autor, con licencia Apache 2.0.
+  - **Colecciones propias:** los archivos `.json` en formato Iconify de la carpeta `iconos/`
+    junto al documento. Se pueden usar varias a la vez.
+  - Lo que solo se parece (`10:30`, `http://…`) queda como está. Un ícono que no existe en una
+    colección conocida queda como texto, con un aviso.
+- **`mdrender icons`** (o `mdrender iconos`): las colecciones que puede usar un documento, con su
+  número de íconos y su licencia; `mdrender icons <colección>` lista sus íconos por categoría;
+  `--search` los busca por nombre; `--catalog archivo.html|.pdf` los dibuja todos, cada uno con
+  lo que hay que escribir.
+
 ## 3.0.0 — 2026-12-03
 
 Cambios incompatibles, en todos los temas. Un documento que contenga alguna de estas

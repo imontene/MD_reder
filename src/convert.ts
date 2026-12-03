@@ -57,6 +57,7 @@ import { preprintPage } from "./render/preprint.js";
 import { cssString } from "./render/page-css.js";
 import { FONT_FAMILIES, fontStack } from "./render/fonts.js";
 import { WATERMARK_CSS, watermarkHtml } from "./render/watermark.js";
+import { iconCollections, withIcons } from "./render/mermaid-icons.js";
 import { contentHeightPx, contentWidthPx, lengthToPx, textWidthPx } from "./render/page.js";
 import { buildHtmlDocument, builtinThemeCss, densityCss, plainAuthor } from "./render/template.js";
 import { writeFileAtomic } from "./write.js";
@@ -467,7 +468,24 @@ export async function renderDocument(
     const theme = effectiveMermaidTheme(options);
     const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
     const room = diagramRoom(options, margin, paged);
+    // Icons before the text: the shipped collections and the document's own (iconos/).
+    const icons = iconCollections(baseDir);
+    diagnostics.push(
+      ...icons.warnings.map((message) => ({ severity: "warning" as const, message })),
+    );
+    withIcons(
+      md.mermaid.map((b) => b.source),
+      icons.collections,
+    ).missing.forEach((names, i) => {
+      for (const name of names)
+        diagnostics.push({
+          severity: "warning",
+          line: md.mermaid[i]!.line,
+          message: `no icon "${name.split(":")[1]}" in the icon collection "${name.split(":")[0]}"; it stays as text`,
+        });
+    });
     const results = await renderMermaid(session, md.mermaid, {
+      icons: icons.collections,
       theme,
       widthPx: columns?.text ?? room.width,
       wideWidthPx: columns?.wide,

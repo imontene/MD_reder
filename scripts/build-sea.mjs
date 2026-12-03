@@ -90,7 +90,20 @@ for (const dir of listing.split(/\r?\n/).filter(Boolean).slice(1).sort()) {
   if (seen.has(id)) continue;
   seen.add(id);
   const licenseFile = readdirSync(dir).find((f) => /^(licen[cs]e|copying|ofl)(\.|$)/i.test(f));
-  const text = licenseFile ? readFileSync(path.join(dir, licenseFile), "utf8").trim() : "";
+  // A package that carries no licence file (e.g. @iconify-json/lucide) has its text in
+  // src/assets/licenses/, named after the package ("@scope/name" → "scope-name.txt").
+  const kept = path.join(
+    root,
+    "dist",
+    "assets",
+    "licenses",
+    pkg.name.replace(/^@/, "").replace(/\//g, "-") + ".txt",
+  );
+  const text = licenseFile
+    ? readFileSync(path.join(dir, licenseFile), "utf8").trim()
+    : existsSync(kept)
+      ? readFileSync(kept, "utf8").trim()
+      : "";
   notices.push(`${id} (${pkg.license ?? "see package"})\n\n${text}`);
 }
 // Fonts and colour profiles kept in this repository rather than installed from npm.

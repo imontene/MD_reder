@@ -15,8 +15,8 @@ Ejemplo: [`examples/ejemplo.md`](examples/ejemplo.md) → [`examples/ejemplo.pdf
 - 📄 **Markdown → PDF o HTML autocontenido** (fuentes, imágenes y diagramas incluidos).
 - ➗ **Ecuaciones** `$…$` y `$$…$$` con KaTeX, dibujadas al convertir (sin JavaScript en la salida).
 - 📊 **Diagramas Mermaid**: flujo, secuencia, clases, estados, ER, Gantt, torta, mapa mental…
-  Con `--mermaid-layout smart` (experimental), los diagramas de flujo se disponen según su forma:
-  serpentina, anillo, hub, bloques o capas.
+  Los diagramas de flujo se disponen según su forma (serpentina, anillo, hub, bloques o capas)
+  cuando así se imprimen mejor que con la disposición de Mermaid.
 - 🔤 **Manrope** para el texto (o **Inter** con `--font inter`) y **JetBrains Mono** para el
   código, incrustadas en el PDF.
 - 🧩 **GFM**: tablas, listas de tareas, tachado, notas al pie, alertas `> [!NOTE]`,
@@ -113,6 +113,9 @@ mdrender setup
 
 # Diagnóstico: instalación, navegador, configuración y una conversión de prueba
 mdrender doctor
+
+# Las colecciones de íconos para los diagramas, y sus íconos
+mdrender icons
 ```
 
 ### Si algo no funciona: `mdrender doctor`
@@ -181,7 +184,7 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 | `--mermaid-theme <tema>`         | `default`, `neutral`, `dark`, `forest`, `base`                                                                                                                                    | el del tema de página |
 | `--mermaid-flip <auto\|never>`   | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                                              | `auto`                |
 | `--no-mermaid-autofit`           | Dibujar los diagramas de flujo tal como están escritos                                                                                                                            | —                     |
-| `--mermaid-layout <modo>`        | `classic` (la de Mermaid) o `smart` (según la forma del diagrama, experimental; ver abajo)                                                                                        | `classic`             |
+| `--mermaid-layout <modo>`        | `smart` (según la forma del diagrama, si se imprime mejor; ver abajo) o `classic` (siempre la de Mermaid)                                                                         | `smart`               |
 | `--lang <código>`                | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                                        | `es`                  |
 | `--title <texto>`                | Título del documento (muestra un bloque de título)                                                                                                                                | primer `# título`     |
 | `--config <archivo>`             | Archivo de configuración                                                                                                                                                          | el más cercano        |
@@ -582,9 +585,10 @@ tal como está escrito.
   conviene partirlo o acortar sus etiquetas.
 - `--no-mermaid-autofit` (o `mermaidAutofit: false`) lo desactiva.
 
-**Disposición inteligente (experimental)**: con `--mermaid-layout smart` (o
-`mermaidLayout: smart` en el front matter o en `mdrender.config.json`), mdrender reconoce la forma
-de cada diagrama de flujo y lo dispone con el motor que le corresponde:
+**Disposición inteligente** (la de omisión, en todos los temas): mdrender reconoce la forma de cada
+diagrama de flujo y lo dispone con el motor que le corresponde. `--mermaid-layout classic` (o
+`mermaidLayout: classic` en el front matter o en `mdrender.config.json`) usa siempre la
+disposición de Mermaid, como hasta la versión 2.24.
 
 | Forma                                     | Disposición                                                                                                                                 |
 | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -630,6 +634,55 @@ punto de salida.
 
 Ejemplo: [`examples/diagramas-inteligentes.md`](examples/diagramas-inteligentes.md) y su
 [PDF](examples/diagramas-inteligentes.pdf).
+
+**Íconos delante del texto**: en una caja de un diagrama de flujo, `coleccion:nombre` pone ese
+ícono delante del texto, a la altura de la letra, en su color y como dibujo vectorial (en los dos
+modos, `classic` y `smart`):
+
+````markdown
+```mermaid
+flowchart LR
+  A["lucide:database Datos"] --> B["lucide:brain Modelo"] --> C["mio:peon Jugada"]
+```
+````
+
+- **Colecciones incluidas:**
+
+  | Colección    | Íconos  | Para qué                                                                           | Ejemplo                    |
+  | :----------- | :------ | :--------------------------------------------------------------------------------- | :------------------------- |
+  | `lucide`     | 2 000 + | De uso general; nombres en inglés, en [lucide.dev/icons](https://lucide.dev/icons) | `lucide:database`          |
+  | `imma-chess` | 12      | Las piezas de ajedrez, blancas (línea) y negras (rellenas)                         | `imma-chess:caballo-negro` |
+  | `imma-ia`    | 36      | Redes neuronales, búsqueda, entrenamiento y evaluación                             | `imma-ia:busqueda-mcts`    |
+
+- **Colecciones propias**: cada archivo `.json` de la carpeta `iconos/` junto al `.md` es una
+  colección en el formato de [Iconify](https://iconify.design/docs/types/iconify-json.html)
+  (el de [`@iconify-json/*`](https://www.npmjs.com/search?q=%40iconify-json)), y su `prefix` es
+  el nombre que se escribe delante de los dos puntos. Se pueden usar varias a la vez, y una con
+  el prefijo `lucide` reemplaza a la incluida.
+- **Al dibujar los propios**, conviene una cuadrícula de 24 × 24 para todos, trazo de 1,5 a 2,
+  formas simples y `currentColor` en lugar de un color fijo, para que tomen el color del texto.
+  El tamaño de la cuadrícula da igual: se ajustan a la altura de la letra y conservan su
+  proporción.
+- Lo que solo se parece (`10:30`, `http://…`, `nota:importante`) queda como está. Un nombre
+  que no existe en una colección conocida (`lucide:no-existe`) también, con un aviso.
+
+**Qué colecciones e íconos hay: `mdrender icons`** (o `mdrender iconos`). Sin más, muestra las
+colecciones que puede usar un documento de la carpeta actual (las incluidas y las de su
+`iconos/`), con cuántos íconos tienen y su licencia:
+
+```bash
+mdrender icons                              # las colecciones
+mdrender icons imma-ia                      # los íconos de una, por categoría
+mdrender icons --search "rey negro"         # buscar por nombre: imma-chess:rey-negro
+mdrender icons --catalog iconos.html        # catálogo visual de todas (o .pdf para imprimirlo)
+mdrender icons imma-chess --catalog ajedrez.pdf
+```
+
+`--search` busca cada palabra al comienzo del nombre o de una de sus partes («red» encuentra
+`redo` y `red-densa`, no `credit-card`) y devuelve lo que hay que escribir en el diagrama. El
+catálogo dibuja cada ícono junto a su `coleccion:nombre`; en HTML tiene un cuadro para filtrar
+por nombre, y en PDF cada colección empieza en una página. `--dir <carpeta>` mira el `iconos/` de
+otra carpeta.
 
 Un título seguido de un diagrama o una imagen pasa con ellos a la página siguiente cuando no
 caben, en lugar de quedar solo al pie de la anterior.
@@ -711,6 +764,10 @@ Modern Unicode), Source Serif 4 y Literata se distribuyen bajo
 la [SIL Open Font License 1.1](https://openfontlicense.org); Literata va en el repositorio como
 instancias estáticas ([`src/assets/fonts/literata/`](src/assets/fonts/literata/), generadas por
 [`scripts/fonts/literata.py`](scripts/fonts/literata.py)). El perfil de color
-[`sRGB-v2-magic.icc`](src/assets/icc/) es de dominio público (CC0). Los ejecutables incluyen
+[`sRGB-v2-magic.icc`](src/assets/icc/) es de dominio público (CC0). Los íconos de
+[Lucide](https://lucide.dev) se distribuyen bajo la [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE),
+y las colecciones `imma-chess` e `imma-ia` (`iconos/`), bajo la [Apache 2.0](iconos/LICENSE).
+Los ejecutables incluyen
 `THIRD-PARTY-NOTICES.txt` con las licencias de todos los componentes y
-`LICENSE-tech_magazine.md` con la de las portadas.
+`LICENSE-tech_magazine.md` con la de las portadas y `LICENSE-iconos.txt` con la de esas
+colecciones.

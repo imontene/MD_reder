@@ -109,6 +109,7 @@ jobs:
           exe=build/sea/mdrender; [ -f "$exe.exe" ] && exe="$exe.exe"
           cp "$exe" build/sea/THIRD-PARTY-NOTICES.txt README.md LICENSE "dist-release/$name/"
           cp tech_magazine/LICENSE.md "dist-release/$name/LICENSE-tech_magazine.md"
+          cp iconos/LICENSE "dist-release/$name/LICENSE-iconos.txt"
           cd dist-release
           if [ "${{ runner.os }}" = Windows ]; then
             7z a -tzip "$name.zip" "$name" > /dev/null

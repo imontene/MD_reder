@@ -17,6 +17,13 @@ import { escapeHtml } from "../html.js";
 import { composeDiagram, parseDirectives, REGISTER_LAYOUTS } from "./mermaid-compose/index.js";
 import { EQUAL_FRAMES_STEP } from "./mermaid-frames.js";
 import {
+  ICON_CSS,
+  ICON_STYLES,
+  iconCollections,
+  withIcons,
+  type IconCollection,
+} from "./mermaid-icons.js";
+import {
   BRIDGES_STEP,
   CLEAR_LABELS_STEP,
   onSvg,
@@ -128,6 +135,11 @@ export interface MermaidRenderOptions {
   themeVariables?: Record<string, string | boolean>;
   /** Layout of flowcharts: classic (Mermaid's, with autofit) or smart (compositional). */
   layout?: MermaidLayout;
+  /**
+   * Icon collections a label's `collection:name` may name (mermaid-icons.ts); by default, the
+   * ones that ship with mdrender.
+   */
+  icons?: Map<string, IconCollection>;
   /**
    * Called with the drawings the smart layout weighed for each flowchart, in the order they
    * compete, and the engine its archetype's alternative drew (or undefined). Tools only.
@@ -266,14 +278,40 @@ export async function renderMermaid(
   } = options;
 
   const smartLayout = options.layout === "smart";
+  // Icons before the text (mermaid-icons.ts): sources rewritten for Mermaid, and their pack.
+  const icons = withIcons(
+    blocks.map((b) => b.source),
+    options.icons ?? iconCollections().collections,
+  );
+  if (icons.pack) blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
+  const iconCss = icons.pack ? ICON_CSS : "";
+  const withPack = async (p: Page) => {
+    if (icons.pack)
+      await p.evaluate(
+        (pack: unknown, styles: string) => {
+          const { mermaid } = globalThis as unknown as {
+            mermaid: { registerIconPacks(packs: { name: string; icons: unknown }[]): void };
+          };
+          const own = (0, eval)(styles) as (pack: unknown) => unknown;
+          mermaid.registerIconPacks([{ name: "fak", icons: own(pack) }]);
+        },
+        icons.pack,
+        ICON_STYLES,
+      );
+    return p;
+  };
   // The page is as wide as the widest diagram it lays out: a book's wide ones take the side
   // column too.
   const pageWidthPx = Math.max(widthPx, options.wideWidthPx ?? 0);
-  const page = await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: smartLayout });
+  const page = await withPack(
+    await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: smartLayout }),
+  );
   /** A second page for the smart engines, opened when a flowchart first needs it. */
   let engines: Page | undefined;
   const enginePage = async () =>
-    (engines ??= await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: true }));
+    (engines ??= await withPack(
+      await openMermaidPage(session, { font, widthPx: pageWidthPx, smart: true }),
+    ));
   try {
     /**
      * Drawings already made for this diagram, by source, wrapping width and extra CSS: the smart
@@ -324,7 +362,7 @@ export async function renderMermaid(
           },
           source,
           id,
-          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+          mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css + iconCss),
           smartLayout && touched,
         )
         .then((result: { svg: string } | { error: string }) => {
@@ -460,7 +498,7 @@ export async function renderMermaid(
         };
       };
 
-      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables);
+      const config = mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, iconCss);
       const labelShift = (SUBGRAPH_TITLE_MARGIN.top + SUBGRAPH_TITLE_MARGIN.bottom) / 2;
       // The smart engine measures, plans and draws in a page of its own, while classic and
       // classic turned are evened in this one: the two run at once.
@@ -541,7 +579,7 @@ export async function renderMermaid(
                   second,
                   source,
                   `${id}-smart-even-${++drawings}`,
-                  mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css),
+                  mermaidConfig(theme, font, fontPx, wrap, options.themeVariables, css + iconCss),
                   fit,
                   labelShift,
                   hints,

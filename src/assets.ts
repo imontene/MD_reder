@@ -166,6 +166,18 @@ export const LITERATA_FACES = [
 export const SRGB_ICC = "mdrender/assets/icc/sRGB-v2-magic.icc";
 export const KATEX_CSS = "katex/dist/katex.min.css";
 export const MERMAID_JS = "mermaid/dist/mermaid.min.js";
+/**
+ * Icon collections that ship with mdrender (Iconify JSON; render/mermaid-icons.ts): Lucide (ISC)
+ * and the author's own in iconos/ (Apache 2.0, iconos/LICENSE).
+ */
+/** The info.json (name, licence) of a shipped @iconify-json collection; undefined for others. */
+export const shippedIconInfo = (key: string): string | undefined =>
+  key.startsWith("@iconify-json/") ? key.replace(/icons\.json$/, "info.json") : undefined;
+export const SHIPPED_ICONS = [
+  "@iconify-json/lucide/icons.json",
+  "mdrender/iconos/imma-chess.json",
+  "mdrender/iconos/imma-ia.json",
+];
 export const THEMES = [
   "mdrender/assets/theme.css",
   "mdrender/assets/theme-dark.css",
@@ -222,7 +234,11 @@ export function woff2References(cssKey: string, css: string): string[] {
  * them; only callable from a normal (node_modules) install.
  */
 export function assetManifest(): Record<string, string> {
-  const keys = new Set<string>([PACKAGE_JSON, ...THEMES, MERMAID_JS]);
+  const keys = new Set<string>([PACKAGE_JSON, ...THEMES, MERMAID_JS, ...SHIPPED_ICONS]);
+  for (const key of SHIPPED_ICONS) {
+    const info = shippedIconInfo(key);
+    if (info) keys.add(info);
+  }
   for (const { file } of CMU_FACES) keys.add(`${CMU_DIR}/${file}`);
   for (const { file } of LITERATA_FACES) keys.add(`${LITERATA_DIR}/${file}`);
   keys.add(SRGB_ICC);
