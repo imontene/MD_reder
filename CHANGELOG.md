@@ -46,6 +46,9 @@ Novedades:
   se imprime solo con tinta negra; no quedan enlaces, marcadores ni destinos. Sin perfil, la
   conversión explica qué pedirle a la imprenta; `--pdfx none` da el PDF con sangrado, cajas y
   color convertido pero sin intención de salida.
+- **Documentación:** el README tiene una sección nueva, «Libro para la imprenta», con lo que hay
+  que pedirle a la imprenta y lo que hace cada opción, y `docs/ESPECIFICACION_TEMAS.md`
+  documenta el tema `popular_science` y las construcciones nuevas en todos los temas.
 - **Diagramas anchos:** ` ```mermaid wide ` marca un diagrama que ocupa también la columna
   lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
   columnas.

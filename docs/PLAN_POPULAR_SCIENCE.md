@@ -665,3 +665,19 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
   - Pendiente: la verificación PDF/X-4 de la imprenta o de Acrobat (sección 8.1), y el PDF de
     imprenta del ejemplo, que necesita el perfil de la imprenta: el de Ghostscript no se puede
     incluir en el repositorio por su licencia.
+- Fase 5, documentación terminada (3 de diciembre de 2026):
+  - `docs/ESPECIFICACION_TEMAS.md`: sección 7 del tema (front matter, estructura, qué hace con
+    cada elemento, limitaciones, PDF de imprenta), las construcciones nuevas de la 3.0 en las
+    reglas comunes (2.5.1) y su columna en la lista de comprobación.
+  - README: el tema en las características, los ejemplos de uso, la tabla de opciones (con las
+    siete de imprenta) y la sección de temas; sección nueva «Libro para la imprenta» con las
+    preguntas de la sección 12; títulos de aviso, `{-}`, `[!SIDE]`/`[!TERM]`/`[!PULL]` y
+    `Figura:` en «Más Markdown». `--help` ya listaba el tema y las opciones.
+  - Verificado en Linux: `npm run check`, `npm run build:exe` y el ejemplo convertido con el
+    ejecutable desde una carpeta fuera del repositorio (PDF de pantalla, HTML, error sin perfil
+    y PDF/X-4 con `--pad-pages 4`). En Windows, la integración continua pasó las pruebas (Node
+    22 y 24) y la del ejecutable en los commits de las fases 3 y 4; falta convertir el ejemplo a
+    mano con el ejecutable de Windows.
+  - Pendiente: publicar (sección 10). El código de imprenta ya está en la rama, así que la
+    3.0.0 tal como estaba prevista (solo pantalla) obligaría a publicar desde el commit de la
+    fase 2; hace falta decidir cómo publicar.
