@@ -1,0 +1,6 @@
+{
+  "comentario": "Depende del caso de uso, si las derivaciones del nodo principal tienen un orden estricto, es mejor la A, prque facilita el entendimiento, pero si no tienen un orden es mejor la B por espacio.",
+  "fecha": "2026-11-28T16:20:14.546Z",
+  "motivos": ["espacio"],
+  "voto": "iguales"
+}

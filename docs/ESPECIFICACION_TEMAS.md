@@ -97,7 +97,7 @@ Valen en todos los temas:
 | ` ```mermaid wide `                                  | Diagrama ancho: en `popular_science` ocupa también la columna lateral; en `academic_basic` y los temas de revista los diagramas ya ocupan las dos columnas |
 | `Figura: …` o `Figure: …` junto a un diagrama        | Leyenda del diagrama, en el párrafo justo antes o justo después. `academic_basic`, `preprint`, `open_access` y `popular_science` la numeran                |
 
-Hasta la 2.18, los títulos de aviso, `{-}`, los tres avisos nuevos y `Figura:` se mostraban tal
+Hasta la 2.24, los títulos de aviso, `{-}`, los tres avisos nuevos y `Figura:` se mostraban tal
 cual. Para conservar el texto literal, se escapa el
 primer signo: `> \[!NOTE] …`, `## Título \{-}`, `Figura\: …`. GitHub, que no conoce los títulos
 de aviso, muestra `> [!NOTE] Título` como una cita normal.

@@ -3,21 +3,21 @@
 ## 3.0.0 — 2026-12-03
 
 Cambios incompatibles, en todos los temas. Un documento que contenga alguna de estas
-construcciones sale distinto que en la 2.18; los demás salen igual:
+construcciones sale distinto que en la 2.24; los demás salen igual:
 
 - **Título propio en los avisos:** `> [!NOTE] En pocas palabras` es un aviso con ese título (como
-  en Obsidian); hasta la 2.18 era una cita normal que mostraba «[!NOTE] En pocas palabras». Para
+  en Obsidian); hasta la 2.24 era una cita normal que mostraba «[!NOTE] En pocas palabras». Para
   conservar la cita, escapa el corchete: `> \[!NOTE] …`.
 - **Títulos sin número:** `{-}` o `{.unnumbered}` al final de un título (como en Pandoc) se
-  quita y deja el título sin número en los temas que numeran secciones; hasta la 2.18 se
+  quita y deja el título sin número en los temas que numeran secciones; hasta la 2.24 se
   imprimía tal cual. Para conservarlo, escapa la llave: `\{-}`.
 - **Notas laterales:** `> [!SIDE]`, `> [!TERM] Término` y `> [!PULL]` (nota, definición y cita
   destacada) son avisos sencillos, pensados para la columna lateral del tema de libro que viene;
-  hasta la 2.18 eran citas normales que mostraban el marcador. Para conservar la cita, escapa el
+  hasta la 2.24 eran citas normales que mostraban el marcador. Para conservar la cita, escapa el
   corchete: `> \[!SIDE] …`.
 - **Leyenda numerada de un diagrama:** en `academic_basic`, `preprint` y `open_access`, un
   párrafo `Figura: …` (o `Figure: …`) justo antes o después de un diagrama pasa a ser su leyenda,
-  numerada como las figuras («Figura 2: …»), igual que `Table: …` con las tablas; hasta la 2.18
+  numerada como las figuras («Figura 2: …»), igual que `Table: …` con las tablas; hasta la 2.24
   era un párrafo normal. Para conservar el párrafo, escapa los dos puntos: `Figura\: …`.
 
 Novedades:
@@ -58,9 +58,138 @@ Novedades:
   lateral (clase `figure-wide`). En los temas de revista y `academic_basic` ya ocupaba las dos
   columnas.
 - **Dependencias actualizadas por avisos de seguridad:** `markdown-it` 15.0.3 (dos casos de
-  tiempo cuadrático con HTML en línea y con definiciones de enlace largas), `mermaid` 12.4.1 (con
-  DOMPurify 3.5.1 y KaTeX 0.18.10 corregidos) y `puppeteer-core` 25.19.0 (con `ws` 8.23.1).
-  También las herramientas de desarrollo (`cross-spawn`, `minimatch`, ESLint).
+  tiempo cuadrático con HTML en línea y con definiciones de enlace largas), DOMPurify 3.5.1 dentro
+  de `mermaid` y `puppeteer-core` 25.19.0 (con `ws` 8.23.1). También las herramientas de desarrollo
+  (`cross-spawn`, `minimatch`, ESLint). `mermaid` sigue fijado en 12.1.0: la 12.4.1 cambia el tamaño
+  del círculo en la disposición clásica y no pasa las pruebas de los retoques. Quedan dos avisos
+  leves de la copia de KaTeX que trae Mermaid, que se corrigen al subir Mermaid.
+
+## 2.24.0 — 2026-12-01
+
+- **La disposición inteligente prefiere la letra grande.** Entre dos dibujos válidos gana el que
+  imprime la letra claramente más grande (más de 0,3 de escala) antes de mirar la retícula o lo
+  compacto. Los anillos no entran en esta comparación. En los 92 diagramas reales del autor
+  cambian 9, todos a una letra de 0,91 a 1,00; la media pasa de 0,88 a 0,92.
+- **Subgrafos anidados en la disposición inteligente.** El motor de bloques coloca cada subgrafo
+  con los que contiene, a cualquier profundidad. Las flechas que salen de un subgrafo o llegan a
+  él empiezan y terminan en su borde, y las que atravesarían una caja ajena la rodean. Antes,
+  estos diagramas se quedaban en classic.
+- **Puentes en los cruces.** En la disposición inteligente, donde dos flechas se cruzan en un
+  tramo recto, la más horizontal salta sobre la otra con un pequeño arco.
+- **`tech_magazine`: los diagramas se dibujan para el interior de su tarjeta**, en los dos modos.
+  Antes se dibujaban al ancho de la columna y la tarjeta los reducía al imprimirlos; ahora la
+  escala que informa `-v` es la que se imprime. Cambia la salida de classic en ese tema.
+
+## 2.23.1 — 2026-12-01
+
+- **La disposición inteligente es más rápida.** En los 92 diagramas reales del autor tardaba 2,57
+  veces lo que `classic`; ahora, entre 1,6 y 1,7, dentro del límite de 2. El dibujo elegido y su
+  escala no cambian en ninguno.
+  - Las cajas iguales solo se ensayan en los dibujos que pueden ganar.
+  - Los intentos de autofit no se retocan; solo el que se conserva.
+  - Los retoques y la lectura de colores leen el dibujo una sola vez.
+  - El motor inteligente trabaja en una segunda pestaña del navegador, a la vez que el clásico.
+
+## 2.23.0 — 2026-12-01
+
+Retoques de la disposición inteligente (`--mermaid-layout smart`), pedidos por el autor en las
+galerías ciegas:
+
+- **Orden de lectura.** Las cajas sin flechas y los subgrafos que ninguna flecha cruza salen en
+  el orden en que se escribieron, de arriba abajo y de izquierda a derecha. Antes, Mermaid los
+  colocaba en un orden propio: por ejemplo, el segundo subgrafo arriba, o los planos de una
+  lista mezclados.
+- **Signos pequeños.** Un «+» u otro signo corto en un círculo sale del tamaño de una caja.
+  Antes, Mermaid 12 le daba un círculo de unos 186 px. Las flechas siguen llegando a su borde.
+- **Rótulos libres.** El rótulo de una flecha que pisaría una caja, otro rótulo o la punta de
+  una flecha se mueve a un lugar libre de su propia flecha.
+- En los 92 diagramas reales del autor no cambia el dibujo elegido ni la escala de ninguno.
+
+## 2.22.0 — 2026-12-01
+
+- **Subgrafos como un solo bloque** en la disposición inteligente (`--mermaid-layout smart`).
+  Lo pidió el autor en dos rondas de la galería ciega.
+  - Los subgrafos vecinos que están lado a lado salen con el mismo borde superior e inferior.
+  - Los apilados salen con el mismo borde izquierdo y derecho.
+  - Un marco solo crece hacia espacio libre, sin pisar otros nodos, marcos, rótulos ni
+    flechas, y dentro del subgrafo que lo contiene. Los nodos no se mueven.
+  - En los 92 diagramas reales del autor cambian 5 de los 24 que tienen subgrafos, sin cambiar
+    el dibujo elegido ni la escala.
+
+## 2.21.0 — 2026-11-30
+
+- **El criterio de la disposición inteligente ve la forma.** Entre los dibujos que cumplen las
+  condiciones (letra de al menos 50 %, sin solapes, flechas que tocan su forma), ahora gana
+  primero el que está claramente mejor en retícula, con sus cajas en filas y columnas, aunque
+  sea menos compacto. Después siguen el más compacto y el mejor centrado, como antes.
+  - Calibrado con los 170 votos de las tres rondas de la galería ciega: coincide con el autor
+    en el 67 % de los pares, frente al 61 % de la regla anterior, sin perder en las rondas 1 y 2.
+  - Los anillos redondos quedan fuera de ese paso.
+  - En los 92 diagramas reales del autor cambia el dibujo de 6, sin bajar la letra en ninguno.
+    Dos filas largas, por ejemplo, pasan de letra al 55 % a letra al 100 %.
+  - `-v` dice «tidier» cuando gana por la retícula.
+
+## 2.20.0 — 2026-11-30
+
+- **Cajas de un mismo tamaño** en la disposición inteligente (`--mermaid-layout smart`). Era el
+  comentario más repetido del autor en la galería de 92 diagramas reales.
+  - Las cajas rectangulares de un diagrama salen todas del ancho de la más ancha, y las de una
+    misma fila, del alto de la más alta.
+  - Vale para classic, para classic girado y para los motores propios.
+  - Si eso achica la letra más de un 5 %, se iguala menos: las cajas en línea, luego las de
+    cada fila, y por último solo los altos.
+  - Los rombos, círculos y demás formas quedan como están.
+  - `%% @boxes: natural` deja cada caja del tamaño de su texto.
+  - En los 92 diagramas, 66 salen con cajas iguales, y el tiempo sube un 14 %.
+
+## 2.19.2 — 2026-11-30
+
+Ajustes de la disposición inteligente (`--mermaid-layout smart`), tomados de cómo describió el
+autor la disposición de 92 diagramas reales:
+
+- **Serpentina y hub, solo cuando el diagrama no cabe como está escrito.** Una cadena que cabe
+  en una columna o en una fila sigue así, y un árbol queda con el padre centrado sobre sus
+  hijos. `%% @archetype:` sigue forzando una forma.
+- **Los ciclos de cuatro pasos** se dibujan como un rectángulo, en sus cuatro esquinas, con
+  lados rectos.
+- **Un bucle que una decisión deja** (un «mientras») ya no se dibuja como anillo, sino en
+  capas, con el retorno por un costado.
+
+## 2.19.1 — 2026-11-28
+
+- **Anillo más legible** en la disposición inteligente (`--mermaid-layout smart`). El anillo
+  para ciclos puede ser más alto que ancho, que aprovecha el alto de una página vertical, y sus
+  cajas parten el texto en dos o tres renglones. En A4, la letra de un ciclo de seis pasos pasa
+  del 58 % al 80 % de su tamaño.
+
+## 2.19.0 — 2026-11-28
+
+- **Disposición inteligente de diagramas de flujo** (`--mermaid-layout smart` o
+  `mermaidLayout: smart`), experimental y no se usa por defecto. mdrender reconoce la forma de
+  cada `flowchart`/`graph` y lo dispone con el motor que le corresponde; Mermaid sigue
+  dibujando formas, estilos y flechas.
+  - **Serpentina** para cadenas de 8 pasos o más: filas de izquierda a derecha unidas por un
+    retorno de carro.
+  - **Anillo** para ciclos.
+  - **Hub** para un nodo del que cuelgan casi todos.
+  - **Bloques** para subgrafos.
+  - **Capas** (ELK) para el resto:
+    - los «no» de una decisión hacia el costado y los retornos por un canal lateral;
+    - las bases de datos y registros a los que escriben varios pasos, en un carril aparte;
+    - flechas que tocan rombos, círculos y cilindros, y cada arista con su propio punto de
+      salida.
+  - **Elección entre classic, classic girado y smart.** La regla está calibrada con 78 votos a
+    ciegas:
+    - quedan fuera los dibujos con letra por debajo del 50 %, cajas solapadas, aristas que
+      atraviesan cajas o flechas que no tocan su forma;
+    - entre los demás, gana el más compacto y, si no, el mejor centrado;
+    - en caso de duda, se queda classic.
+  - **Directivas en el diagrama:** `%% @layout: smart|classic`, `%% @archetype: …`,
+    `%% @sidecar: …` y `%% @spine: …`.
+  - **`-v`** dice qué motor dibujó cada diagrama y por qué, o por qué se quedó classic.
+  - Ejemplo nuevo: `examples/diagramas-inteligentes.md`.
+- `npm run bench:mermaid` compara también los tiempos de `smart` con los de `classic`. El
+  límite es 2 veces el tiempo de classic; en el banco de pruebas, smart tarda 1,25 veces.
 
 ## 2.18.0 — 2026-11-23
 

@@ -1,0 +1,42 @@
+{
+  "fecha": "2026-11-30",
+  "votos": 170,
+  "regla": "escalonada",
+  "escala_minima": 0.5,
+  "pasos": [
+    {
+      "medida": "grid",
+      "umbral": 0.15
+    },
+    {
+      "medida": "economy",
+      "umbral": 0.02
+    },
+    {
+      "medida": "balance",
+      "umbral": 0.02
+    }
+  ],
+  "coincidencia_dejando_fuera": 0.671,
+  "coincidencia_con_todos": 0.671,
+  "pares_omitidos_por_mismo_dibujo": ["q07", "q09", "q15", "q28", "q30", "q31", "q34"],
+  "modelo_de_pesos": {
+    "variante": "todas las medidas",
+    "lambda": 1,
+    "margen": 0.2,
+    "coincidencia_dejando_fuera": 0.582,
+    "pesos": {
+      "legibility": 0.5094,
+      "economy": 1.1452,
+      "proportion": -0.3979,
+      "balance": 0.7572,
+      "contact": 0,
+      "exits": -0.2512,
+      "returns": 0.0495,
+      "crossings": 0.9108,
+      "sizes": -0.3369,
+      "grid": 5.6123,
+      "straight": 1.6558
+    }
+  }
+}

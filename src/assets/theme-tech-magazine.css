@@ -584,6 +584,7 @@ hr::after {
   color: var(--tm-accent-text);
 }
 
+/* The card's padding and frame are also in DIAGRAM_CARD_EM (render/magazine.ts). */
 .mermaid-diagram {
   margin: 1.8em 0;
   padding: 1.4em;

@@ -29,6 +29,7 @@ describe("main", () => {
     expect(code).toBe(ExitCode.Ok);
     expect(out).toContain("Usage: mdrender");
     expect(out).toContain("--format");
+    expect(out).toContain("--mermaid-layout <mode>");
   });
 
   it("fails with a usage error when the input is missing", async () => {
@@ -79,6 +80,43 @@ describe("main", () => {
     const { code, err } = await run([fixture("basic.md"), "--mermaid-theme", "rosa"]);
     expect(code).toBe(ExitCode.Usage);
     expect(err).toContain("--mermaid-theme");
+  });
+
+  it("rejects an unknown Mermaid layout", async () => {
+    const { code, err } = await run([fixture("basic.md"), "--mermaid-layout", "ai"]);
+    expect(code).toBe(ExitCode.Usage);
+    expect(err).toContain("--mermaid-layout");
+  });
+
+  it("leaves classic untouched and explains each smart decision with --verbose", async () => {
+    // Flowcharts only: Mermaid draws some class-diagram lines with a random seed.
+    const source = path.join(tempDir(), "flujo.md");
+    const steps = Array.from(
+      { length: 8 },
+      (_, i) => `  N${i}[Paso ${i} del proceso] --> N${i + 1}`,
+    );
+    writeFileSync(
+      source,
+      "```mermaid\nflowchart LR\n" +
+        steps.join("\n") +
+        "\n```\n\n" +
+        "```mermaid\nflowchart TD\n  subgraph S[Grupo]\n    E --> F\n  end\n  F --> G\n```\n",
+    );
+    const convert = async (...extra: string[]) => {
+      const dir = tempDir();
+      const { code, err } = await run([source, "-f", "html", "-o", dir, ...extra]);
+      expect(code).toBe(ExitCode.Ok);
+      return { html: readFileSync(path.join(dir, "flujo.html"), "utf8"), err };
+    };
+    const plain = await convert();
+    expect(plain.html).toContain("<svg");
+    expect((await convert("--mermaid-layout", "classic")).html).toBe(plain.html);
+    const smart = await convert("--mermaid-layout", "smart", "--verbose");
+    expect(smart.html).not.toBe(plain.html);
+    expect(smart.err).toMatch(
+      /:1: Mermaid smart layout: serpentine \d×\d, equal boxes \((tidier|more compact)\), scale /,
+    );
+    expect(smart.err).toMatch(/:\d+: Mermaid smart layout: .*bento \d×\d/);
   });
 
   it("exits with code 2 and file:line diagnostics on render errors", async () => {

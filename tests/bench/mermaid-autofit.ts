@@ -1,5 +1,7 @@
 /**
- * Compare Mermaid diagrams printed as written and with autofit, on Letter with 10 mm margins.
+ * Compare Mermaid diagrams printed as written, with autofit (classic) and with the smart layout,
+ * on Letter with 10 mm margins, and their rendering times: the smart layout should take at most
+ * SMART_TIME_LIMIT times classic's (docs/ESPECIFICACION_MERMAID_LAYOUT.md, criterion of 7.8).
  *
  *   npm run bench:mermaid [-- file.md]     (default: tests/fixtures/mermaid-autofit.md)
  */
@@ -8,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { BrowserPool } from "../../src/convert.js";
 import { renderMarkdown } from "../../src/markdown/index.js";
 import { DEFAULT_OPTIONS, resolveMargins } from "../../src/options.js";
+import { describeSmart } from "../../src/convert.js";
 import { renderMermaid, type MermaidRenderOptions } from "../../src/render/mermaid.js";
 import { SMALL_SCALE } from "../../src/render/mermaid-fit.js";
 import { contentHeightPx, contentWidthPx, lengthToPx } from "../../src/render/page.js";
@@ -21,6 +24,9 @@ const options: MermaidRenderOptions = {
   pageHeightPx: contentHeightPx("Letter", false, margin) - lengthToPx("6mm"),
 };
 
+/** Most the smart layout may take, as a multiple of classic's time. */
+const SMART_TIME_LIMIT = 2;
+
 const pool = new BrowserPool();
 try {
   const session = await pool.get();
@@ -31,6 +37,9 @@ try {
   const after = await renderMermaid(session, blocks, options);
   const afterMs = Date.now() - started;
   const never = await renderMermaid(session, blocks, { ...options, flip: "never" });
+  started = Date.now();
+  const smart = await renderMermaid(session, blocks, { ...options, layout: "smart" });
+  const smartMs = Date.now() - started;
 
   const scale = (r: (typeof before)[number] | undefined) =>
     r && "svg" in r && r.scale !== undefined ? r.scale : NaN;
@@ -71,7 +80,21 @@ try {
   summary("as written", before);
   summary("autofit, never", never);
   summary("autofit, auto", after);
-  console.log(`\ntime: ${beforeMs} ms as written, ${afterMs} ms with autofit`);
+  summary("smart", smart);
+
+  console.log("\nsmart layout:");
+  blocks.forEach((block, i) => {
+    const r = smart[i];
+    if (r && "smart" in r && r.smart)
+      console.log(
+        `${String(block.line).padStart(4)}  ${describeSmart(r.smart).replace(/^Mermaid smart layout: /, "")}`,
+      );
+  });
+  const ratio = smartMs / afterMs;
+  console.log(
+    `\ntime: ${beforeMs} ms as written, ${afterMs} ms with autofit, ${smartMs} ms smart ` +
+      `(${ratio.toFixed(2)} × classic; limit ${SMART_TIME_LIMIT} ×: ${ratio <= SMART_TIME_LIMIT ? "ok" : "OVER"})`,
+  );
 } finally {
   await pool.close();
 }

@@ -600,7 +600,9 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     y PDF con las ocho fuentes como TrueType, sin Type 3.
   - `THIRD-PARTY-NOTICES.txt` del ejecutable incluye el OFL de Literata y la licencia del perfil.
 - Dependencias actualizadas por avisos de seguridad (2 de diciembre de 2026): `markdown-it`
-  15.0.3, `mermaid` 12.4.1 y `puppeteer-core` 25.19.0; `npm audit` sin vulnerabilidades.
+  15.0.3, DOMPurify 3.5.1 y `puppeteer-core` 25.19.0. Al fusionar `main` (2.19–2.24, 3 de
+  diciembre) `mermaid` vuelve a la 12.1.0 que fija `main`: la 12.4.1 cambia el círculo de la
+  disposición clásica. `npm audit` deja dos avisos leves de la copia de KaTeX de Mermaid.
 - Fase 1 terminada (2 de diciembre de 2026), con `MarkdownOptions.chapters` y sus pruebas en
   `tests/chapters.test.ts`:
   - `src/markdown/chapters.ts`: `{-}` en todos los temas; capítulos, aperturas, imagen y

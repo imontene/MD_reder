@@ -38,7 +38,12 @@ import type { PdfxInput } from "./render/pdfx.js";
 import { version } from "./version.js";
 import { BrowserSession, type PrintOptions } from "./render/browser.js";
 import { DEFAULT_FOOTER, headerFooterTemplate } from "./render/header-footer.js";
-import { fillMermaid, renderMermaid, type DiagramLayout } from "./render/mermaid.js";
+import {
+  fillMermaid,
+  renderMermaid,
+  type DiagramLayout,
+  type SmartReport,
+} from "./render/mermaid.js";
 import { SMALL_SCALE } from "./render/mermaid-fit.js";
 import {
   headerFooterStyle,
@@ -46,7 +51,7 @@ import {
   mermaidThemeVariables,
 } from "./render/antigravity.js";
 import { fieldImage } from "./render/field.js";
-import { magazinePage } from "./render/magazine.js";
+import { DIAGRAM_CARD_EM, magazinePage } from "./render/magazine.js";
 import { openAccessFront, openAccessPage } from "./render/open-access.js";
 import { preprintPage } from "./render/preprint.js";
 import { cssString } from "./render/page-css.js";
@@ -268,6 +273,29 @@ function layoutCss(options: DocumentOptions, margin: Margins): string {
   return rules.join("\n");
 }
 
+/**
+ * The room a diagram is laid out for, in CSS px: the text column's width and, in a PDF, the
+ * page's text height minus 6 mm, as the print stylesheet allows (Infinity in HTML). In a
+ * magazine theme a diagram prints inside a card, so it gets the card's inside.
+ */
+export function diagramRoom(
+  options: DocumentOptions,
+  margin: Margins,
+  paged: boolean,
+): { width: number; height: number } {
+  const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
+  const landscape = options.orientation === "landscape";
+  const card = isMagazineTheme(options.theme) ? DIAGRAM_CARD_EM : { across: 0, along: 0 };
+  return {
+    width: contentWidthPx(options.pageSize, landscape, margin) - card.across * fontPx,
+    height: paged
+      ? contentHeightPx(options.pageSize, landscape, margin) -
+        lengthToPx("6mm") -
+        card.along * fontPx
+      : Infinity,
+  };
+}
+
 /** The watermarks asked for (PDF only), sized to the page's text area. */
 function watermarks(options: DocumentOptions, margin: Margins): string {
   const landscape = options.orientation === "landscape";
@@ -298,6 +326,15 @@ export function describeLayout(layout: DiagramLayout): string {
   return changes.length === 0
     ? `Mermaid autofit: kept as written (scale ${fixed2(layout.scale)}, ${layout.tried} layouts tried)`
     : `Mermaid autofit: ${changes.join(", ")}, ${scale}, ${height} (${layout.tried} layouts tried)`;
+}
+
+/** One line for --verbose on what the smart layout did with a flowchart. */
+export function describeSmart(report: SmartReport): string {
+  if (!report.used) return `Mermaid smart layout: kept classic (${report.reason})`;
+  return (
+    `Mermaid smart layout: ${report.engine} (${report.why}), scale ${fixed2(report.baseScale)} → ` +
+    `${fixed2(report.scale)}, height ${report.baseHeight} → ${report.height} px`
+  );
 }
 
 /** Mermaid theme: explicit choice, else dark diagrams for the dark page theme. */
@@ -427,23 +464,18 @@ export async function renderDocument(
     const session = await browsers.get();
     // A book's diagrams take the text column, or with `wide` the text and side columns.
     const columns = book ? bookColumnsPx(options, margin) : undefined;
-    const width =
-      columns?.text ??
-      contentWidthPx(options.pageSize, options.orientation === "landscape", margin);
     const theme = effectiveMermaidTheme(options);
     const fontPx = fontSizePx(options.fontSize ?? DEFAULT_FONT_SIZE);
-    const landscape = options.orientation === "landscape";
+    const room = diagramRoom(options, margin, paged);
     const results = await renderMermaid(session, md.mermaid, {
       theme,
-      widthPx: width,
+      widthPx: columns?.text ?? room.width,
       wideWidthPx: columns?.wide,
       fontPx,
-      // Same limit as the print stylesheet: the page's text height minus 6 mm.
-      pageHeightPx: paged
-        ? contentHeightPx(options.pageSize, landscape, margin) - lengthToPx("6mm")
-        : Infinity,
+      pageHeightPx: room.height,
       autofit: options.mermaidAutofit,
       flip: options.mermaidFlip,
+      layout: options.mermaidLayout,
       font: options.font,
       themeVariables: theme === "base" ? mermaidThemeVariables(options.theme) : undefined,
     });
@@ -454,6 +486,7 @@ export async function renderDocument(
       const result = results[i];
       if (!result || "error" in result) return;
       if (result.layout) notes.push({ line: block.line, message: describeLayout(result.layout) });
+      if (result.smart) notes.push({ line: block.line, message: describeSmart(result.smart) });
       if (paged && result.scale !== undefined && result.scale < SMALL_SCALE) {
         diagnostics.push({
           severity: "warning",

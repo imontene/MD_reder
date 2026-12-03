@@ -63,6 +63,7 @@ const DOCUMENT_FLAGS = [
   "mermaidTheme",
   "mermaidAutofit",
   "mermaidFlip",
+  "mermaidLayout",
   "lang",
   "title",
 ] as const;
@@ -148,6 +149,11 @@ function addDocumentOptions(command: Command): Command {
     .option(
       "--mermaid-flip <mode>",
       "auto: turn a flowchart to the other axis if its text prints too small; never (default: auto)",
+    )
+    .option(
+      "--mermaid-layout <mode>",
+      "classic: Mermaid's layout; smart: flowcharts laid out by their shape (long chain, cycle, " +
+        "hub, subgraphs, layers) when that prints better (experimental) (default: classic)",
     )
     .option("--lang <tag>", "document language, e.g. es or en (default: es)")
     .option("--title <text>", "document title (shown as a title block)")
