@@ -1,6 +1,11 @@
 # Cambios
 
-## Sin publicar
+## 3.1.0 — 2026-12-03
+
+Excepción a la regla de la 3.0.0: la disposición inteligente por omisión cambia el dibujo de
+algunos diagramas de flujo, que en rigor sería un cambio incompatible, pero sale en una versión
+menor. Para conservar el dibujo de la 2.x y la 3.0, usa `--mermaid-layout classic` (o
+`mermaidLayout: classic` en el front matter o en `mdrender.config.json`).
 
 - **La disposición inteligente es la de omisión, en todos los temas.** Cada diagrama de flujo
   compite con su dibujo de Mermaid y se queda el que imprime mejor; en caso de duda, el de
