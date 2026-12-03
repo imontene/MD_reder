@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 3.1.2 — 2026-12-03
 
 - **Íconos con líneas de 1,5.** Todos los íconos de los diagramas, de cualquier colección, se
   dibujan con líneas de 1,5 en la cuadrícula de 24 de Lucide, en lugar de 2: más livianos junto
@@ -8,6 +8,15 @@
   `mdrender.config.json`, de 0,5 a 4) lo cambia; `--icon-stroke 2` vuelve al grosor de Lucide.
   Cada línea se escala en la misma proporción. `mdrender icons --catalog` también acepta
   `--icon-stroke`.
+
+## 3.1.1 — 2026-12-03
+
+- **Mermaid 12.4.1** (antes 12.1.0), con KaTeX 0.18.10: corrige los dos avisos leves de
+  seguridad que quedaban, y `npm audit` queda sin vulnerabilidades. Pasó las pruebas de contrato
+  de la disposición inteligente. Lo único que cambia en el dibujo son los círculos con poco
+  texto: se ajustan a él, en las dos disposiciones. Antes toda etiqueta medía al menos 120 px, y
+  un círculo con «Procesar» o un «+» medía 186 px de ancho; ahora unos 93 y 54 px. La
+  disposición inteligente sigue dejando el de un signo corto un poco más ceñido (40 px).
 
 ## 3.1.0 — 2026-12-03
 
