@@ -6,7 +6,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BrowserPool, renderDocument } from "../src/convert.js";
-import { iconCollections, withIcons, type IconCollection } from "../src/render/mermaid-icons.js";
+import {
+  iconCollections,
+  withIcons,
+  withStroke,
+  type IconCollection,
+} from "../src/render/mermaid-icons.js";
 import { browserRequired, tempDir, testBrowser } from "./helpers.js";
 
 /** A collection of one's own: two icons, one alias, a 24 × 24 grid. */
@@ -67,6 +72,34 @@ describe("withIcons", () => {
     const { sources, missing } = withIcons(['A["lucide:no-existe Texto"]'], own);
     expect(sources[0]).toBe('A["lucide:no-existe Texto"]');
     expect(missing).toEqual([["lucide:no-existe"]]);
+  });
+});
+
+describe("withStroke", () => {
+  it("scales every line width an icon writes by stroke / 2", () => {
+    const body =
+      '<g stroke-width="2"><path stroke-width=\'1\' d="M0 0"/>' +
+      '<circle style="stroke-width: 3px; fill: none" r="1"/></g>';
+    expect(withStroke(body, 1.5)).toBe(
+      '<g stroke-width="1.5"><path stroke-width=\'0.75\' d="M0 0"/>' +
+        '<circle style="stroke-width: 2.25px; fill: none" r="1"/></g>',
+    );
+    expect(withStroke(body, 2)).toBe(body);
+    expect(withStroke('<path d="M0 0" fill="currentColor"/>', 1.5)).toBe(
+      '<path d="M0 0" fill="currentColor"/>',
+    );
+  });
+
+  it("draws the packed icons at 1.5 by default, or at the width asked for", () => {
+    const { collections } = iconCollections();
+    const source = ['A["lucide:database Datos"]'];
+    expect(collections.get("lucide")!.icons.database!.body).toContain('stroke-width="2"');
+    expect(withIcons(source, collections).pack!.icons["lucide--database"]!.body).toContain(
+      'stroke-width="1.5"',
+    );
+    expect(withIcons(source, collections, 2).pack!.icons["lucide--database"]!.body).toContain(
+      'stroke-width="2"',
+    );
   });
 });
 
@@ -131,6 +164,7 @@ describe.skipIf(!browser && !browserRequired)("icons in a converted document", (
         // A line icon keeps its lines: no fill, the text's colour; no node gradient on it.
         const icon = /<svg[^>]*class="label-icon"[^>]*>([\s\S]*?)<\/svg>/.exec(doc.html)![1]!;
         expect(icon).toMatch(/style="fill: none !important; stroke: currentColor !important/);
+        expect(icon).toContain("stroke-width: 1.5 !important");
         expect(icon).not.toMatch(/url\(#/);
         expect(doc.html).toContain("lucide:no-existe");
         expect(doc.diagnostics.map((d) => d.message)).toContain(

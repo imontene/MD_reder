@@ -229,6 +229,16 @@ describe("unknownOptions", () => {
   });
 });
 
+describe("iconStroke", () => {
+  it("defaults to 1.5 and takes a number from 0.5 to 4", () => {
+    expect(DEFAULT_OPTIONS.iconStroke).toBe(1.5);
+    expect(normalizeOptions({ "icon-stroke": "2" }, "x", "/")).toEqual({ iconStroke: 2 });
+    expect(normalizeOptions({ iconStroke: 1.25 }, "x", "/")).toEqual({ iconStroke: 1.25 });
+    for (const bad of ["", "fino", 0, 5])
+      expect(() => normalizeOptions({ iconStroke: bad }, "x", "/")).toThrow(OptionsError);
+  });
+});
+
 describe("mermaidLayout", () => {
   it("defaults to classic and accepts classic or smart in either key style and any case", () => {
     expect(DEFAULT_OPTIONS.mermaidLayout).toBe("smart");

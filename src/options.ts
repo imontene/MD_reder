@@ -111,6 +111,11 @@ export interface DocumentOptions {
    * criterion (render/mermaid-score.ts). "classic": Mermaid's own layout with autofit.
    */
   mermaidLayout: MermaidLayout;
+  /**
+   * Line width of the icons in flowchart boxes, on a 24-unit grid as Lucide's 2: every line an
+   * icon draws is scaled by iconStroke / 2.
+   */
+  iconStroke: number;
   /** Text set diagonally across every page of the PDF, in the Anti-Gravity gradient. */
   watermark?: string;
   /** Soft fields of light (the Anti-Gravity gradient) in two corners of every PDF page. */
@@ -229,6 +234,7 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   mermaidAutofit: true,
   mermaidFlip: "auto",
   mermaidLayout: "smart",
+  iconStroke: 1.5,
   font: "manrope",
   justify: true,
   watermarkField: false,
@@ -494,6 +500,11 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   mermaidAutofit: bool,
   mermaidFlip: oneOf(MERMAID_FLIPS),
   mermaidLayout: oneOf(MERMAID_LAYOUTS),
+  iconStroke: (value, describe) => {
+    const width = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
+    if (Number.isFinite(width) && width >= 0.5 && width <= 4) return width;
+    throw new OptionsError(`${describe} must be a number from 0.5 to 4, e.g. 1.5 or 2`);
+  },
   font: oneOf(TEXT_FONTS),
   justify: bool,
   watermark: text,

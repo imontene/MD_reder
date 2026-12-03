@@ -10,9 +10,11 @@ import { MdRenderError } from "./errors.js";
 import { ExitCode } from "./exit-codes.js";
 import { fontFaceCss } from "./render/fonts.js";
 import {
+  DEFAULT_ICON_STROKE,
   ICON_FOLDER,
   iconCollections,
   iconOf,
+  withStroke,
   type IconCollection,
 } from "./render/mermaid-icons.js";
 import type { Io } from "./run.js";
@@ -27,6 +29,8 @@ export interface IconsOptions {
   catalog?: string;
   /** Folder whose `iconos/` adds the user's own collections (default: the current one). */
   dir?: string;
+  /** Line width of the catalogue's icons, on a 24-unit grid (default: DEFAULT_ICON_STROKE). */
+  iconStroke?: number;
   /** Browser for a PDF catalogue. */
   browser?: string;
 }
@@ -102,10 +106,10 @@ const escape = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** An icon's drawing as markup for the catalogue, without anything that could run. */
-function iconSvg(c: IconCollection, name: string, size: number): string {
+function iconSvg(c: IconCollection, name: string, size: number, stroke: number): string {
   const icon = iconOf(c, name)!;
   const [w, h] = [icon.width ?? 16, icon.height ?? 16];
-  const body = icon.body
+  const body = withStroke(icon.body, stroke)
     .replace(/<(script|foreignObject)\b[\s\S]*?<\/\1\s*>/gi, "")
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
   return (
@@ -118,7 +122,11 @@ function iconSvg(c: IconCollection, name: string, size: number): string {
  * The catalogue: for each collection, its icons drawn, by category, each with the text that
  * puts it in a diagram. In the HTML, a box filters them by name.
  */
-export function catalogHtml(collections: Listing[], sets: Map<string, IconCollection>): string {
+export function catalogHtml(
+  collections: Listing[],
+  sets: Map<string, IconCollection>,
+  stroke = DEFAULT_ICON_STROKE,
+): string {
   const sections = collections.map((l) => {
     const c = sets.get(l.prefix)!;
     const groups = iconGroups(c)
@@ -128,7 +136,7 @@ export function catalogHtml(collections: Listing[], sets: Map<string, IconCollec
           `<ul>${g.names
             .map(
               (n) =>
-                `<li data-name="${escape(`${c.prefix}:${n}`)}">${iconSvg(c, n, 28)}` +
+                `<li data-name="${escape(`${c.prefix}:${n}`)}">${iconSvg(c, n, 28, stroke)}` +
                 `<code>${escape(c.prefix)}:<b>${escape(n)}</b></code></li>`,
             )
             .join("")}</ul>`,
@@ -224,7 +232,7 @@ export async function runIcons(options: IconsOptions, io: Io): Promise<number> {
         `the catalogue must be a .html or .pdf file: ${options.catalog}`,
         ExitCode.Usage,
       );
-    const html = catalogHtml(rows, collections);
+    const html = catalogHtml(rows, collections, options.iconStroke);
     if (ext === ".html") await writeFileAtomic(out, html);
     else {
       const pool = new BrowserPool(options.browser);

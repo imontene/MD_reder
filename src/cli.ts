@@ -65,6 +65,7 @@ const DOCUMENT_FLAGS = [
   "mermaidAutofit",
   "mermaidFlip",
   "mermaidLayout",
+  "iconStroke",
   "lang",
   "title",
 ] as const;
@@ -155,6 +156,11 @@ function addDocumentOptions(command: Command): Command {
       "--mermaid-layout <mode>",
       "smart: flowcharts laid out by their shape (long chain, cycle, hub, subgraphs, layers) " +
         "when that prints better than Mermaid's layout; classic: always Mermaid's (default: smart)",
+    )
+    .option(
+      "--icon-stroke <width>",
+      "line width of the icons in flowchart boxes, on a 24-unit grid where Lucide's is 2 " +
+        "(default: 1.5)",
     )
     .option("--lang <tag>", "document language, e.g. es or en (default: es)")
     .option("--title <text>", "document title (shown as a title block)")
@@ -314,6 +320,7 @@ function buildIconsProgram(io: Io): Command {
     .option("-s, --search <text>", "find icons whose name holds the text")
     .option("--catalog <file>", "draw the icons, each with what to write (.html or .pdf)")
     .option("--dir <folder>", "folder whose iconos/ adds your own collections (default: .)")
+    .option("--icon-stroke <width>", "line width of the catalogue's icons (default: 1.5)")
     .option("--browser <path>", "browser for a PDF catalogue (default: auto-detect)");
   return configure(program, io);
 }
@@ -326,9 +333,19 @@ async function runIconsCommand(argv: string[], io: Io): Promise<number> {
     search?: string;
     catalog?: string;
     dir?: string;
+    iconStroke?: string;
     browser?: string;
   }>();
-  return runIcons({ ...options, collection: program.args[0] }, io);
+  const { iconStroke } =
+    options.iconStroke === undefined
+      ? { iconStroke: undefined }
+      : normalizeOptions(
+          { iconStroke: options.iconStroke },
+          "command line",
+          process.cwd(),
+          () => "--icon-stroke",
+        );
+  return runIcons({ ...options, iconStroke, collection: program.args[0] }, io);
 }
 
 async function runPreview(argv: string[], io: Io, signal: AbortSignal): Promise<number> {

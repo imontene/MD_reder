@@ -137,6 +137,24 @@ describe("mdrender icons", () => {
   });
 });
 
+describe("mdrender icons --icon-stroke", () => {
+  it("draws the catalogue's lines at 1.5 by default, or at the width asked for", async () => {
+    const dir = tempDir();
+    const thin = path.join(dir, "fino.html");
+    const thick = path.join(dir, "grueso.html");
+    expect((await run(["icons", "imma-chess", "--catalog", thin])).code).toBe(ExitCode.Ok);
+    expect(
+      (await run(["icons", "imma-chess", "--catalog", thick, "--icon-stroke", "2"])).code,
+    ).toBe(ExitCode.Ok);
+    expect(readFileSync(thin, "utf8")).toContain('stroke-width="1.5"');
+    expect(readFileSync(thin, "utf8")).not.toContain('stroke-width="2"');
+    expect(readFileSync(thick, "utf8")).toContain('stroke-width="2"');
+    const bad = await run(["icons", "--icon-stroke", "9"]);
+    expect(bad.code).toBe(ExitCode.Usage);
+    expect(bad.err).toContain("--icon-stroke must be a number from 0.5 to 4");
+  });
+});
+
 const browser = testBrowser();
 
 describe.skipIf(!browser && !browserRequired)("mdrender icons --catalog x.pdf", () => {

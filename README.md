@@ -185,6 +185,7 @@ equipo); `--port` fija el puerto y `--no-open` no abre el navegador.
 | `--mermaid-flip <auto\|never>`   | Si el autoajuste puede girar un diagrama de flujo de eje (ver abajo)                                                                                                              | `auto`                |
 | `--no-mermaid-autofit`           | Dibujar los diagramas de flujo tal como están escritos                                                                                                                            | —                     |
 | `--mermaid-layout <modo>`        | `smart` (según la forma del diagrama, si se imprime mejor; ver abajo) o `classic` (siempre la de Mermaid)                                                                         | `smart`               |
+| `--icon-stroke <grosor>`         | Grosor de las líneas de los íconos, en la cuadrícula de 24 de Lucide (ver abajo)                                                                                                  | `1.5`                 |
 | `--lang <código>`                | Idioma del documento; `en` para inglés (`pt`, `fr`, `de`…)                                                                                                                        | `es`                  |
 | `--title <texto>`                | Título del documento (muestra un bloque de título)                                                                                                                                | primer `# título`     |
 | `--config <archivo>`             | Archivo de configuración                                                                                                                                                          | el más cercano        |
@@ -659,10 +660,15 @@ flowchart LR
   (el de [`@iconify-json/*`](https://www.npmjs.com/search?q=%40iconify-json)), y su `prefix` es
   el nombre que se escribe delante de los dos puntos. Se pueden usar varias a la vez, y una con
   el prefijo `lucide` reemplaza a la incluida.
-- **Al dibujar los propios**, conviene una cuadrícula de 24 × 24 para todos, trazo de 1,5 a 2,
-  formas simples y `currentColor` en lugar de un color fijo, para que tomen el color del texto.
-  El tamaño de la cuadrícula da igual: se ajustan a la altura de la letra y conservan su
-  proporción.
+- **Grosor de línea**: todos los íconos, de cualquier colección, se dibujan con líneas de 1,5 en
+  una cuadrícula de 24 (Lucide trae 2), algo más livianas. `--icon-stroke 2` (o `iconStroke: 2`
+  en el front matter o en `mdrender.config.json`) vuelve al grosor de Lucide; acepta de 0,5 a 4.
+  Cada línea del ícono se escala en la misma proporción, así que un detalle más fino que el
+  trazo principal sigue siéndolo.
+- **Al dibujar los propios**, conviene una cuadrícula de 24 × 24 para todos, trazo de 2 (el que
+  `--icon-stroke` toma como referencia), formas simples y `currentColor` en lugar de un color
+  fijo, para que tomen el color del texto. El tamaño de la cuadrícula da igual: se ajustan a la
+  altura de la letra y conservan su proporción.
 - Lo que solo se parece (`10:30`, `http://…`, `nota:importante`) queda como está. Un nombre
   que no existe en una colección conocida (`lucide:no-existe`) también, con un aviso.
 
@@ -682,7 +688,7 @@ mdrender icons imma-chess --catalog ajedrez.pdf
 `redo` y `red-densa`, no `credit-card`) y devuelve lo que hay que escribir en el diagrama. El
 catálogo dibuja cada ícono junto a su `coleccion:nombre`; en HTML tiene un cuadro para filtrar
 por nombre, y en PDF cada colección empieza en una página. `--dir <carpeta>` mira el `iconos/` de
-otra carpeta.
+otra carpeta, y `--icon-stroke` dibuja el catálogo con otro grosor de línea.
 
 Un título seguido de un diagrama o una imagen pasa con ellos a la página siguiente cuando no
 caben, en lugar de quedar solo al pie de la anterior.

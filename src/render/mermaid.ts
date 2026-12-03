@@ -140,6 +140,8 @@ export interface MermaidRenderOptions {
    * ones that ship with mdrender.
    */
   icons?: Map<string, IconCollection>;
+  /** Line width of the icons, on a 24-unit grid as Lucide's 2 (default: DEFAULT_ICON_STROKE). */
+  iconStroke?: number;
   /**
    * Called with the drawings the smart layout weighed for each flowchart, in the order they
    * compete, and the engine its archetype's alternative drew (or undefined). Tools only.
@@ -282,6 +284,7 @@ export async function renderMermaid(
   const icons = withIcons(
     blocks.map((b) => b.source),
     options.icons ?? iconCollections().collections,
+    options.iconStroke,
   );
   if (icons.pack) blocks = blocks.map((b, i) => ({ ...b, source: icons.sources[i]! }));
   const iconCss = icons.pack ? ICON_CSS : "";
