@@ -111,6 +111,10 @@ export interface DocumentOptions {
    * criterion (render/mermaid-score.ts). "classic": Mermaid's own layout with autofit.
    */
   mermaidLayout: MermaidLayout;
+  /** Draw `collection:name` icons in flowcharts; when false they are taken out of the text. */
+  icons: boolean;
+  /** Icons in flowchart boxes about two lines of text tall, above the text (2), or one (1). */
+  iconSize: 1 | 2;
   /**
    * Line width of the icons in flowchart boxes, on a 24-unit grid as Lucide's 2: every line an
    * icon draws is scaled by iconStroke / 2.
@@ -234,6 +238,8 @@ export const DEFAULT_OPTIONS: DocumentOptions = {
   mermaidAutofit: true,
   mermaidFlip: "auto",
   mermaidLayout: "smart",
+  icons: false,
+  iconSize: 2,
   iconStroke: 1.5,
   font: "manrope",
   justify: true,
@@ -500,6 +506,12 @@ const VALIDATORS: Record<keyof DocumentOptions, Validator> = {
   mermaidAutofit: bool,
   mermaidFlip: oneOf(MERMAID_FLIPS),
   mermaidLayout: oneOf(MERMAID_LAYOUTS),
+  icons: bool,
+  iconSize: (value, describe) => {
+    const size = typeof value === "string" ? value.trim() : value;
+    if (size === 1 || size === 2 || size === "1" || size === "2") return Number(size);
+    throw new OptionsError(`${describe} must be 1 or 2 (lines of text)`);
+  },
   iconStroke: (value, describe) => {
     const width = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
     if (Number.isFinite(width) && width >= 0.5 && width <= 4) return width;

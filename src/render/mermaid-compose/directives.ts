@@ -7,6 +7,7 @@
  *   %% @sidecar: ID1, ID2
  *   %% @spine: A -> B -> C
  *   %% @boxes: equal | natural
+ *   %% @icon-size: 1 | 2        (render/mermaid-icons.ts)
  */
 
 export const ARCHETYPES = ["serpentine", "flywheel", "hub", "bento", "layered"] as const;
@@ -19,11 +20,13 @@ export interface Directives {
   spine?: string[];
   /** Boxes of one size (the default) or each as its label needs (render/mermaid-equal.ts). */
   boxes?: "equal" | "natural";
+  /** Icons in boxes as tall as one line of text, or about two (render/mermaid-icons.ts). */
+  iconSize?: 1 | 2;
   /** Hints that were written but could not be read, for --verbose. */
   ignored: string[];
 }
 
-const LINE = /^\s*%%\s*@([a-z]+)\s*:\s*(.*?)\s*$/i;
+const LINE = /^\s*%%\s*@([a-z]+(?:-[a-z]+)*)\s*:\s*(.*?)\s*$/i;
 
 export function parseDirectives(source: string): Directives {
   const out: Directives = { ignored: [] };
@@ -37,6 +40,8 @@ export function parseDirectives(source: string): Directives {
     else if (key === "archetype" && (ARCHETYPES as readonly string[]).includes(word))
       out.archetype = word as Archetype;
     else if (key === "boxes" && (word === "equal" || word === "natural")) out.boxes = word;
+    else if (key === "icon-size" && (word === "1" || word === "2"))
+      out.iconSize = Number(word) as 1 | 2;
     else if (key === "sidecar" && value) out.sidecars = splitList(value, /\s*,\s*/);
     else if (key === "spine" && value) out.spine = splitList(value, /\s*-+>\s*/);
     else out.ignored.push(line.trim());
