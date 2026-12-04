@@ -827,6 +827,41 @@ describe.skipIf(!browser && !browserRequired)("popular_science book", () => {
     expect(notesOf(2)).toBeGreaterThan(opener2);
   });
 
+  it("warns about a running head that does not fit, and prints a chapter's short title", async () => {
+    const dir = tempDir();
+    const input = path.join(dir, "heads.md");
+    const title =
+      "De cómo la luz, que parecía instantánea, resultó tener una velocidad finita y medible";
+    const body = "Texto. ".repeat(900);
+    const render = async (heading: string) => {
+      writeFileSync(input, `---\ntitle: Libro de prueba\n---\n\n${heading}\n\n${body}\n`);
+      const output = path.join(dir, "heads.pdf");
+      const result = await convertFile({
+        input,
+        output,
+        format: "pdf",
+        config: false,
+        overrides: { theme: "popular_science" },
+      });
+      const { text } = await pdfText(output);
+      return { diagnostics: result.diagnostics, text: text.replaceAll(" ", "").toUpperCase() };
+    };
+
+    const long = await render(`# ${title}`);
+    expect(long.diagnostics).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        line: 5,
+        message: expect.stringContaining("does not fit on one line beside the book's"),
+      }),
+    ]);
+
+    const short = await render(`# ${title} {short="La luz tiene velocidad"}`);
+    expect(short.diagnostics).toEqual([]);
+    expect(short.text).toContain("1·LALUZTIENEVELOCIDAD");
+    expect(short.text).toContain("DECÓMOLALUZ");
+  });
+
   it("writes the book as continuous HTML, without page numbers in the contents", async () => {
     const output = path.join(tempDir(), "book.html");
     const result = await convertFile({ input: fixture("book.md"), output, format: "html" });

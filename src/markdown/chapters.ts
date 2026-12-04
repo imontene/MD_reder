@@ -4,11 +4,15 @@ import { DEFAULT_LANG, strings } from "../i18n.js";
 import { tokenLine, type Chapter, type RenderEnv } from "./env.js";
 
 /**
- * `{-}` or `{.unnumbered}` at the end of a heading, as in Pandoc, matched against the heading's
- * source: an escaped `\{-}` stays text.
+ * Attributes at the end of a heading, as in Pandoc: `{-}` or `{.unnumbered}` (no number) and
+ * `{short="Corto"}` (the short title of a book chapter's running heads), alone or together
+ * (`{- short="Corto"}`). Matched against the heading's source too: an escaped `\{-}` stays text,
+ * and so does a block with anything else in it.
  */
-const UNNUMBERED_SOURCE = /(?:^|[^\\])\{(?:-|\.unnumbered)\}\s*$/;
-const UNNUMBERED_TEXT = /\s*\{(?:-|\.unnumbered)\}\s*$/;
+const ATTRIBUTE = String.raw`(?:-|\.unnumbered|short="[^"]*")`;
+const ATTRIBUTES = String.raw`\{\s*(${ATTRIBUTE}(?:\s+${ATTRIBUTE})*)\s*\}\s*$`;
+const ATTRIBUTES_SOURCE = new RegExp(String.raw`(?:^|[^\\])` + ATTRIBUTES);
+const ATTRIBUTES_TEXT = new RegExp(String.raw`\s*` + ATTRIBUTES);
 
 /** Text of a heading's inline token: its text and inline code. */
 export const headingText = (inline: Token | undefined): string =>
@@ -53,7 +57,8 @@ const ATTRIBUTION = /^\s*(?:—|―|--)/;
  * Chapters of a book.
  *
  * In every theme, `{-}` or `{.unnumbered}` at the end of a heading is removed and marks the
- * heading as unnumbered (`meta.unnumbered`), which sections.ts and chapters respect.
+ * heading as unnumbered (`meta.unnumbered`), which sections.ts and chapters respect;
+ * `{short="Corto"}` is removed too, and gives a chapter its short title (`meta.shortTitle`).
  *
  * With `env.chapters` (the popular_science theme), each top-level `# Título` opens a
  * `<section class="chapter">` that runs to the next one, to `[[backmatter]]` or to the end. Its
@@ -69,21 +74,29 @@ const ATTRIBUTION = /^\s*(?:—|―|--)/;
  * listed in `env.chapterList`.
  */
 export function chapters(md: MarkdownIt): void {
-  md.core.ruler.before("anchor", "unnumbered_headings", (state) => {
+  md.core.ruler.before("anchor", "heading_attributes", (state) => {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length; i++) {
       const open = tokens[i]!;
       const inline = tokens[i + 1];
-      if (open.type !== "heading_open" || !inline || !UNNUMBERED_SOURCE.test(inline.content)) {
+      if (open.type !== "heading_open" || !inline || !ATTRIBUTES_SOURCE.test(inline.content)) {
         continue;
       }
       const children = inline.children ?? [];
       const last = children[children.length - 1];
-      if (last?.type !== "text" || !UNNUMBERED_TEXT.test(last.content)) continue;
-      last.content = last.content.replace(UNNUMBERED_TEXT, "");
+      const found = last?.type === "text" ? ATTRIBUTES_TEXT.exec(last.content) : null;
+      if (!last || !found) continue;
+      last.content = last.content.slice(0, found.index);
       if (last.content === "") children.pop();
-      inline.content = inline.content.replace(UNNUMBERED_TEXT, "");
-      open.meta = { ...open.meta, unnumbered: true };
+      inline.content = inline.content.replace(ATTRIBUTES_TEXT, "");
+      const items = found[1]!.match(/short="[^"]*"|\S+/g) ?? [];
+      const meta: Record<string, unknown> = {};
+      for (const item of items) {
+        if (item === "-" || item === ".unnumbered") meta.unnumbered = true;
+        const short = /^short="([^"]*)"$/.exec(item)?.[1]?.trim();
+        if (short) meta.shortTitle = short;
+      }
+      open.meta = { ...open.meta, ...meta };
     }
   });
 
@@ -134,8 +147,10 @@ export function chapters(md: MarkdownIt): void {
       const chapter: Chapter = {
         number: numbered ? ++number : undefined,
         title: headingText(tokens[i + 1]),
+        ...(typeof token.meta?.shortTitle === "string" ? { short: token.meta.shortTitle } : {}),
         id: numbered ? `cap-${number}` : `cap-${headingId}`,
         headingId,
+        line: tokenLine(token),
       };
       current = env.chapterList.push(chapter) - 1;
       token.meta = { ...token.meta, chapterHeading: true };

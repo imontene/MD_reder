@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Título corto para la cabecera de un capítulo** (`popular_science`):
+  `# De cómo la luz resultó tener velocidad {short="La luz tiene velocidad"}`. El índice, la
+  apertura y las notas conservan el título completo; se combina con `{-}`
+  (`# Prólogo {- short="Antes"}`). En los demás temas el marcador se quita del título.
+- **Aviso cuando una cabecera del libro no cabe en una línea**, en lugar de partirse en dos (y,
+  en pantalla, partir también el título del libro). Se mide en la primera impresión, con la
+  fuente de las cabeceras; propone un título corto o un `running-title` más corto.
 - **Las cifras de las tablas se pueden copiar y buscar en todos los visores.** Con Inter, pdf.js
   (Firefox y muchos visores) no extraía como texto las cifras tabulares (`tabular-nums`) que
   usan las tablas de todos los temas: en los PDF de ejemplo se perdían 116 dígitos, y en
