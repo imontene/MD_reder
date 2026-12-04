@@ -113,6 +113,11 @@ const VENDORED = [
     "OFL-1.1",
     "fonts/literata/OFL.txt",
   ],
+  [
+    "Inter 4.1.1, without its private-use code points (src/assets/fonts/inter)",
+    "OFL-1.1",
+    "fonts/inter/OFL.txt",
+  ],
   ["sRGB-v2-magic.icc, Compact-ICC-Profiles (src/assets/icc)", "CC0-1.0", "icc/LICENSE"],
 ];
 for (const [name, license, file] of VENDORED) {

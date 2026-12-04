@@ -552,16 +552,16 @@ el texto fuente de la línea (`inline.content`) para respetar el escape.
 
 ## 11. Riesgos
 
-| Riesgo                                                                                 | Mitigación                                                                                                                               |
-| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Chromium cambia los destinos con nombre o los operadores de color en una versión nueva | Pruebas de `paginate.ts` y del inventario de color en CI con el Chromium que usa mdrender                                                |
-| Un elemento lateral cambia de página entre pasadas                                     | Comprobación en cada pasada, hasta tres, y aviso con el elemento si no se estabiliza (7.2)                                               |
-| El posproceso deja un PDF que la imprenta rechaza                                      | Pruebas de estructura (8.1), revisión de la imprenta antes de publicar la 3.1.0 y la salida `--pdfx none` como alternativa               |
-| pdf-lib no tiene versiones nuevas desde 2021                                           | Uso acotado (leer destinos, editar diccionarios y flujos); la variante `@cantoo/pdf-lib` tiene la misma interfaz                         |
-| Los colores de pantalla cambian al pasar a CMYK                                        | Acentos elegidos dentro de la gama CMYK habitual y prueba de color impresa antes del tiraje                                              |
-| Las imágenes de apertura con poca resolución se ven pixeladas en papel                 | Aviso de resolución (7.2); el ejemplo usa SVG                                                                                            |
-| Títulos de capítulo largos desbordan la cabecera                                       | `running-title` para el libro; un `short-title` por capítulo queda para una versión posterior. Aviso si el título no cabe en la cabecera |
-| Literata guardada en el repositorio queda desactualizada respecto de Google Fonts      | Script reproducible (fase 0) y versión de origen anotada en `OFL.txt`                                                                    |
+| Riesgo                                                                                 | Mitigación                                                                                                                       |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Chromium cambia los destinos con nombre o los operadores de color en una versión nueva | Pruebas de `paginate.ts` y del inventario de color en CI con el Chromium que usa mdrender                                        |
+| Un elemento lateral cambia de página entre pasadas                                     | Comprobación en cada pasada, hasta tres, y aviso con el elemento si no se estabiliza (7.2)                                       |
+| El posproceso deja un PDF que la imprenta rechaza                                      | Pruebas de estructura (8.1), revisión de la imprenta antes de publicar la 3.1.0 y la salida `--pdfx none` como alternativa       |
+| pdf-lib no tiene versiones nuevas desde 2021                                           | Uso acotado (leer destinos, editar diccionarios y flujos); la variante `@cantoo/pdf-lib` tiene la misma interfaz                 |
+| Los colores de pantalla cambian al pasar a CMYK                                        | Acentos elegidos dentro de la gama CMYK habitual y prueba de color impresa antes del tiraje                                      |
+| Las imágenes de apertura con poca resolución se ven pixeladas en papel                 | Aviso de resolución (7.2); el ejemplo usa SVG                                                                                    |
+| Títulos de capítulo largos desbordan la cabecera                                       | `running-title` para el libro y `{short="…"}` por capítulo (después de la 3.1.3), con aviso si una cabecera no cabe en una línea |
+| Literata guardada en el repositorio queda desactualizada respecto de Google Fonts      | Script reproducible (fase 0) y versión de origen anotada en `OFL.txt`                                                            |
 
 ## 12. Preguntas para la imprenta
 
@@ -634,7 +634,9 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     número, así que la segunda pasada no cambia la paginación.
   - Hallazgo: pdf.js no extrae como texto las cifras tabulares de Inter (`tabular-nums`), que
     `theme.css` usa en todas las tablas; poppler sí las extrae. El índice del libro usa cifras
-    proporcionales. Queda pendiente revisarlo para las tablas de todos los temas.
+    proporcionales. Queda pendiente revisarlo para las tablas de todos los temas. _Resuelto
+    después de la 3.1.3:_ Inter asigna sus variantes a códigos de uso privado; mdrender trae
+    Inter sin ellos (`scripts/fonts/inter.py`) y el índice vuelve a las cifras tabulares.
   - Ejemplo `examples/libro-divulgacion.md` y `.pdf` (13 páginas), sin HTML escrito a mano.
 - Fase 3 terminada (2 de diciembre de 2026), con las desviaciones de la sección 7.3:
   - `--target`, `--bleed`, `--crop-marks` y `--pad-pages` en `src/options.ts` y `src/cli.ts`;

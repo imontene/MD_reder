@@ -50,8 +50,12 @@ export interface RenderEnv extends Env {
 export interface Chapter {
   /** Chapter number; unset for unnumbered chapters (`# Prólogo {-}`, or after `[[backmatter]]`). */
   number?: number;
-  /** Title as plain text, for running heads. */
+  /** Title as plain text, for the contents and the notes. */
   title: string;
+  /** Short title for the running heads (`# Título {short="Corto"}`); else the title. */
+  short?: string;
+  /** Line of the chapter's `# Título`, for diagnostics. */
+  line?: number;
   /** `id` of the chapter's `<section>`: "cap-1", or "cap-" and the heading's id when unnumbered. */
   id: string;
   /** `id` of the chapter's `h1`. */

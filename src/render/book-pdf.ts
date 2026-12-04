@@ -11,6 +11,7 @@ import {
   type PageLayout,
   type PlacedItem,
   type PrintGeometry,
+  type TextMeasure,
 } from "./book.js";
 import type { ImageMeasure } from "./browser.js";
 import { destinationPages } from "./paginate.js";
@@ -28,10 +29,26 @@ export interface Printed {
   pdf: Uint8Array;
   blocked: string[];
   images?: ImageMeasure[];
+  textWidths?: number[];
+}
+
+/** What a printing also measures: the pictures' printed sizes, the widths of some texts. */
+export interface Measure {
+  images?: boolean;
+  texts?: TextMeasure;
 }
 
 /** Prints an HTML document with the conversion's settings. */
-export type Print = (html: string, measureImages?: boolean) => Promise<Printed>;
+export type Print = (html: string, measure?: Measure) => Promise<Printed>;
+
+/** The running heads to measure on the first printing, and the warnings from their widths. */
+export interface HeadCheck {
+  measure: TextMeasure;
+  check(widths: number[]): Diagnostic[];
+}
+
+const headWarnings = (heads: HeadCheck | undefined, printed: Printed): Diagnostic[] =>
+  heads && printed.textWidths ? heads.check(printed.textWidths) : [];
 
 export interface BookPdf {
   pdf: Uint8Array;
@@ -52,15 +69,19 @@ export async function screenBookPdf(
   print: Print,
   html: string,
   tocTargets: string[],
+  heads?: HeadCheck,
 ): Promise<BookPdf> {
-  const first = await print(html);
-  if (tocTargets.length === 0) return { ...first, diagnostics: [], notes: [] };
+  const first = await print(html, { texts: heads?.measure });
+  const warnings = headWarnings(heads, first);
+  if (tocTargets.length === 0) {
+    return { pdf: first.pdf, blocked: first.blocked, diagnostics: warnings, notes: [] };
+  }
   const filled = fillPageNumbers(html, await destinationPages(first.pdf));
   const second = await print(filled.html);
   return {
     pdf: second.pdf,
     blocked: [...new Set([...first.blocked, ...second.blocked])],
-    diagnostics: missingPages(filled.missing),
+    diagnostics: [...warnings, ...missingPages(filled.missing)],
     notes: ["contents: 2 printings"],
   };
 }
@@ -73,6 +94,7 @@ export interface PrintBookInput {
   cropMarks: boolean;
   padPages: number;
   pdfx?: PdfxInput;
+  heads?: HeadCheck;
 }
 
 /** Most printings that measure before the book is printed for good. */
@@ -109,7 +131,9 @@ export async function printBookPdf(
   let settled = false;
   let printings = 0;
   while (!settled && printings < MAX_MEASURES) {
-    const printed = await print(withLocator(applyPageLayout(marked.html, layout), measured));
+    const html = withLocator(applyPageLayout(marked.html, layout), measured);
+    const printed = await print(html, printings === 0 ? { texts: input.heads?.measure } : {});
+    if (printings === 0) diagnostics.push(...headWarnings(input.heads, printed));
     printings++;
     printed.blocked.forEach((url) => blocked.add(url));
     pages = await destinationPages(printed.pdf);
@@ -128,7 +152,7 @@ export async function printBookPdf(
 
   const filled = fillPageNumbers(applyPageLayout(marked.html, layout), pages);
   diagnostics.push(...(input.tocTargets.length > 0 ? missingPages(filled.missing) : []));
-  const final = await print(filled.html, true);
+  const final = await print(filled.html, { images: true });
   final.blocked.forEach((url) => blocked.add(url));
   diagnostics.push(...resolutionWarnings(final.images ?? [], input.geometry));
 

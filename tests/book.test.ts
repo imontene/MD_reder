@@ -14,6 +14,7 @@ import {
   markLaterals,
   planPages,
   printGeometry,
+  runningHeadCheck,
   withLocator,
 } from "../src/render/book.js";
 
@@ -133,6 +134,51 @@ describe("book pages", () => {
   it("names unnumbered chapters by their title in the running head", () => {
     expect(chapterHead(chapters[0]!)).toBe("Prólogo");
     expect(chapterHead(chapters[1]!)).toBe("1 · Una regla");
+  });
+
+  it("puts a chapter's short title in its running head", () => {
+    const short = { ...chapters[1]!, short: "Regla" };
+    expect(chapterHead(short)).toBe("1 · Regla");
+    const options = book({ title: "La forma" });
+    const css = bookPage({ options, margin: resolveMargins(options), chapters: [short] });
+    expect(css).toContain('@top-right { content: "1 · Regla";');
+  });
+
+  it("warns about running heads that do not fit on one line", () => {
+    const options = book({ title: "La forma" });
+    const margin = resolveMargins(options);
+    const long = [
+      { ...chapters[1]!, line: 3 },
+      { ...chapters[2]!, short: "Oscuro", line: 9 },
+    ];
+    // Screen: the text area is 215.9 − 24 − 22.9 mm ≈ 637 px, shared with the book's head.
+    const screen = runningHeadCheck({ options, margin, chapters: long });
+    expect(screen.measure.texts).toEqual(["1 · Una regla", "2 · Oscuro", "La forma"]);
+    expect(screen.measure.style).toContain('"Inter"');
+    expect(screen.check([300, 300, 100])).toEqual([]);
+    const [beside, alone] = screen.check([560, 700, 100]);
+    expect(beside).toMatchObject({ severity: "warning", line: 3 });
+    expect(beside!.message).toContain(
+      '"Una regla" does not fit on one line beside the book\'s "La forma"',
+    );
+    expect(beside!.message).toContain('{short="…"}');
+    expect(alone!.message).toMatch(
+      /"Lo "oscuro"" does not fit on one line; shorten its short title$/,
+    );
+
+    // The printer's PDF: each head alone on its page, across the text and the side column.
+    const print = runningHeadCheck({
+      options,
+      margin,
+      chapters: long,
+      print: printGeometry(options, margin),
+    });
+    expect(print.check([560, 300, 100])).toEqual([]);
+    const warnings = print.check([300, 300, 900]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.message).toBe(
+      'print: the running head "La forma" does not fit on one line; give the book a shorter running-title',
+    );
   });
 
   it("lays diagrams out on the text column, or with the side column when wide", () => {

@@ -316,8 +316,7 @@ h4 {
   grid-column: 3;
   text-align: right;
   font: 600 8.5pt/1 var(--ps-sans);
-  /* Not tabular-nums: pdf.js does not extract Inter's tabular figures as text. */
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--ps-accent);
 }
 

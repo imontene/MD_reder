@@ -24,6 +24,17 @@ describe("unnumbered headings", () => {
     const { html } = renderMarkdown("## Conjuntos \\{-}");
     expect(html).toContain(">Conjuntos {-}</h2>");
   });
+
+  it("removes a short title, alone or with {-}, and keeps other braces as text", () => {
+    const { html } = renderMarkdown(
+      '## Largo {short="Corto"}\n\n## Prólogo {- short="Pró"}\n\n## Datos {x=1}\n\n## Escapado \\{short="no"}',
+      { numberSections: "plain" },
+    );
+    expect(html).toContain('<h2 id="largo"><span class="secnum">1</span> Largo</h2>');
+    expect(html).toContain('<h2 id="pr%C3%B3logo">Prólogo</h2>');
+    expect(html).toContain("Datos {x=1}</h2>");
+    expect(html).toContain("Escapado {short=&quot;no&quot;}</h2>");
+  });
 });
 
 describe("alerts with a title", () => {
@@ -109,8 +120,9 @@ describe("chapters", () => {
         title: "Una regla hecha de luz",
         id: "cap-1",
         headingId: "una-regla-hecha-de-luz",
+        line: 3,
       },
-      { number: 2, title: "Lo que no vemos", id: "cap-2", headingId: "lo-que-no-vemos" },
+      { number: 2, title: "Lo que no vemos", id: "cap-2", headingId: "lo-que-no-vemos", line: 7 },
     ]);
   });
 
@@ -153,6 +165,21 @@ describe("chapters", () => {
     );
     expect(html).toMatch(/<p>C\.<\/p>\n<\/section>\n<\/div>/);
     expect(chapters.map((c) => c.number)).toEqual([undefined, 1, undefined]);
+  });
+
+  it("gives a chapter the short title of its running heads, keeping the title", () => {
+    const { html, chapters } = renderMarkdown(
+      '# Prólogo {- short="Antes"}\n\nA.\n\n# Una regla hecha de luz {short="La regla"}\n\nB.\n\n# Dos {short=""}',
+      book,
+    );
+    expect(html).toContain('<section class="chapter unnumbered" id="cap-pr%C3%B3logo">');
+    expect(html).toContain(">Una regla hecha de luz</h1>");
+    expect(chapters).toMatchObject([
+      { title: "Prólogo", short: "Antes", line: 1 },
+      { number: 1, title: "Una regla hecha de luz", short: "La regla", line: 5 },
+      { number: 2, title: "Dos", line: 9 },
+    ]);
+    expect(chapters[2]).not.toHaveProperty("short");
   });
 
   it("translates the chapter label", () => {

@@ -1,5 +1,6 @@
 import { escapeHtml } from "../html.js";
 import { DEFAULT_LANG, strings } from "../i18n.js";
+import type { Diagnostic } from "../diagnostics.js";
 import type { Chapter } from "../markdown/env.js";
 import type { Heading } from "../markdown/toc.js";
 import { lengthToMm, type DocumentOptions, type Margins } from "../options.js";
@@ -221,9 +222,81 @@ const noBoxes = (boxes = MARGIN_BOXES) =>
 /** Name of a chapter's pages: "ps-chapter-1" for the first chapter in the book, and so on. */
 const chapterPage = (index: number) => `ps-chapter-${index + 1}`;
 
-/** A chapter's running head: "1 · Una regla hecha de luz", or the title of an unnumbered one. */
-export const chapterHead = (chapter: Chapter): string =>
-  chapter.number === undefined ? chapter.title : `${chapter.number} · ${chapter.title}`;
+/**
+ * A chapter's running head: "1 · Una regla hecha de luz", or the title of an unnumbered one;
+ * the short title instead of the title when the chapter has one (`{short="…"}`).
+ */
+export const chapterHead = (chapter: Chapter): string => {
+  const title = chapter.short ?? chapter.title;
+  return chapter.number === undefined ? title : `${chapter.number} · ${title}`;
+};
+
+/** Texts to measure in the page, in one style: their widths come back in CSS px, in order. */
+export interface TextMeasure {
+  style: string;
+  texts: string[];
+}
+
+/** Space left between the book's running head and a chapter's on one line (screen PDF), in px. */
+const HEAD_GAP = 4 * (96 / 25.4);
+
+/**
+ * The running heads to measure, and the warnings for those that do not fit on one line. Chromium
+ * sizes the margin boxes to their text when it fits and breaks it over two lines when it does
+ * not. On screen, every page of a chapter has the book's head at the top left and the chapter's
+ * at the top right: together they must fit across the text area. In the printer's PDF each head
+ * is alone on its page (the book's on left-hand pages, the chapter's on right-hand ones) and
+ * must fit across the page's text and side column.
+ */
+export function runningHeadCheck({ options, margin, chapters, print }: BookPageInput): {
+  measure: TextMeasure;
+  check(widths: number[]): Diagnostic[];
+} {
+  const running = options.runningTitle ?? options.title;
+  const heads = chapters.map(chapterHead);
+  const texts = running === undefined ? heads : [...heads, running];
+  const room = print
+    ? lengthToPx(`${print.trimWidth - print.inner - print.outer}mm`)
+    : textWidthPx(options.pageSize, options.orientation === "landscape", margin);
+  const prefix = print ? "print: " : "";
+  const fix = (chapter: Chapter) =>
+    chapter.short === undefined
+      ? `give the chapter a short title: {short="…"} at the end of its "#" line`
+      : "shorten its short title";
+  return {
+    measure: { style: HEAD_STYLE, texts },
+    check(widths) {
+      const diagnostics: Diagnostic[] = [];
+      const runningWidth = running === undefined ? 0 : (widths[heads.length] ?? 0);
+      if (print && running !== undefined && runningWidth > room) {
+        diagnostics.push({
+          severity: "warning",
+          message:
+            `${prefix}the running head "${running}" does not fit on one line; ` +
+            "give the book a shorter running-title",
+        });
+      }
+      chapters.forEach((chapter, i) => {
+        const width = widths[i] ?? 0;
+        const together = print
+          ? width
+          : width + (running === undefined ? 0 : runningWidth + HEAD_GAP);
+        if (together <= room) return;
+        const alone = width <= room;
+        diagnostics.push({
+          severity: "warning",
+          message:
+            `${prefix}the running head of "${chapter.title}" ` +
+            (alone
+              ? `does not fit on one line beside the book's "${running}"; ${fix(chapter)} or give the book a shorter running-title`
+              : `does not fit on one line; ${fix(chapter)}`),
+          ...(chapter.line !== undefined ? { line: chapter.line } : {}),
+        });
+      });
+      return diagnostics;
+    },
+  };
+}
 
 /**
  * The printer's sheet. Chromium cannot mirror the pages (`@page :left` margins do not move the

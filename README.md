@@ -332,7 +332,9 @@ pantalla o imprimir. Ejemplo: [`examples/libro-divulgacion.md`](examples/libro-d
   por capítulo («Figura 1.2»), y las **notas reunidas al final de cada capítulo**.
 - Literata en el texto (incrustada en el PDF) e Inter en leyendas, recuadros y rótulos; cabecera
   con el título del libro y el del capítulo; `accent` y `accent-secondary` cambian los colores, y
-  `running-title` el título de las cabeceras.
+  `running-title` el título del libro en las cabeceras. Un capítulo de título largo lleva uno
+  corto para la suya: `# De cómo la luz resultó tener velocidad {short="La luz tiene velocidad"}`.
+  mdrender avisa cuando una cabecera no cabe en una línea.
 - El HTML es de lectura continua. Para la imprenta, ver
   [Libro para la imprenta](#libro-para-la-imprenta); la sintaxis completa está en la
   [especificación](docs/ESPECIFICACION_TEMAS.md#7-tema-popular_science).

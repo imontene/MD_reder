@@ -93,6 +93,7 @@ Valen en todos los temas:
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `> [!NOTE] En pocas palabras`                        | Aviso con ese título en lugar del rótulo traducido («Nota»). Vale para los cinco tipos. Es la convención de Obsidian                                       |
 | `## Título {-}` o `## Título {.unnumbered}`          | El marcador se quita. En los temas que numeran secciones, la sección queda sin número                                                                      |
+| `# Título {short="Corto"}`                           | El marcador se quita. En `popular_science`, la cabecera del capítulo usa el título corto                                                                   |
 | `> [!SIDE] Título`, `> [!TERM] Término`, `> [!PULL]` | Nota, definición y cita destacada. En `popular_science` van a la columna lateral; en los demás temas se ven como avisos sencillos con su título            |
 | ` ```mermaid wide `                                  | Diagrama ancho: en `popular_science` ocupa también la columna lateral; en `academic_basic` y los temas de revista los diagramas ya ocupan las dos columnas |
 | `Figura: …` o `Figure: …` junto a un diagrama        | Leyenda del diagrama, en el párrafo justo antes o justo después. `academic_basic`, `preprint`, `open_access` y `popular_science` la numeran                |
@@ -752,6 +753,15 @@ Texto del capítulo.[^1]
 
 - Cada `# Título` **es un capítulo**: empieza página y lleva su título en las cabeceras. Las
   secciones van con `##` y `###`.
+- Un **título corto** para la cabecera va al final de la línea del título:
+  `# De cómo la luz resultó tener velocidad {short="La luz tiene velocidad"}`. El índice, la
+  apertura y las notas conservan el título completo. Se combina con `{-}`:
+  `# Prólogo {- short="Antes"}`. El texto va entre comillas dobles, sin formato. En los demás
+  temas, el marcador se quita del título y no hace nada más.
+- **Aviso** cuando una cabecera no cabe en una línea (Chromium la partiría en dos). En el PDF de
+  pantalla, el título del libro y el del capítulo comparten la línea, a lo ancho del texto; en
+  el de imprenta cada uno va solo en su página, a lo ancho del texto y la columna lateral. El
+  aviso propone un título corto, o un `running-title` más corto para el del libro.
 - `[[toc]]` pone el índice en una página propia, después de la portada, los créditos y la
   dedicatoria.
 - La **imagen de apertura** es una imagen sola en su párrafo **justo después** del título.

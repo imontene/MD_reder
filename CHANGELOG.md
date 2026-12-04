@@ -1,5 +1,24 @@
 # Cambios
 
+## Sin publicar
+
+- **Título corto para la cabecera de un capítulo** (`popular_science`):
+  `# De cómo la luz resultó tener velocidad {short="La luz tiene velocidad"}`. El índice, la
+  apertura y las notas conservan el título completo; se combina con `{-}`
+  (`# Prólogo {- short="Antes"}`). En los demás temas el marcador se quita del título.
+- **Aviso cuando una cabecera del libro no cabe en una línea**, en lugar de partirse en dos (y,
+  en pantalla, partir también el título del libro). Se mide en la primera impresión, con la
+  fuente de las cabeceras; propone un título corto o un `running-title` más corto.
+- **Las cifras de las tablas se pueden copiar y buscar en todos los visores.** Con Inter, pdf.js
+  (Firefox y muchos visores) no extraía como texto las cifras tabulares (`tabular-nums`) que
+  usan las tablas de todos los temas: en los PDF de ejemplo se perdían 116 dígitos, y en
+  `tech_magazine` también algunos del texto corrido. Inter asigna 745 de sus variantes a códigos
+  de uso privado, y Chromium escribía en el PDF esos códigos en lugar de la cifra (la cifra solo
+  quedaba en una marca `/ActualText`, que pdf.js no lee). mdrender trae ahora Inter 4.1.1 sin
+  esos códigos (`scripts/fonts/inter.py`, en `src/assets/fonts/inter/`); el dibujo de las
+  letras no cambia. El índice del libro de divulgación vuelve a usar cifras tabulares.
+- `inter-ui` pasa a ser dependencia de desarrollo: solo la usa el script que genera las fuentes.
+
 ## 3.1.3 — 2026-12-03
 
 - **Los íconos se activan con `--icons`** (o `icons: true` en el front matter o en

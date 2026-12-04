@@ -99,6 +99,9 @@ Así el ejecutable se mantiene liviano y no obliga a descargar ~150 MB si ya exi
     Type 3 (peor calidad en algunos visores); las estáticas se incrustan como TrueType.
   - _Por qué `inter-ui` y no Fontsource_: los subconjuntos de Google Fonts omiten símbolos
     como flechas (`→`), que caían a fuentes del sistema (DejaVu) y variaban entre SO.
+  - Desde la versión posterior a la 3.1.3, las fuentes de `inter-ui` pasan por
+    `scripts/fonts/inter.py`, que les quita los códigos de uso privado (con ellos, pdf.js no
+    extraía las cifras tabulares), y se guardan en `src/assets/fonts/inter/`.
 - Código: **JetBrains Mono** (OFL, `@fontsource/jetbrains-mono`) — Inter no es monoespaciada;
   Inter queda como respaldo para símbolos que la fuente de código no tenga.
 - Ecuaciones: fuentes KaTeX (necesarias para notación matemática correcta).

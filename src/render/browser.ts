@@ -54,6 +54,8 @@ export interface PrintOptions {
   cleanSoftHyphens?: boolean;
   /** Also measure the printed size of each raster image (see IMAGE_SIZES); needs `textWidthPx`. */
   measureImages?: boolean;
+  /** Also measure these texts on one line, in this style (see TEXT_WIDTHS). */
+  measureTexts?: { style: string; texts: string[] };
 }
 
 /** A raster image as laid out for print, to work out its resolution on paper. */
@@ -73,6 +75,29 @@ export interface ImageMeasure {
  * Each raster image of the page with its pixels and its laid-out size. SVG pictures are vector
  * and left out. Runs as our own code in the print page, after FIGURE_FIT.
  */
+/**
+ * Widths in CSS px of texts on one line in a given style, measured in the page with its fonts
+ * (e.g. the book's running heads, which live in `@page` margin boxes the page cannot measure).
+ */
+export const TEXT_WIDTHS = `(style, texts) => {
+  const host = document.createElement("div");
+  host.style.cssText = "position: absolute; left: 0; top: 0; visibility: hidden; width: max-content;";
+  document.body.appendChild(host);
+  try {
+    return texts.map((text) => {
+      const span = document.createElement("span");
+      span.style.cssText = style + "; white-space: nowrap; padding: 0; display: inline-block;";
+      span.textContent = text;
+      host.appendChild(span);
+      const width = span.getBoundingClientRect().width;
+      span.remove();
+      return width;
+    });
+  } finally {
+    host.remove();
+  }
+}`;
+
 export const IMAGE_SIZES = `(width) => {
   const root = document.documentElement;
   root.style.width = width + "px";
@@ -292,7 +317,12 @@ export class BrowserSession {
   async printPdf(
     html: string,
     options: PrintOptions,
-  ): Promise<{ pdf: Uint8Array; blocked: string[]; images?: ImageMeasure[] }> {
+  ): Promise<{
+    pdf: Uint8Array;
+    blocked: string[];
+    images?: ImageMeasure[];
+    textWidths?: number[];
+  }> {
     const margin = options.margin ?? { top: "10mm", right: "10mm", bottom: "10mm", left: "10mm" };
     const headerFooter =
       options.headerTemplate !== undefined || options.footerTemplate !== undefined;
@@ -300,6 +330,7 @@ export class BrowserSession {
     page.setDefaultTimeout(this.timeout);
     const blocked = await restrictNetwork(page, options.allowRemote ?? false);
     let images: ImageMeasure[] | undefined;
+    let textWidths: number[] | undefined;
     try {
       await page.setJavaScriptEnabled(false);
       await page.setContent(html, { waitUntil: "load" });
@@ -316,6 +347,12 @@ export class BrowserSession {
         }
         if (options.cleanSoftHyphens) await page.evaluate(`(${SOFT_HYPHEN_CLEANUP})(${width})`);
       }
+      if (options.measureTexts) {
+        const { style, texts } = options.measureTexts;
+        textWidths = (await page.evaluate(
+          `(${TEXT_WIDTHS})(${JSON.stringify(style)}, ${JSON.stringify(texts)})`,
+        )) as number[];
+      }
       const pdf = await page.pdf({
         ...(options.paper
           ? { width: options.paper.width, height: options.paper.height }
@@ -331,7 +368,7 @@ export class BrowserSession {
         tagged: true,
         timeout: this.timeout,
       });
-      return { pdf, blocked: [...new Set(blocked)], images };
+      return { pdf, blocked: [...new Set(blocked)], images, textWidths };
     } catch (error) {
       throw new RenderError(`failed to render PDF: ${(error as Error).message}`);
     } finally {

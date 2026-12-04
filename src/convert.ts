@@ -30,9 +30,10 @@ import {
   bookPage,
   bookToc,
   printGeometry,
+  runningHeadCheck,
   type PrintGeometry,
 } from "./render/book.js";
-import { printBookPdf, screenBookPdf, type Print } from "./render/book-pdf.js";
+import { printBookPdf, screenBookPdf, type HeadCheck, type Print } from "./render/book-pdf.js";
 import { outputProfile } from "./render/icc.js";
 import type { PdfxInput } from "./render/pdfx.js";
 import { version } from "./version.js";
@@ -125,6 +126,9 @@ export interface BookDocument {
   textWidthPx: number;
   printTextWidthPx: number;
   chapterIds: string[];
+  /** The running heads to measure, on screen pages and on the printer's. */
+  screenHeads: HeadCheck;
+  printHeads: HeadCheck;
 }
 
 /** The printer's PDF next to the screen one: "libro.pdf" → "libro.print.pdf". */
@@ -627,6 +631,8 @@ export async function renderDocument(
         `${geometry.sheetWidth - 2 * (geometry.outer + geometry.bleed)}mm`,
       ),
       chapterIds: md.chapters.map((chapter) => chapter.id),
+      screenHeads: runningHeadCheck({ options, margin, chapters: md.chapters }),
+      printHeads: runningHeadCheck({ options, margin, chapters: md.chapters, print: geometry }),
     };
   }
   return {
@@ -725,8 +731,13 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
       };
       const print =
         (overrides: Partial<PrintOptions>): Print =>
-        async (html, measureImages) =>
-          session.printPdf(html, { ...printOptions, ...overrides, measureImages });
+        async (html, measure) =>
+          session.printPdf(html, {
+            ...printOptions,
+            ...overrides,
+            measureImages: measure?.images,
+            measureTexts: measure?.texts,
+          });
       const written: { file: string; pdf: Uint8Array }[] = [];
       const blocked = new Set<string>();
       const add = (file: string, result: { pdf: Uint8Array; blocked: string[] }) => {
@@ -741,6 +752,7 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
             print({ textWidthPx: book.textWidthPx }),
             doc.html,
             doc.pageTargets,
+            book.screenHeads,
           );
           add(output, screen);
           doc.diagnostics.push(...screen.diagnostics);
@@ -762,6 +774,7 @@ export async function convertFile(convert: ConvertOptions): Promise<ConvertResul
               cropMarks: options.cropMarks,
               padPages: options.padPages,
               pdfx,
+              heads: book.printHeads,
             },
           );
           add(printOutputPath(output), printed);
