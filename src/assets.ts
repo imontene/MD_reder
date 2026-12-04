@@ -75,7 +75,8 @@ export function relativeAsset(fromKey: string, relative: string): string {
   return path.posix.normalize(path.posix.join(path.posix.dirname(fromKey), relative));
 }
 
-export const INTER_DIR = "inter-ui/web";
+/** Inter 4.1.1 without its private-use code points (scripts/fonts/inter.py). */
+export const INTER_DIR = "mdrender/assets/fonts/inter";
 /** Inter faces in use: regular, semibold and bold, each with its italic. */
 export const INTER_FACES = [
   { weight: 400, style: "normal", file: "Inter-Regular.woff2" },

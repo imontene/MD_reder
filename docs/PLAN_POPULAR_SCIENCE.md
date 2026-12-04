@@ -634,7 +634,9 @@ Las respuestas fijan los valores por defecto de la fase 3 y conviene tenerlas an
     número, así que la segunda pasada no cambia la paginación.
   - Hallazgo: pdf.js no extrae como texto las cifras tabulares de Inter (`tabular-nums`), que
     `theme.css` usa en todas las tablas; poppler sí las extrae. El índice del libro usa cifras
-    proporcionales. Queda pendiente revisarlo para las tablas de todos los temas.
+    proporcionales. Queda pendiente revisarlo para las tablas de todos los temas. _Resuelto
+    después de la 3.1.3:_ Inter asigna sus variantes a códigos de uso privado; mdrender trae
+    Inter sin ellos (`scripts/fonts/inter.py`) y el índice vuelve a las cifras tabulares.
   - Ejemplo `examples/libro-divulgacion.md` y `.pdf` (13 páginas), sin HTML escrito a mano.
 - Fase 3 terminada (2 de diciembre de 2026), con las desviaciones de la sección 7.3:
   - `--target`, `--bleed`, `--crop-marks` y `--pad-pages` en `src/options.ts` y `src/cli.ts`;

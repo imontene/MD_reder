@@ -402,6 +402,33 @@ describe.skipIf(!browser && !browserRequired)("page size, orientation and margin
     });
     expectNear(await leftmostText(output), mm(40));
   });
+
+  // Inter maps its tabular figures to private-use code points; with them, Chromium wrote
+  // U+E072 for a tabular "1" and pdf.js, which ignores /ActualText, lost the digits.
+  it.each(["light", "academic_basic", "tech_magazine", "popular_science"] as const)(
+    "writes table digits as text pdf.js extracts (%s, Inter's tabular figures)",
+    async (theme) => {
+      const dir = tempDir();
+      const input = path.join(dir, "digits.md");
+      writeFileSync(
+        input,
+        "# Cifras\n\n| Medida | Valor |\n|---|---:|\n| Alfa | 1234567890 |\n| Beta | −0,001 |\n",
+      );
+      const output = path.join(dir, "digits.pdf");
+      const result = await convertFile({
+        input,
+        output,
+        format: "pdf",
+        config: false,
+        overrides: { theme, font: "inter" },
+      });
+      expect(result.diagnostics).toEqual([]);
+      const { text } = await pdfText(output);
+      expect(text).toContain("1234567890");
+      expect(text).toContain("−0,001");
+      expect(text).not.toMatch(/[-]/);
+    },
+  );
 });
 
 describe.skipIf(!browser && !browserRequired)("magazine key ideas", () => {
