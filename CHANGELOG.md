@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 3.2.0 — 2026-12-04
 
 - **Título corto para la cabecera de un capítulo** (`popular_science`):
   `# De cómo la luz resultó tener velocidad {short="La luz tiene velocidad"}`. El índice, la
