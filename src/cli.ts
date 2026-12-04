@@ -269,8 +269,9 @@ function buildSetupProgram(io: Io): Command {
   const program = new Command()
     .name("mdrender setup")
     .description(
-      "Download Chrome Headless Shell (~100 MB) into the user cache folder, for machines\n" +
-        "without Chrome, Edge or Chromium. Does nothing when a browser is already installed.",
+      "Download Chrome Headless Shell (~130 MB download, ~300 MB on disk) into the user cache\n" +
+        "folder, for machines without Chrome, Edge or Chromium. Does nothing when a browser is\n" +
+        "already installed.",
     )
     .option("--force", "download even if a browser is already installed");
   return configure(program, io);
