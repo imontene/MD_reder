@@ -20,8 +20,8 @@ export interface SetupOptions {
 }
 
 /**
- * Download Chrome Headless Shell (the official headless build of Chrome, ~100 MB) into the
- * user's cache folder, for machines without Chrome, Edge or Chromium.
+ * Download Chrome Headless Shell (the official headless build of Chrome: ~130 MB download,
+ * ~300 MB on disk) into the user's cache folder, for machines without Chrome, Edge or Chromium.
  */
 export async function setup({
   io,

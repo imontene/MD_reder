@@ -39,7 +39,7 @@ Ejemplo: [`examples/ejemplo.md`](examples/ejemplo.md) → [`examples/ejemplo.pdf
 mdrender usa un navegador basado en Chromium para dibujar el PDF. **Microsoft Edge** ya viene
 en Windows 10/11; en Linux sirve **Google Chrome**, **Chromium**, **Edge** o **Brave**. Se
 detecta automáticamente. ¿No tienes ninguno? Ejecuta `mdrender setup` y se descarga Chrome
-Headless Shell (~100 MB) en tu carpeta de usuario.
+Headless Shell en tu carpeta de usuario (unos 130 MB de descarga; ocupa unos 300 MB).
 
 ### Opción 1: ejecutable (sin instalar Node.js)
 
