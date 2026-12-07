@@ -1,5 +1,18 @@
 # Cambios
 
+## Sin publicar
+
+- **Rótulos de flecha legibles en la serpentina.** Donde una flecha con rótulo une dos cajas
+  vecinas de una fila, la separación entre esas columnas crece hasta que el rótulo y un tramo de
+  flecha a cada lado entran completos; antes medía siempre 56 px y las cajas tapaban el rótulo y
+  la flecha. Las columnas siguen alineadas de fila a fila, y si así el diagrama ya no entra a
+  tamaño completo, se pliega en menos columnas.
+- **Cada rótulo junto a su flecha en los retornos compartidos.** Cuando dos flechas recorren el
+  mismo canal entre filas (dos retornos que salen de una misma caja, o una flecha que se une a un
+  retorno), el rótulo de cada una va al extremo del tramo que es sólo suyo: sobre la bajada a su
+  caja o bajo la caja de la que sale. Antes iban los dos en medio del canal, pegados, y no se
+  sabía cuál era de cuál.
+
 ## 3.2.0 — 2026-12-04
 
 - **Título corto para la cabecera de un capítulo** (`popular_science`):
