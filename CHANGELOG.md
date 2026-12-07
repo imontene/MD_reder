@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 3.2.1 — 2026-12-07
 
 - **Rótulos de flecha legibles en la serpentina.** Donde una flecha con rótulo une dos cajas
   vecinas de una fila, la separación entre esas columnas crece hasta que el rótulo y un tramo de
