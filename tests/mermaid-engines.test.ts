@@ -352,6 +352,57 @@ describe("planSerpentine", () => {
     if (rowEnd) expect(rowEnd[1].points[2]!.y).toBeGreaterThan(p.nodes.X!.y + 20);
   });
 
+  /** Room for three columns with their labels (708 wide), not four (884). */
+  const WIDE = { width: 720, height: 949 };
+  /** A plan folded in three rows, with labels between neighbours and on shared returns. */
+  const PLAN = graph(
+    ["P0", "P1", "P2", "T2", "P3", "U1", "P4", "P5", "P6", "U2"],
+    [
+      "P0>P1",
+      "P1>P2",
+      "P2>T2:no decide",
+      "P2>P3:decide",
+      "T2>P3",
+      "P3>U1:menor",
+      "P3>P4:doble",
+      "U1>P4",
+      "P4>P5:alcanza",
+      "P5>P6",
+      "P4>U2:no gana",
+    ],
+  );
+
+  it("widens the gap between two steps of a row to hold their edge's label", () => {
+    const p = planned(planSerpentine(analyze(PLAN), WIDE, 4.5));
+    expect(p.engine).toBe("serpentine 3×3");
+    for (const [from, to] of [
+      ["P3", "U1"],
+      ["P4", "P5"],
+    ]) {
+      const [a, b] = [p.nodes[from!]!, p.nodes[to!]!];
+      expect(a.y).toBe(b.y);
+      // The label (90) and a stretch of arrow on each side fit between the boxes (120 wide).
+      expect(b.x - a.x - 120).toBeGreaterThanOrEqual(90 + 2 * 28);
+    }
+    // Columns stay aligned from row to row.
+    expect(p.nodes.P0!.x).toBe(p.nodes.T2!.x);
+    expect(p.nodes.P1!.x).toBe(p.nodes.P3!.x);
+  });
+
+  it("puts a label on a shared stretch at its own edge's end", () => {
+    const p = planned(planSerpentine(analyze(PLAN), WIDE, 4.5));
+    const label = (from: string, to: string) =>
+      Object.entries(p.edges).find(([id]) => id.startsWith(`L_${from}_${to}_`))![1].label!;
+    // The two returns of row 1 share their channel: each label over the drop into its step.
+    expect(label("P2", "T2").x).toBeCloseTo(p.nodes.T2!.x);
+    expect(label("P2", "P3").x).toBeCloseTo(p.nodes.P3!.x);
+    expect(label("P2", "T2").y).toBeCloseTo(label("P2", "P3").y);
+    // The edge that joins the return of row 2: its label under the step it leaves.
+    expect(label("P3", "P4").x).toBeCloseTo(p.nodes.P3!.x);
+    // A label between two steps of a row stays in the middle of its arrow.
+    expect(label("P3", "U1").x).toBeCloseTo((p.nodes.P3!.x + p.nodes.U1!.x) / 2);
+  });
+
   it("does not take what is not a chain with leaves", () => {
     const g = chainGraph(8);
     g.nodes.push({ ...g.nodes[0]!, id: "Z", order: 99 });

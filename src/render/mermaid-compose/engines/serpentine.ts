@@ -10,6 +10,11 @@
  *   into the first step of the next row.
  * - The number of columns is the one that prints largest, then shortest: folding must not
  *   shrink the text when it can help it.
+ * - The gap between two columns holds the label of an edge between neighbours of a row, with a
+ *   stretch of arrow on each side.
+ * - A label on a stretch that another edge shares (the carriage returns of a row, an edge that
+ *   joins them) goes to the end of that stretch that is its edge's own: over the drop into its
+ *   step, or under the step it leaves.
  *
  * Anything that is not the spine or one of its leaves (a sidecar, a longer branch) does not fit
  * here: the engine returns a reason and the layered engine draws the diagram.
@@ -22,6 +27,8 @@ import type { Room } from "./provisional.js";
 export const SERPENTINE_GAP = 56;
 /** Gap between a step and the leaf under it, at the least (a label on that edge widens it). */
 export const LEAF_GAP = 32;
+/** Arrow left visible on each side of a label between two steps of a row. */
+const LABEL_ARROW = 28;
 
 interface Box extends Point {
   w: number;
@@ -76,12 +83,28 @@ export function planSerpentine(
     return rows;
   };
 
+  const position = new Map(spine.map((id, i) => [id, i]));
+  /** Gap after each column but the last: room for the labels between neighbours of a row. */
+  const gapsFor = (cols: number) => {
+    const gaps = Array.from({ length: cols - 1 }, () => SERPENTINE_GAP);
+    for (const e of visible) {
+      const i = position.get(e.from);
+      const j = position.get(e.to);
+      if (!e.label || i === undefined || j === undefined) continue;
+      if (Math.floor(i / cols) !== Math.floor(j / cols) || Math.abs(i - j) !== 1) continue;
+      const c = Math.min(i, j) % cols;
+      gaps[c] = Math.max(gaps[c]!, e.labelWidth + 2 * LABEL_ARROW);
+    }
+    return gaps;
+  };
+
   let best: { cols: number; scale: number; printed: number } | undefined;
   for (let cols = 2; cols <= Math.min(5, spine.length - 1); cols++) {
     const rows = rowsFor(cols);
     const height =
       rows.reduce((s, r) => s + r.stepH + r.leafH, 0) + (rows.length - 1) * SERPENTINE_GAP;
-    const width = cols * colW + cols * SERPENTINE_GAP; // the return runs beside the last column
+    // The return runs beside the last column.
+    const width = cols * colW + gapsFor(cols).reduce((s, g) => s + g, 0) + SERPENTINE_GAP;
     const scale = Math.min(1, room.width / width, room.height / height);
     const printed = height * scale;
     if (!best || scale > best.scale + 1e-9 || (scale > best.scale - 1e-9 && printed < best.printed))
@@ -89,6 +112,9 @@ export function planSerpentine(
   }
   const cols = best!.cols;
   const rows = rowsFor(cols);
+  const gaps = gapsFor(cols);
+  /** Centre of each column. */
+  const colX = gaps.reduce((xs, g) => [...xs, xs.at(-1)! + colW + g], [colW / 2]);
 
   const boxes = new Map<string, Box>();
   const rowBottom: number[] = [];
@@ -96,7 +122,7 @@ export function planSerpentine(
   rows.forEach((r, i) => {
     r.ids.forEach((id, c) => {
       const n = node.get(id)!;
-      const x = c * (colW + SERPENTINE_GAP) + colW / 2;
+      const x = colX[c]!;
       boxes.set(id, { x, y: y + r.stepH / 2, w: n.width, h: n.height });
       const leaf = leafOf.get(id);
       if (leaf) {
@@ -114,10 +140,11 @@ export function planSerpentine(
     y += SERPENTINE_GAP;
   });
   const rowOf = new Map(spine.map((id, i) => [id, Math.floor(i / cols)]));
-  const rightEdge = (cols - 1) * (colW + SERPENTINE_GAP) + colW;
+  const rightEdge = colX[cols - 1]! + colW / 2;
 
   const edges: Record<string, PlannedEdge> = {};
   const extra: Point[] = [];
+  const paths = new Map<string, Point[]>();
   for (const e of g.edges) {
     const p = boxes.get(e.from)!;
     const q = boxes.get(e.to)!;
@@ -135,12 +162,20 @@ export function planSerpentine(
       const m = (p.y + q.y) / 2;
       points = [p, { x: p.x, y: m }, { x: q.x, y: m }, q];
     }
+    paths.set(e.id, points);
+    extra.push(...points);
+  }
+  for (const e of g.edges) {
+    const points = paths.get(e.id)!;
     const k = Math.floor((points.length - 1) / 2);
-    const label =
+    let label =
       points.length === 3
         ? points[1]!
         : { x: (points[k]!.x + points[k + 1]!.x) / 2, y: (points[k]!.y + points[k + 1]!.y) / 2 };
-    extra.push(...points);
+    if (e.label && points.length > 3) {
+      const own = ownEnd(points[k]!, points[k + 1]!, e.id, paths);
+      if (own) label = own;
+    }
     edges[e.id] = {
       points: points.map((pt) => ({ x: pt.x, y: pt.y })),
       curve: "rounded",
@@ -160,4 +195,32 @@ export function planSerpentine(
     width: Math.max(...xs) - Math.min(...xs),
     height: Math.max(...ys) - Math.min(...ys),
   };
+}
+
+const near = (a: number, b: number) => Math.abs(a - b) < 1;
+
+/**
+ * Where a label goes when another edge runs along the same horizontal stretch (a to b), so the
+ * label would sit on both: the end of the stretch where its own edge turns and no other does
+ * (the drop into its step, or the step it leaves), the target's end first. Undefined when the
+ * stretch is its own, or both ends are shared.
+ */
+function ownEnd(a: Point, b: Point, id: string, paths: Map<string, Point[]>): Point | undefined {
+  if (!near(a.y, b.y)) return undefined;
+  const others = [...paths].filter(([other]) => other !== id).map(([, pts]) => pts);
+  const [lo, hi] = [Math.min(a.x, b.x), Math.max(a.x, b.x)];
+  const shared = others.some((pts) =>
+    pts.slice(1).some((q, i) => {
+      const p = pts[i]!;
+      return (
+        near(p.y, a.y) &&
+        near(q.y, a.y) &&
+        Math.min(hi, Math.max(p.x, q.x)) - Math.max(lo, Math.min(p.x, q.x)) > 1
+      );
+    }),
+  );
+  if (!shared) return undefined;
+  const turnsAt = (end: Point) =>
+    others.some((pts) => pts.some((p) => near(p.x, end.x) && near(p.y, end.y)));
+  return [b, a].find((end) => !turnsAt(end));
 }
